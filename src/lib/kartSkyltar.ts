@@ -30,14 +30,23 @@
  * idrottsanläggningar och restauranger. Under sin kakelzoom syns en skylt
  * alltså inte hur lågt lagret än börjar.
  *
- * BADPLATSERNA FRÅN ZOOM 9, SOM PÅ WEBBEN (josefanderberg/VADKUL#279, Josef
- * 22/11: "badplatser syns bara när man zoomar in jättemycket. Fixa så det är
- * mycket högre upp synligt"): badskylten ritas ur webbens badplatsfil
- * (https://vadkul.se/badplatser.json, byggd av nattkedjan ur OSM) i stället för
- * ur kaklen, som bär badplatserna först från z13. Kontraktet lägger källan och
- * lagret och tar bort baden ur kakellagret, så ingen skylt står dubbelt.
- * Zoom 9 är Josefs val och gäller både webb och app (inte ett steg tidigare
- * här, som de andra skyltarna).
+ * BADPLATSERNA UR EGEN FIL, FRÅN ZOOM 12 SOM PÅ WEBBEN (josefanderberg/
+ * VADKUL#279, Josef 22/11: "badplatser syns bara när man zoomar in
+ * jättemycket. Fixa så det är mycket högre upp synligt"): badskylten ritas ur
+ * webbens badplatsfil (https://vadkul.se/badplatser.json, byggd av nattkedjan
+ * ur OSM) i stället för ur kaklen, som bär badplatserna först från z13.
+ * Kontraktet lägger källan och lagret och tar bort baden ur kakellagret, så
+ * ingen skylt står dubbelt. Startzoomen är kontraktets BAD_SIGN_MIN_ZOOM och
+ * gäller både webb och app: först 9, sedan 10 (#281) och sedan 24/11 zoom 12
+ * (#284, Josef: "Man ser de fortfarande för tidigt och alla andra för sent.
+ * Iaf på mobilen"), samma som resmålen här. Badlagret ligger överst, så
+ * badet vinner en krock mot ett naturreservat.
+ *
+ * SAMMA ZOOMSTEG SOM WEBBEN SEDAN 24/11 (#288): webben flyttade då sina
+ * skyltar ett steg utåt med de djupare kaklen, till samma gränser som appen
+ * redan hade (12 / 14 / 15, namn från 13,5). Kvar skiljer bara kaklens golv
+ * ovan: museum och bibliotek syns här från 14 (webben 13), bio, teater och
+ * lekplats från 15 (webben 14).
  *
  * Ren, React-fri modul (testas i vitest utan nät).
  */

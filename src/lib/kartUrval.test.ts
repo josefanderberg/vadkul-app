@@ -277,16 +277,25 @@ describe('molnhålet', () => {
 describe('medSida (#262: titlarna växer mot mitten)', () => {
     const VY = { width: 390, height: 844 };
     const Z = 14;
-    // 0,001° österut ≈ 23 pt vid zoom 14.
+    // 0,001° österut ≈ 23 pt vid zoom 14. Sedan VADKUL#270 (kontraktets
+    // TITLE_SIDE_EDGE_PX, hit med synken i #295) räknas bara en remsa på
+    // 90 pt längs kanten som vänster/höger - 0,006° ≈ 138 pt från mitten
+    // ligger 57 pt från kanten på en 390 pt bred skärm.
     const fc = samling([
         plats('mitt', MITT.lng),
-        plats('vänster', MITT.lng - 0.004),
-        plats('höger', MITT.lng + 0.004),
+        plats('vänster', MITT.lng - 0.006),
+        plats('höger', MITT.lng + 0.006),
     ]);
 
-    it('brickor i bildens vänstra och högra del får sin sida, mitten 0', () => {
+    it('brickor i remsan längs bildens vänster- och högerkant får sin sida, mitten 0', () => {
         const sidor = Object.fromEntries(medSida(fc, MITT, Z, VY).features.map(f => [f.properties.id, f.properties.side]));
         expect(sidor).toEqual({ mitt: 0, vänster: 1, höger: 2 });
+    });
+
+    it('en bricka en bit in från kanten tar den vanliga ordningen (#270)', () => {
+        // 0,004° ≈ 92 pt från mitten = 103 pt från kanten, utanför remsan.
+        const inne = samling([plats('halvvägs', MITT.lng + 0.004)]);
+        expect(medSida(inne, MITT, Z, VY).features[0].properties.side).toBe(0);
     });
 
     it('utan mitt eller vy rörs brickorna inte (lagren tar den vanliga ordningen)', () => {

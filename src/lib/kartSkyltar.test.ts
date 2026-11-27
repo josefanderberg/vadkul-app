@@ -92,14 +92,17 @@ describe('läggTillSkyltar', () => {
     });
 
     // VADKUL#279, Josef 22/11: "badplatser syns bara när man zoomar in
-    // jättemycket. Fixa så det är mycket högre upp synligt."
-    it('badplatserna ritas ur webbens badplatsfil från zoom 9, inte ur kaklen', () => {
+    // jättemycket. Fixa så det är mycket högre upp synligt." Zoom 12 sedan
+    // VADKUL#284 (24/11: "sätt badplatser på 12-13"), samma som resmålen -
+    // appen låg kvar på 9 tills kontraktet synkades (VADKUL#295).
+    it('badplatserna ritas ur webbens badplatsfil från zoom 12, inte ur kaklen', () => {
         const s = voyagerLik();
         läggTillSkyltar(s);
         expect(BADPLATS_URL).toBe('https://vadkul.se/badplatser.json');
         expect((s.sources as Record<string, unknown>)[BAD_SIGN_SOURCE_ID]).toEqual({ type: 'geojson', data: BADPLATS_URL });
         const bad = lager(s, BAD_SIGN_LAYER_ID);
-        expect(bad).toMatchObject({ type: 'symbol', source: BAD_SIGN_SOURCE_ID, minzoom: 9 });
+        expect(bad).toMatchObject({ type: 'symbol', source: BAD_SIGN_SOURCE_ID, minzoom: 12 });
+        expect(bad.minzoom).toBe(SKYLT_MIN_ZOOM);
         expect(bad['source-layer']).toBeUndefined();
         // Namnet från samma zoom som resmålen i appen.
         expect((bad.layout!['text-field'] as unknown[])[3]).toBe(SKYLT_NAMN_ZOOM);
