@@ -82,7 +82,9 @@ export function StadsHero({
     const [bredd, setBredd] = useState(0);
     const [bildFel, setBildFel] = useState(false);
     const mitt = HERO_STÄDER[stad.slug];
-    const bild = heroBildUrl(stad.slug);
+    // Tiden läses en gång per montering: adressen får inte byta mitt i en visning.
+    const [nuMs] = useState(() => Date.now());
+    const bild = heroBildUrl(stad.slug, nuMs);
 
     const chips = (
         <View style={[styles.chipRad, !bild && styles.chipRadFristående]}>

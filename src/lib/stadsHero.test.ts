@@ -42,8 +42,15 @@ describe('HERO_STÄDER (kopian av webbens cityPages)', () => {
 
 describe('heroBildUrl + stadsRadieKm', () => {
     it('webbens förrenderade bild för stadssidorna, null för orter utan sida', () => {
-        expect(heroBildUrl('vaxjo')).toBe('https://vadkul.se/kartbilder/vaxjo.webp');
-        expect(heroBildUrl('molndal')).toBeNull();
+        const vecka = 7 * 24 * 60 * 60 * 1000;
+        expect(heroBildUrl('vaxjo', 3000 * vecka)).toBe('https://vadkul.se/kartbilder/vaxjo.webp?v=3000');
+        expect(heroBildUrl('molndal', 3000 * vecka)).toBeNull();
+    });
+    // VADKUL#297: bildcachen frågar aldrig om en adress den redan har.
+    it('adressen är densamma hela veckan och byts veckan efter', () => {
+        const vecka = 7 * 24 * 60 * 60 * 1000;
+        expect(heroBildUrl('vaxjo', 3000 * vecka + 1)).toBe(heroBildUrl('vaxjo', 3001 * vecka - 1));
+        expect(heroBildUrl('vaxjo', 3001 * vecka)).toBe('https://vadkul.se/kartbilder/vaxjo.webp?v=3001');
     });
     it('35 km för städer, 20 för småorter och orter utan webbsida', () => {
         expect(stadsRadieKm('vaxjo')).toBe(35);

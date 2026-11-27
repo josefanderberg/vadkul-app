@@ -108,9 +108,20 @@ export const HERO_STÄDER: Readonly<Record<string, { lat: number; lng: number; s
     'mullsjo': { lat: 57.92, lng: 13.88, small: true },
 };
 
+/**
+ * Veckans versionsdel i kartbildens adress (josefanderberg/VADKUL#297).
+ * Telefonens bildcache frågar aldrig om en adress den redan har, så utan den
+ * stod den första hämtade bilden kvar för alltid - bilderna med platsskyltar
+ * (VADKUL#267, 20/11 2026) nådde aldrig den som öppnat stadssidan förut.
+ * Veckor sedan 1970, så bilden hämtas om högst en gång i veckan.
+ */
+export function heroBildVersion(nuMs: number): number {
+    return Math.floor(nuMs / (7 * 24 * 60 * 60 * 1000));
+}
+
 /** Kartbildens adress, eller null när staden saknar webbens stadssida. */
-export function heroBildUrl(slug: string): string | null {
-    return HERO_STÄDER[slug] ? `https://vadkul.se/kartbilder/${slug}.webp` : null;
+export function heroBildUrl(slug: string, nuMs: number): string | null {
+    return HERO_STÄDER[slug] ? `https://vadkul.se/kartbilder/${slug}.webp?v=${heroBildVersion(nuMs)}` : null;
 }
 
 /**
