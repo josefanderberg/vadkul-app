@@ -20,6 +20,7 @@
  */
 
 import { läggTillMarktäcke } from './kartMarktacke';
+import { läggTillHus3d } from './kartLutning';
 import { läggTillSkyltar } from './kartSkyltar';
 
 export const STREETS_STYLE_URL = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
@@ -71,6 +72,11 @@ export interface StilVal {
      * står bara namnen kvar.
      */
     skyltar?: boolean;
+    /**
+     * 3D-husen inzoomat (lib/kartLutning, VADKUL#296). Bara huvudkartan, som
+     * också lutar sig - på en plan karta syns de ändå bara som fotavtryck.
+     */
+    hus3d?: boolean;
 }
 
 /** Måla om Voyager-stilen i nöjesfältspaletten. Muterar inte input. */
@@ -151,6 +157,9 @@ export function transformThemeParkStyle(style: StyleJson, val: StilVal = {}): St
     // ommålade grönskans färg), sedan skyltarna.
     läggTillMarktäcke(ny);
     if (val.skyltar) läggTillSkyltar(ny);
+    // 3D-husen sist, som på webben: lagret lägger sig före första symbol-
+    // lagret, så skyltar, ortsnamn och brickor ritas ovanpå husen.
+    if (val.hus3d) läggTillHus3d(ny);
     return ny;
 }
 

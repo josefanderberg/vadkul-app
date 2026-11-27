@@ -133,6 +133,21 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   inget eget kakelprotokoll. Bara huvudkartan ber om skyltarna
   (`fetchThemeParkStyle({ skyltar: true })`) - en karta som inte laddar
   SKYLT_BILDER i Images ska inte göra det, då står bara namnen kvar.
+- **Kartan lutar sig nära inpå och husen blir 3D, som på webben**
+  (josefanderberg/VADKUL#296, 27/11 2026, Josef: "när man zoomar in så ska
+  kartan vinklas och visas i 3d när man kommer nära, med en mjuk övergång,
+  precis som på webben"). Kurvan och huslagret är kontraktets `cameraTilt` -
+  ändras i huvudrepot och hämtas med `npm run kontrakt:sync`. Appens MapLibre
+  saknar webbens `transformCameraUpdate`, så `src/app/index.tsx` sätter
+  lutningen själv med `src/lib/kartLutning.ts`: löpande medan fingrarna nyper,
+  med i varje eget kamerahopp (`kameraMål(zoom)` - ett nytt `flyTo`/`easeTo`
+  med zoom ska använda den, annars landar iOS på fel zoom) och en kort
+  utjämning när kartan stannat. `touchPitch` är av: kartan äger lutningen.
+  Bara huvudkartan ber om husen (`hus3d: true`).
+- **Stadssidans kartbild har en veckoversion i adressen**
+  (josefanderberg/VADKUL#297): bildcachen frågar aldrig om en adress den redan
+  har, så utan `?v=` nådde omrenderade bilder (skyltarna, #267) aldrig gamla
+  installationer. Ta inte bort den.
 - **Vädret i stadsplattan är webbens** (josefanderberg/VADKUL#237, 15/11 2026;
   webbens #202 och #221). Dagchipet visar SMHI-vädret för ORTEN i plattan
   ("IDAG · ⛅ 3°") - aldrig användarens position, och inte i "Sverige" eller

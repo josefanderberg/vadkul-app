@@ -33,11 +33,11 @@
  *    nedtonat - dagchipet byter aldrig bredd under laddningen (#221).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
-import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification } from '@maplibre/maplibre-react-native';
+import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 import { pickPoiSignHit, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
 import type { AppFeedEvent, CloudPoint } from '@vadkul/kontrakt';
 import { hittaAnvändarEvent, useEvent } from '@/api/useEvent';
@@ -69,6 +69,7 @@ import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan 
 import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kartBanner';
 import { hoppDag, hoppPanorering, hoppStad, prenumereraKartHopp, taKartHopp, type HoppRetur, type KartHopp } from '@/lib/kartHopp';
 import { kartPrompt, type PromptÅtgärd } from '@/lib/kartPrompt';
+import { LUTNING_GEST_MS, LUTNING_UTJÄMNING_MS, lutningsSteg, stoppMedLutning } from '@/lib/kartLutning';
 import { harSkyltar, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
@@ -184,7 +185,7 @@ export default function KartScreen() {
     const [mapStyle, setMapStyle] = useState<StyleJson | string>(BOOTSTRAP_STYLE);
     useEffect(() => {
         let aktiv = true;
-        fetchThemeParkStyle({ skyltar: true })
+        fetchThemeParkStyle({ skyltar: true, hus3d: true })
             .then(s => { if (aktiv) setMapStyle(s); })
             .catch(() => { if (aktiv) setMapStyle(STREETS_STYLE_URL); });
         return () => { aktiv = false; };
@@ -195,6 +196,14 @@ export default function KartScreen() {
     // initialViewState.
     const mapRef = useRef<MapRef>(null);
     const cameraRef = useRef<CameraRef>(null);
+    // ── Lutningen (lib/kartLutning, VADKUL#296): kartan lutar sig med zoomen
+    // som på webben. Egna kamerahopp skickar med målzoomens lutning.
+    const pitchRef = useRef(0);
+    const lutadeRef = useRef(0);
+    const rättarRef = useRef(false);
+    const stoppTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const kameraMål = (målZoom: number) => stoppMedLutning(målZoom, pitchRef.current, Platform.OS);
+    useEffect(() => () => { if (stoppTimerRef.current) clearTimeout(stoppTimerRef.current); }, []);
     const förstaRef = useRef(true);
     const landningRef = useRef<string | null>(city.slug);
     /** Satt när ett hopp (lib/kartHopp) bytte stad: kameran flyger till
@@ -224,7 +233,7 @@ export default function KartScreen() {
             stadsHoppRef.current = null;
             landningRef.current = null;
             setHoppMål(nearestCityPoint(hopp.lat, hopp.lng));
-            cameraRef.current?.flyTo({ center: [hopp.lng, hopp.lat], zoom: 11, duration: 1500 });
+            cameraRef.current?.flyTo({ center: [hopp.lng, hopp.lat], ...kameraMål(11), duration: 1500 });
             return;
         }
         // GPS-svaret landade i staden kartan redan står i (startstaden):
@@ -233,7 +242,7 @@ export default function KartScreen() {
         if (!stadsbyteFlyger(förra, ny)) return;
         landningRef.current = city.slug;
         setHoppMål({ name: city.name, lat: city.lat, lng: city.lng });
-        cameraRef.current?.flyTo({ center: [city.lng, city.lat], zoom: 11, duration: 1500 });
+        cameraRef.current?.flyTo({ center: [city.lng, city.lat], ...kameraMål(11), duration: 1500 });
     }, [klar, city.slug, city.name, city.lng, city.lat, fromGps, manuell, gpsValt]);
 
     // Auto-hoppet till Imorgon: en gång per landning, när rutan står över
@@ -323,7 +332,7 @@ export default function KartScreen() {
             if (!e) return;
             setLängd(1);
             setOffset(Math.max(0, Math.min(maxOffset, dagOffset(e.time))));
-            cameraRef.current?.flyTo({ center: [e.lng, e.lat], zoom: 14, duration: 900 });
+            cameraRef.current?.flyTo({ center: [e.lng, e.lat], ...kameraMål(14), duration: 900 });
             ankareRef.current = e;
             setBesökta(new Set());
             setHistorik([]);
@@ -835,7 +844,7 @@ export default function KartScreen() {
         }
         const kommande = iPeriod.filter(e => !isEventPast(e, nuMs));
         const mitt = zoomInMitt(kommande.length > 0 ? kommande : iPeriod, city);
-        cameraRef.current?.flyTo({ center: [mitt.lng, mitt.lat], zoom: ZOOM_IN_MÅL, duration: 1200 });
+        cameraRef.current?.flyTo({ center: [mitt.lng, mitt.lat], ...kameraMål(ZOOM_IN_MÅL), duration: 1200 });
     };
 
     // LISTANS BOTTEN ZOOMAR UT (webbens ägarbeslut 8/10, lib/listZoom):
@@ -852,7 +861,7 @@ export default function KartScreen() {
             !isEventPast(e, nuMs) && dagOffset(e.time, nu) >= offset && (!populärt || e.pop === true));
         const ny = utzoomning(ruta, zoom, mål ? { lat: mål.lat, lng: mål.lng } : null);
         if (ny === null) return;
-        cameraRef.current?.easeTo({ center: [mitt.lng, mitt.lat], zoom: ny, duration: 900 });
+        cameraRef.current?.easeTo({ center: [mitt.lng, mitt.lat], ...kameraMål(ny), duration: 900 });
     };
 
     // Skapa event-arket (native sedan 11/10 - förr öppnades webben). Formuläret
@@ -867,6 +876,29 @@ export default function KartScreen() {
         });
     };
 
+    const kartanStannat = (vy: ViewStateChangeEvent) => {
+        setRuta(vy.bounds);
+        setZoom(vy.zoom);
+        setHoppMål(null);
+        molnRef.current?.stannat(vy);
+        mätMolnMitt(vy.center);
+        skyltRef.current?.följ();
+        // Kartan stannade med en annan lutning än kurvans (en glidning efter
+        // nypet, eller ett hopp som inte bar lutningen): jämna ut det sista.
+        // Högst en rättning per stopp, så kameran aldrig jagar sig själv.
+        if (rättarRef.current) {
+            rättarRef.current = false;
+            return;
+        }
+        if (lutningsSteg(vy.zoom, vy.pitch) === null) return;
+        rättarRef.current = true;
+        void cameraRef.current?.setStop({
+            ...stoppMedLutning(vy.zoom, vy.pitch, Platform.OS),
+            duration: LUTNING_UTJÄMNING_MS,
+            easing: 'ease',
+        });
+    };
+
     return (
         <View style={styles.root}>
             {klar ? (
@@ -875,17 +907,39 @@ export default function KartScreen() {
                     style={styles.map}
                     mapStyle={mapStyle as StyleSpecification | string}
                     onDidFinishLoadingMap={läsRuta}
+                    touchPitch={false}
                     onRegionIsChanging={ev => {
-                        molnRef.current?.rörelse(ev.nativeEvent);
+                        const vy = ev.nativeEvent;
+                        molnRef.current?.rörelse(vy);
                         skyltRef.current?.följ();
+                        pitchRef.current = vy.pitch;
+                        if (stoppTimerRef.current) {
+                            clearTimeout(stoppTimerRef.current);
+                            stoppTimerRef.current = null;
+                        }
+                        // Medan fingrarna nyper följer lutningen zoomen i
+                        // varje händelse. Egna flygningar bär lutningen själva.
+                        if (!vy.userInteraction) return;
+                        const steg = lutningsSteg(vy.zoom, vy.pitch);
+                        if (steg === null) return;
+                        lutadeRef.current = Date.now();
+                        void cameraRef.current?.setStop({ pitch: steg, duration: 0 });
                     }}
                     onRegionDidChange={ev => {
-                        setRuta(ev.nativeEvent.bounds);
-                        setZoom(ev.nativeEvent.zoom);
-                        setHoppMål(null);
-                        molnRef.current?.stannat(ev.nativeEvent);
-                        mätMolnMitt(ev.nativeEvent.center);
-                        skyltRef.current?.följ();
+                        const vy = ev.nativeEvent;
+                        pitchRef.current = vy.pitch;
+                        if (stoppTimerRef.current) clearTimeout(stoppTimerRef.current);
+                        stoppTimerRef.current = null;
+                        // Mitt i ett nyp kommer "stannat" från lutningsstegen
+                        // själva: vänta tills nypet är över.
+                        if (Date.now() - lutadeRef.current < LUTNING_GEST_MS) {
+                            stoppTimerRef.current = setTimeout(() => {
+                                stoppTimerRef.current = null;
+                                kartanStannat(vy);
+                            }, LUTNING_GEST_MS);
+                            return;
+                        }
+                        kartanStannat(vy);
                     }}
                     onPress={karttryck}
                     onLongPress={kartHåll}
