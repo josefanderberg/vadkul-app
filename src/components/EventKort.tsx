@@ -68,6 +68,7 @@ import {
     BackHandler,
     Linking,
     PanResponder,
+    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -79,7 +80,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { eventShareSlug, splitTextLinks, type AppFeedEvent } from '@vadkul/kontrakt';
+import { directionsProviderForOs, directionsUrl, eventShareSlug, hasExactPosition, splitTextLinks, type AppFeedEvent } from '@vadkul/kontrakt';
 import type { AppEvent } from '@/lib/appEvent';
 import { seriensRytm } from '@/lib/anvandarEvent';
 import { useEventDetalj } from '@/api/eventDetalj';
@@ -1183,7 +1184,12 @@ function EventInnehåll({
 
     const tid = formatTidSpann(event.time, event.hasSpecificTime, event.endDate);
     const km = minPos ? distanceKm(minPos.lat, minPos.lng, event.lat, event.lng) : null;
-    const plats = [km != null ? `${formatKm(km)} bort` : null, event.locationName].filter(Boolean).join(' · ');
+    // HITTA HIT (josefanderberg/VADKUL#306, som webbens LinkEventCard): öppnar
+    // kartappen med vägbeskrivning - Apple Kartor på iOS, Google Maps på
+    // Android. Bara när positionen är platsen, inte stadens/ortens mittpunkt
+    // (flödets approxGeo). Avståndet flyttar då in i pillret.
+    const hittaHit = hasExactPosition(event) ? directionsUrl(event, directionsProviderForOs(Platform.OS)) : null;
+    const plats = [km != null && !hittaHit ? `${formatKm(km)} bort` : null, event.locationName].filter(Boolean).join(' · ');
     const värd = event.userCreated
         ? (event.hostName || 'VADKUL-användare')
         : hostLabelFor(detalj.data?.hostName, detalj.data?.url ?? event.url ?? event.id);
@@ -1420,6 +1426,18 @@ function EventInnehåll({
                             <Ikon namn="tid" />
                             <Text style={styles.meta}>{tid}{harVarit ? ' · har varit' : ''}</Text>
                         </View>
+                        {hittaHit ? (
+                            <Pressable
+                                onPress={() => { Linking.openURL(hittaHit).catch(() => {}); }}
+                                accessibilityRole="link"
+                                accessibilityLabel="Vägbeskrivning i kartappen"
+                                hitSlop={6}
+                                style={({ pressed }) => [styles.hittaHit, pressed && styles.hittaHitTryckt]}
+                            >
+                                <Ikon namn="vag" storlek={11} färg="#006AA7" />
+                                <Text style={styles.hittaHitText}>{km != null ? `${formatKm(km)} · ` : ''}Hitta hit</Text>
+                            </Pressable>
+                        ) : null}
                         {!vadkulVärdat && plats ? (
                             <View style={styles.metaPost}>
                                 <Ikon namn="plats" />
@@ -2008,6 +2026,14 @@ const styles = StyleSheet.create({
     metaPost: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     metaBruten: { paddingHorizontal: 16 },
     metaBrutenText: { flexShrink: 1 },
+    /** Webbens Hitta hit-piller: ljusblå kant och fyllning, blå text. */
+    hittaHit: {
+        flexDirection: 'row', alignItems: 'center', gap: 4,
+        paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999,
+        borderWidth: 1, borderColor: '#bae6fd', backgroundColor: '#f0f9ff',
+    },
+    hittaHitTryckt: { backgroundColor: '#e0f2fe' },
+    hittaHitText: { fontSize: 12, fontWeight: '700', color: '#006AA7' },
     väljarPlats: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     väljarRäknare: { marginTop: 5, fontSize: 10, fontWeight: '900', color: '#94a3b8', letterSpacing: 1.2 },
     stang: {

@@ -17,6 +17,8 @@ const SYMBOLER = {
     plats: { ios: 'mappin', android: 'location_on' },
     profil: { ios: 'person.fill', android: 'person' },
     pris: { ios: 'ticket', android: 'confirmation_number' },
+    /** Hitta hit - vägbeskrivning i kartappen (josefanderberg/VADKUL#306). */
+    vag: { ios: 'location.fill', android: 'directions' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;
