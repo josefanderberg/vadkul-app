@@ -1059,8 +1059,8 @@ export default function KartScreen() {
                 </View>
                 <View style={styles.topKolumn}>
                     {/* Filtersymbolen öppnar sökskärmen - appens motsvarighet
-                        till webbens sökark (sökfält + kategorichips; filter på
-                        visar träffarna direkt). Blå när kartfiltret är på.
+                        till webbens sökark (sökfält + kategorichips, eventlistan
+                        framme direkt, VADKUL#307). Blå när kartfiltret är på.
                         ?dag= = kartans dag, där filterlistan börjar. */}
                     <Pressable
                         style={[styles.rundKnapp, filter.aktivt && styles.rundKnappPå]}

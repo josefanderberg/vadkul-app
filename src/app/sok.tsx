@@ -2,9 +2,11 @@
  * Sökpanelen - webbens FloatingNavbar-sök + SearchResults:
  *  - Kategoriraden överst, även utan söktext (kategorifiltret BOR i sökpanelen,
  *    ägarbeslut 16/9): 🔥 Populära först, FLER sist. Valet gäller kartan.
- *  - Filter på utan söktext = träffarna visas DIREKT (webbens ägarbeslut 7/10
- *    "kategorival visar listan", hit 18/10) - inte först när man skrivit
- *    något. Listan får STICKY dagrubriker ("Idag", "Imorgon", "ons 30 sep")
+ *  - Utan söktext visas eventlistan DIREKT, med eller utan filter
+ *    (josefanderberg/VADKUL#307, 30/11, Josef: "man ska inte behöver söka för
+ *    att se något" - förr bara när ett filter var på, 18/10). Därför ingen
+ *    autofokus: tangentbordet ska inte täcka listan (webbens sökark har aldrig
+ *    autofokus). Listan får STICKY dagrubriker ("Idag", "Imorgon", "ons 30 sep")
  *    som paneler, börjar på KARTANS dag (?dag=) och har det NÄRMASTE först
  *    inom varje dag (Josef 20/10: "då ska det vara de som är närmst en den
  *    dagen som ska visas") - från ens position, annars från staden. Fritt
@@ -73,7 +75,9 @@ export default function SokScreen() {
     const kategoriSök = sökKategorier.size > 0;
     // Filterlista (dagsektioner, närmast först) = inget fritt sökord: bara
     // chips, bara kategoriord och/eller bara en ort ("i växjö").
-    const filterLista = q ? isFilterQuery(sökOrt, sökText, sökKategorier) : filter.aktivt;
+    // Utan sökord är det alltid filterlistan (#307) - hela flödet om inget
+    // filter är på.
+    const filterLista = q ? isFilterQuery(sökOrt, sökText, sökKategorier) : true;
     const feed = useEvent(sökOrt ? nearestCity(sökOrt.lat, sökOrt.lng).region : region);
 
     const underlag = useMemo(() => {
@@ -131,7 +135,6 @@ export default function SokScreen() {
                 </Pressable>
             </View>
             <TextInput
-                autoFocus
                 style={styles.falt}
                 placeholder={`Event eller ort - t.ex. "jazz i ${city.name}"`}
                 placeholderTextColor="#94a3b8"
@@ -182,12 +185,12 @@ export default function SokScreen() {
                     ) : null
                 }
                 ListEmptyComponent={
-                    !q && !filter.aktivt ? (
-                        <Text style={styles.tomt}>Skriv titel, plats eller ort - eller välj en kategori.</Text>
-                    ) : feed.isLoading ? (
+                    feed.isLoading ? (
                         <Text style={styles.tomt}>Hämtar event …</Text>
                     ) : !q ? (
-                        <Text style={styles.tomt}>Inga kommande event matchar filtret just nu.</Text>
+                        <Text style={styles.tomt}>
+                            {filter.aktivt ? 'Inga kommande event matchar filtret just nu.' : 'Inga kommande event här just nu.'}
+                        </Text>
                     ) : (
                         <Text style={styles.tomt}>
                             Inga träffar på "{fråga.trim()}"{filter.aktivt && !kategoriSök ? ' med filtret som är på' : ''}.
