@@ -20,7 +20,7 @@
  *  - Träffarna: kontraktets rankning, samma kod som webben (lib/sok, 21/10):
  *    titel → plats/arrangör → kategori, NÄROMRÅDET först inom varje nivå
  *    (Josef 21/10: "närområdet prioriterat") - från sökets ort, ens
- *    position eller kartans stad. Träffen i fetstil, samma filter
+ *    position eller kartans stad. Träffen i kartblått, samma filter
  *    som kartan (kategori/🔥/källor - utom när kategoriord ersätter det) och
  *    bara event som inte varit.
  *  - "jazz i göteborg" söker i ortens län även om kartan står någon annanstans.
@@ -33,9 +33,9 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react
 import { router, useLocalSearchParams } from 'expo-router';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import { useEvent } from '@/api/useEvent';
-import { EventRad } from '@/components/EventRad';
 import { Ikon } from '@/components/Ikon';
 import { KategoriRad } from '@/components/KategoriRad';
+import { ListRad } from '@/components/ListRad';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast } from '@/lib/harVarit';
 import { matcharFilter } from '@/lib/kartFilter';
@@ -55,11 +55,13 @@ import {
     withinCitySearch,
 } from '@/lib/sok';
 import { useModalTopp } from '@/lib/useModalTopp';
+import { useNu } from '@/lib/useNu';
 
 export default function SokScreen() {
     const modalTopp = useModalTopp();
     const { city, region, väljStad, minPos } = useRegionVal();
     const filter = useFilter();
+    const nuMs = useNu();
     // ?q= = tillbaka från kortet (← ☰ "Tillbaka till sökningen"); ?dag= =
     // kartans dag (0 = idag) - filterlistan börjar där.
     const { q: frånKortet, dag } = useLocalSearchParams<{ q?: string; dag?: string }>();
@@ -197,11 +199,16 @@ export default function SokScreen() {
                         </Text>
                     )
                 }
+                // Listans rader = kortlistans KOMPAKTA rad (ListRad), som
+                // webbens sökark använder NearbyRow: bilden längst till
+                // vänster i radens hela höjd, raderna tätt ihop (VADKUL#334).
                 renderItem={({ item }) => (
-                    <EventRad
+                    <ListRad
                         event={item}
                         fråga={markera}
                         km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
+                        nuMs={nuMs}
+                        visaBild={false}
                         onPress={() => öppna(item)}
                     />
                 )}

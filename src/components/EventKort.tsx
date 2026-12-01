@@ -110,7 +110,6 @@ import { formatKm } from '@/lib/flerEvent';
 import { isEventPast } from '@/lib/harVarit';
 import { eventEmoji } from '@/lib/kategorier';
 import { matcharKortSök } from '@/lib/kortSok';
-import { NYCKEL, useLagrad } from '@/lib/lagring';
 import { bildflöde, delaVäljarlista, väljarRäknare } from '@/lib/listRad';
 import { delaIRingar } from '@/lib/listZoom';
 import { useRegionVal } from '@/lib/regionContext';
@@ -1594,11 +1593,12 @@ function EventInnehåll({
  *  `sök` = kortsökets term (6/10): smalnar båda flikarna (lib/kortSok).
  *
  *  BILDFLÖDET (webben 26/8, `bildflödesLäge`): i kortets infovy och i
- *  väljarlistan är listan bara event MED bild, bilderna på och ingen
- *  bildknapp. I listvyn (kortsöket, eller filtret har valt bort eventet)
- *  visas ALLA rader och "Visa bilder"/"Dölj bilder" längst till höger i
- *  flikraden styr layouten - AV som default, valet sparas på enheten
- *  (webbens vadkul_narhetslista_bilder). Flikarnas tal räknar det som visas.
+ *  väljarlistan är listan bara event MED bild, i den stora bildlayouten. I
+ *  listvyn (kortsöket, eller filtret har valt bort eventet) visas ALLA rader,
+ *  ALLTID i den kompakta raden med bilden till vänster (ListRad) - "Visa
+ *  bilder"-knappen är RIVEN (josefanderberg/VADKUL#334, ägarbeslut 1/12,
+ *  Josef: "ta bort den visa bilder knappen och ha de längst åt vänster sådär
+ *  hela tiden"). Flikarnas tal räknar det som visas.
  *
  *  LISTANS BOTTEN ZOOMAR UT (webbens ägarbeslut 8/10, Josef: "när man
  *  scrollat ner i listan för man redan sett allt denna månaden på
@@ -1632,7 +1632,6 @@ function FlerEvent({
     const register = useContext(DagRegisterCtx);
     const [flik, setFlik] = useState<ListFlik>('månaden');
     const [antal, setAntal] = useState(SIDA);
-    const [visaBilder, setVisaBilder] = useLagrad(NYCKEL.listBilder, false);
     useEffect(() => setAntal(SIDA), [flik, frånOffset, sök, bildflödesLäge]);
 
     // Zoomringarna: frysta id-mängder, en per utzoomning från botten.
@@ -1748,23 +1747,9 @@ function FlerEvent({
                     </Pressable>
                 </View>
             </ScrollView>
-            {!bildflödesLäge ? (
-                <Pressable
-                    onPress={() => setVisaBilder(v => !v)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: visaBilder }}
-                    accessibilityLabel={visaBilder ? 'Dölj bilderna - kompakt lista' : 'Visa bilderna'}
-                    style={({ pressed }) => [styles.bildKnapp, visaBilder && styles.bildKnappPå, pressed && styles.knappTryckt]}
-                >
-                    <Text style={[styles.bildKnappText, visaBilder && styles.bildKnappTextPå]}>
-                        {visaBilder ? '🖼 DÖLJ BILDER' : '🖼 VISA BILDER'}
-                    </Text>
-                </Pressable>
-            ) : null}
         </View>
     );
-    // Kopian uppdateras varje render (flik/tal/bildval ska synas klistrat);
+    // Kopian uppdateras varje render (flik/tal ska synas klistrat);
     // platsen anmäls en gång och mäts med dagsektionerna.
     const flikradVy = useRef<View>(null);
     useEffect(() => {
@@ -1805,7 +1790,7 @@ function FlerEvent({
                             event={e}
                             km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                             nuMs={nuMs}
-                            visaBild={bildflödesLäge || visaBilder}
+                            visaBild={bildflödesLäge}
                             boostad
                             onPress={() => onVälj(e)}
                         />
@@ -1827,7 +1812,7 @@ function FlerEvent({
                                 event={e}
                                 km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                                 nuMs={nuMs}
-                                visaBild={bildflödesLäge || visaBilder}
+                                visaBild={bildflödesLäge}
                                 baraMedBild={bildflödesLäge}
                                 boostad={ärBoostad(e, boostar, nuMs)}
                                 onPress={() => onVälj(e)}
@@ -2246,11 +2231,6 @@ const styles = StyleSheet.create({
     /** Boostade-blocket överst i listan (4/11): dagrubrikens form i guld. */
     utvaldaRubrik: { backgroundColor: '#fffbeb', borderBottomColor: '#fde68a' },
     utvaldaStreck: { backgroundColor: BOOST_GULD },
-    /** "Visa bilder" (webbens pill: blå när bilderna är på). */
-    bildKnapp: { borderRadius: 999, backgroundColor: KANT, paddingHorizontal: 10, paddingVertical: 5 },
-    bildKnappPå: { backgroundColor: BLÅ },
-    bildKnappText: { fontSize: 10, fontWeight: '900', color: '#64748b', letterSpacing: 1 },
-    bildKnappTextPå: { color: '#ffffff' },
     /** Väljarlistans hopfällda historik (webbens "🕐 N har redan varit · Visa" - klockan är en symbol här). */
     passeradeKnapp: {
         flexDirection: 'row',

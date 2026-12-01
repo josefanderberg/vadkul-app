@@ -20,8 +20,6 @@ export const NYCKEL = {
     växlaHintKlar: 'vadkul.vaxlaHintKlar',
     välkomstKlar: 'vadkul.valkomstKlar',
     sverigeTipsKlar: 'vadkul.sverigeTipsKlar',
-    /** "Visa bilder" i listan under kortet (webbens vadkul_narhetslista_bilder). */
-    listBilder: 'vadkul.listBilder',
     /** Chattmeddelanden man anmält - dolda för en själv (data/moderering). */
     doldaMeddelanden: 'vadkul.doldaMeddelanden',
     /** Prefix: + '.<region>' = när CDN:et senast tillfrågades om appflödet (lib/flodesDisk). */

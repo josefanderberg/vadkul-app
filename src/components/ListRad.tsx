@@ -6,7 +6,17 @@
  *    OVANPÅ bilden med emojin till vänster och status-, VADKUL- och
  *    kategoribrickan i bildens högerkant, allt på en mörk gradient. Inforaden
  *    (avstånd · plats · tid) under bilden.
- *  - KOMPAKT: emoji-cirkel till vänster, titel + brickor, inforaden under.
+ *  - KOMPAKT: bilden längst till vänster i radens HELA höjd, titel +
+ *    brickor och inforaden till höger (ägarbeslut 1/12, josefanderberg/
+ *    VADKUL#334, Josef: "den bilden ska vara längst åt vänster. täcka 100% av
+ *    höjden, om de inte har en bild så ska de bara visa sin symbol" + "så de
+ *    blir flera bilder på varandra utan padding eller margin mellan varje
+ *    event"). Ersätter emoji-cirkeln. Kolumnen ligger kant i kant mot
+ *    listans vänsterkant och raderna står tätt - skiljelinjen går bara under
+ *    textdelen, så bilderna ligger direkt på varandra. Bildlösa event, och
+ *    bilder som inte laddar, visar emojin i samma ruta. Används även av
+ *    sökskärmen (src/app/sok.tsx), som webbens sökark använder NearbyRow;
+ *    `fråga` färgar sökträffen kartblå där.
  *
  * Bildflödet (kortets infovy) visar bara bildrader - en rad vars bild redan
  * är känd som trasig renderas inte alls där, och felar den medan raden syns
@@ -15,7 +25,7 @@
  * om raden ligger under kortets kant) har ingen motsvarighet här.
  *
  * `boostad` (Josef 4/11): guldstjärnan uppe till vänster - på bilden, eller
- * på emoji-cirkeln i den kompakta raden (webbens BoostStar i NearbyRow).
+ * i bildkolumnen i den kompakta raden (webbens BoostStar i NearbyRow).
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,6 +37,7 @@ import { ärEgetVadkulEvent, type AppEvent } from '@/lib/appEvent';
 import { formatKm } from '@/lib/flerEvent';
 import { kategoriFor } from '@/lib/kategorier';
 import { eventStatus, harBild, markeraTrasigBild, STATUS_BRICKA, tidsHint } from '@/lib/listRad';
+import { highlightSegments } from '@/lib/sok';
 
 export function ListRad({
     event: e,
@@ -35,6 +46,7 @@ export function ListRad({
     visaBild,
     baraMedBild = false,
     boostad = false,
+    fråga,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -46,6 +58,8 @@ export function ListRad({
     baraMedBild?: boolean;
     /** Aktivt boostat (lib/boost) - stjärnan uppe till vänster. */
     boostad?: boolean;
+    /** Normaliserad söktext (sökskärmen) - träffen i titeln i fetstil. */
+    fråga?: string;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -61,8 +75,17 @@ export function ListRad({
     const hint = tidsHint(e, nuMs);
     const vadkul = ärEgetVadkulEvent(e as AppEvent);
 
-    const info = (
+    // KATEGORIN FÖRST i den kompakta raden, före avståndet (VADKUL#334, Josef
+    // 1/12: "gärna vilken kategori det är åt vänster om hur långt det är till
+    // eventet") - kortformen, samma ord som under markörerna. Bildlayouten har
+    // den redan på bilden.
+    const info = (medKategori: boolean) => (
         <View style={styles.infoRad}>
+            {medKategori ? (
+                <View style={styles.kategoriEtikett}>
+                    <Text style={styles.kategoriText}>{k.kort.toUpperCase()}</Text>
+                </View>
+            ) : null}
             <View style={styles.infoPost}>
                 <Ikon namn="plats" storlek={10} färg="#64748b" />
                 <Text style={styles.info} numberOfLines={1}>
@@ -131,27 +154,51 @@ export function ListRad({
                     {boostad ? <BoostStjärna style={styles.bildStjärna} /> : null}
                 </View>
                 <View style={styles.underBild}>
-                    <View style={styles.flex}>{info}</View>
+                    <View style={styles.flex}>{info(false)}</View>
                     <Text style={styles.chevron}>›</Text>
                 </View>
             </Pressable>
         );
     }
 
+    const tumme = bildOk && !bildFel ? e.img : undefined;
     return (
-        <Pressable style={({ pressed }) => [styles.rad, styles.kompakt, pressed && styles.tryckt]} onPress={onPress}>
-            <View style={[styles.emojiCirkel, vadkul && styles.emojiCirkelVadkul]}>
-                <Text style={styles.emojiText}>{emoji}</Text>
-                {boostad ? <BoostStjärna liten style={styles.cirkelStjärna} /> : null}
+        <Pressable style={({ pressed }) => [styles.kompakt, pressed && styles.tryckt]} onPress={onPress}>
+            <View style={[styles.bildKolumn, vadkul && styles.bildKolumnVadkul]}>
+                {tumme ? (
+                    <Image
+                        source={{ uri: tumme }}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                        transition={120}
+                        recyclingKey={e.id}
+                        priority="low"
+                        onError={() => {
+                            markeraTrasigBild(tumme);
+                            setBildFel(true);
+                        }}
+                    />
+                ) : (
+                    <Text style={styles.kolumnEmoji}>{emoji}</Text>
+                )}
+                {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
             </View>
-            <View style={styles.flex}>
-                <View style={styles.titelRad}>
-                    <Text style={styles.titel} numberOfLines={1}>{e.title}</Text>
-                    {brickor(false)}
+            <View style={styles.kompaktInnehåll}>
+                <View style={styles.flex}>
+                    <View style={styles.titelRad}>
+                        <Text style={styles.titel} numberOfLines={1}>
+                            {fråga
+                                ? highlightSegments(e.title, fråga).map((seg, i) => (
+                                    <Text key={i} style={seg.hit ? styles.träff : undefined}>{seg.text}</Text>
+                                ))
+                                : e.title}
+                        </Text>
+                        {brickor(false)}
+                    </View>
+                    {info(true)}
                 </View>
-                {info}
+                <Text style={styles.chevron}>›</Text>
             </View>
-            <Text style={styles.chevron}>›</Text>
         </Pressable>
     );
 }
@@ -184,7 +231,6 @@ const styles = StyleSheet.create({
     bildEmoji: { fontSize: 17 },
     /** Boost-stjärnan uppe till vänster på bilden (webbens top-2 left-2.5). */
     bildStjärna: { position: 'absolute', top: 8, left: 10 },
-    cirkelStjärna: { position: 'absolute', top: -4, left: -6 },
     bildTitel: {
         flex: 1,
         minWidth: 0,
@@ -196,12 +242,30 @@ const styles = StyleSheet.create({
         textShadowRadius: 2,
     },
     underBild: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-    kompakt: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingRight: 12, paddingVertical: 10 },
-    emojiCirkel: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
-    emojiCirkelVadkul: { backgroundColor: '#ecfdf5', borderWidth: 2, borderColor: 'rgba(52,211,153,0.8)' },
-    emojiText: { fontSize: 18 },
+    /** Kompakta raden: bildkolumnen kant i kant, ingen luft mellan raderna -
+     *  skiljelinjen står på textdelen (kompaktInnehåll), inte över kolumnen. */
+    kompakt: { flexDirection: 'row', alignItems: 'stretch', backgroundColor: '#f8fafc' },
+    /** Webbens w-16 i radens hela höjd (self-stretch). */
+    bildKolumn: { width: 64, minHeight: 56, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    bildKolumnVadkul: { backgroundColor: '#ecfdf5' },
+    kolumnEmoji: { fontSize: 24 },
+    kolumnStjärna: { position: 'absolute', top: 4, left: 4 },
+    kompaktInnehåll: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingLeft: 12,
+        paddingRight: 12,
+        paddingVertical: 10,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: KANT,
+    },
     titelRad: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
     titel: { flexShrink: 1, fontSize: 14, fontWeight: '900', color: '#000000' },
+    /** Sökträffen - titeln är redan 900, så träffen får en kartblå färg. */
+    träff: { color: '#006AA7' },
     bricka: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
     brickText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
     vadkulBricka: { backgroundColor: '#10b981' },
@@ -209,6 +273,9 @@ const styles = StyleSheet.create({
     glasBricka: { backgroundColor: 'rgba(255,255,255,0.25)' },
     glasText: { color: '#ffffff' },
     infoRad: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt). */
+    kategoriEtikett: { flexShrink: 0, borderRadius: 999, backgroundColor: 'rgba(226,232,240,0.8)', paddingHorizontal: 6, paddingVertical: 1 },
+    kategoriText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6, color: '#475569' },
     /** Symbol + text (components/Ikon - inga emojier för tid/plats, 28/10). */
     infoPost: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 },
     infoTidPost: { flexShrink: 0 },
