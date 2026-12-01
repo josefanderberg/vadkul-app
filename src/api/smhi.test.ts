@@ -23,6 +23,13 @@ describe('hämtaSmhi', () => {
         expect(await hämtaSmhi(URL_A)).toBeNull();
     });
 
+    it('serverfel och hastighetsspärren kastar, de betyder inte att orten saknas (#323)', async () => {
+        for (const status of [500, 503, 406, 429]) {
+            vi.stubGlobal('fetch', async () => ({ ok: false, status, json: async () => { throw new Error('ska inte läsas'); } }));
+            await expect(hämtaSmhi(URL_A)).rejects.toThrow(`SMHI svarade ${status}`);
+        }
+    });
+
     it('nätfel kastar - laddaren i kontraktet försöker då snart igen', async () => {
         vi.stubGlobal('fetch', async () => { throw new TypeError('Network request failed'); });
         await expect(hämtaSmhi(URL_A)).rejects.toThrow('Network request failed');
