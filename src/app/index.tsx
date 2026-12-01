@@ -63,7 +63,7 @@ import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/d
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
 import { bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
-import { byggPrickar, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
+import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
 import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan } from '@/lib/kartFilter';
 import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kartBanner';
@@ -83,6 +83,7 @@ import { plattansLästext, plattansVäderOrt, type Punkt } from '@/lib/stadsVade
 import { useSparade } from '@/lib/sparadeContext';
 import { stadsbyteFlyger, type KartStadsläge } from '@/lib/startstad';
 import { useEmojiBrickor } from '@/lib/useEmojiBrickor';
+import { useHålByte } from '@/lib/useHalByte';
 import { useNu } from '@/lib/useNu';
 import { useStadsVader } from '@/lib/useStadsVader';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
@@ -558,18 +559,38 @@ export default function KartScreen() {
         [platser, urvalsMitt, zoom, vy],
     );
     // MOLNHÅLET (VADKUL#233, webbens #195): ett tryck eller långtryck på
-    // kartan skingrar molnen där och tänder de fem platserna närmast trycket
-    // (VADKUL#261) - ovanpå urvalet kring mitten, i en egen liten källa så
-    // brickkällan inte rörs av trycket. Hålet ligger kvar tills nästa tryck
-    // och finns på alla zoomar.
-    const [tryckPunkt, setTryckPunkt] = useState<CloudPoint | null>(null);
+    // kartan skingrar molnen där och tänder de tio platserna närmast trycket
+    // (VADKUL#315, var fem i #261) - ovanpå urvalet kring mitten, i egna
+    // småkällor så brickkällan inte rörs av trycket. Hålet ligger kvar tills
+    // nästa tryck och finns på alla zoomar. Radien räknas på zoomen vid
+    // trycket, så hålet står still när man sedan zoomar (webbens #309).
+    const [tryckPunkt, setTryckPunkt] = useState<(CloudPoint & { zoom: number }) | null>(null);
     // Hålets och den valdas titlar växer också mot mitten (VADKUL#262).
     const hål = useMemo(
         () => medSida(
-            väljHål(platser, tryckPunkt, zoom ?? 11, new Set(brickor.features.map(f => f.properties.id))),
+            väljHål(platser, tryckPunkt, tryckPunkt?.zoom ?? zoom ?? 11, new Set(brickor.features.map(f => f.properties.id))),
             urvalsMitt, zoom ?? 11, vy,
         ),
         [platser, tryckPunkt, zoom, brickor, urvalsMitt, vy],
+    );
+    // EN OCH EN (VADKUL#315, Josef 1/12: "de försvinner en och en snabbt på
+    // det förra stället och de 10 närmsta där man är nu. så ploppar de upp 1
+    // och en snabbt också"): ett nytt tryck byter förra hålets brickor mot de
+    // nya i steg (lib/useHalByte). Brickorna ritas i hålets småkällor
+    // (hålPlatser), titlarna och krockytorna ur `hål` - titlarna tonas in när
+    // bytet är klart.
+    const hålIds = useMemo(() => hål.features.map(f => f.properties.id), [hål]);
+    const hålByte = useHålByte(hålIds, tryckPunkt);
+    const platsPerId = useMemo(() => levandePerId(platser), [platser]);
+    const hålPlatser = useMemo(
+        () => hålByte.platser.map(k => (k ? platsPerId.get(k) ?? null : null)),
+        [hålByte.platser, platsPerId],
+    );
+    // Allt som är med i ett pågående byte (förra hålet + det nya), annars
+    // hålet: prickfiltret och molnen ändras då bara vid bytets början och slut.
+    const hålInblandade = useMemo(
+        () => hålByte.inblandade.flatMap(k => platsPerId.get(k) ?? []),
+        [hålByte.inblandade, platsPerId],
     );
     const valdBricka = useMemo(
         () => (vald ? medSidaEn(vald.bricka, urvalsMitt, zoom ?? 11, vy) : null),
@@ -586,15 +607,15 @@ export default function KartScreen() {
     const valdUtanför = vald && !brickor.features.some(f => f.properties.id === vald.basId) ? vald.basId : null;
     const brickIds = useMemo(() => {
         const ids = new Set(brickor.features.map(f => f.properties.id));
-        for (const f of hål.features) ids.add(f.properties.id);
+        for (const f of hålInblandade) ids.add(f.properties.id);
         if (valdUtanför) ids.add(valdUtanför);
         return ids;
-    }, [brickor, hål, valdUtanför]);
+    }, [brickor, hålInblandade, valdUtanför]);
     // Molnen tunnas ut över de tända brickorna (lib/moln): på webben ligger
     // brickorna ovanpå molnen, här ligger molnlagret ovanpå kartans brickor.
     const molnFria = useMemo(
-        () => [...brickor.features, ...hål.features].map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
-        [brickor, hål],
+        () => [...brickor.features, ...hålInblandade].map(f => ({ lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })),
+        [brickor, hålInblandade],
     );
     // Det valda eventet håller molnen undan (webbens setFocus).
     const fokusEvent = kort ? kort.event ?? kort.grupp[0] ?? null : null;
@@ -613,9 +634,9 @@ export default function KartScreen() {
             vald?.bricka.properties.emojiBild ?? '',
             // Multibrickornas ramar (lib/brickCykel) efter brickans egen bild.
             ...brickor.features.flatMap(f => [f.properties.emojiBild, ...(f.properties.ramar ?? []).map(r => r.emojiBild)]),
-            ...hål.features.map(f => f.properties.emojiBild),
+            ...hålInblandade.map(f => f.properties.emojiBild),
         ].filter(Boolean),
-        [brickor, hål, vald],
+        [brickor, hålInblandade, vald],
     );
     const förladdadeBilder = useMemo(
         () => brickor.features.map(f => f.properties.valdEmojiBild).filter(Boolean),
@@ -652,7 +673,7 @@ export default function KartScreen() {
         const [tx, ty] = ev.nativeEvent.point;
         // Molnhålet flyttar dit man trycker (webbens onTap) - även när trycket
         // träffar en bricka eller stänger kortet.
-        setTryckPunkt({ lng, lat });
+        setTryckPunkt({ lng, lat, zoom: zoom ?? 11 });
         molnRef.current?.tryck({ lng, lat });
         // Varje karttryck stänger skyltrutan; träffar trycket en skylt öppnas
         // den igen nedan (webbens handleClick).
@@ -660,11 +681,11 @@ export default function KartScreen() {
         void träffPåKartan({ lng, lat }, tx, ty);
     };
     // LÅNGTRYCK (VADKUL#261, Josef 19/11: "där man klickar/håller. så ska de
-    // 5 närmsta synas"): håller man fingret på kartan flyttar molnhålet dit,
+    // 5 närmsta synas" - tio sedan VADKUL#315): håller man fingret på kartan flyttar molnhålet dit,
     // precis som ett tryck - men inget väljs och kortet står kvar.
     const kartHåll = (ev: { nativeEvent: { lngLat: LngLat } }) => {
         const [lng, lat] = ev.nativeEvent.lngLat;
-        setTryckPunkt({ lng, lat });
+        setTryckPunkt({ lng, lat, zoom: zoom ?? 11 });
         molnRef.current?.tryck({ lng, lat });
     };
     // PLATSSKYLT UNDER TRYCKET (VADKUL#225, hit i #234): visa vad den är.
@@ -722,7 +743,7 @@ export default function KartScreen() {
         // tryck på en prick öppnar platsen - den blir vald och därmed bricka.
         // Förfiltret med marginal för lutad karta, som brickornas.
         // Den valda brickan (sort 4) ritas överst och vinner trycket.
-        const tända = [...brickor.features, ...hål.features];
+        const tända = [...brickor.features, ...hålPlatser.flatMap(f => f ?? [])];
         const id = träffadBricka(await kandidater(vald ? [...tända, vald.bricka] : tända), tx, ty)
             ?? träffadPrick(await kandidater(prickar.features.filter(f => !brickIds.has(f.properties.id)), PRICK_RADIE * 2), tx, ty);
         if (id) {
@@ -970,7 +991,7 @@ export default function KartScreen() {
                         som tickar: multibrickorna växlar bild och
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
-                    <KartBrickor brickor={brickor} hål={hål} vald={valdBricka} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
                     {/* Önskningarna som eget drömskt lager (webbens wish-
                         brickor): kategoribrickan halvt genomskinlig med
                         "Önskas · {titel}" under. Egen källa - aldrig i

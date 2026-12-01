@@ -22,9 +22,14 @@
  * etikett under den faller bort utan att något filter byts (ett nytt filter
  * eller uttryck på ett symbollager lägger också ut hela lagret igen).
  *
- * MOLNHÅLET RÖR INTE BRICKKÄLLAN HELLER (VADKUL#233): de upp till fem
- * brickorna som ett tryck tänder (lib/kartUrval.väljHål) ligger i en egen
- * liten källa mellan brickorna och den valda. Ett tryck skickar bara om den.
+ * MOLNHÅLET RÖR INTE BRICKKÄLLAN HELLER (VADKUL#233): de upp till tio
+ * brickorna som ett tryck tänder (lib/kartUrval.väljHål) ligger mellan
+ * brickorna och den valda, en bricka per SMÅKÄLLA (VADKUL#315, lib/halByte):
+ * bytet går en och en, och varje steg skickar bara om den källa där en
+ * bricka släcks och en tänds - de andra i hålet tonas aldrig in på nytt.
+ * Hålets titlar och krockytor ligger i en egen källa ("events-hal") som får
+ * det nya hålet när bytet börjar; titlarna göms under bytet och tonas in
+ * när alla brickor poppat.
  *
  * TITLARNA RUNT BRICKAN (VADKUL#261, webbens #196/#204): ett titellager per
  * läge i webbens ordning (under, höger, vänster, över, snett), osynliga
@@ -207,6 +212,12 @@ const VALD_TITEL_STIL = {
     textAllowOverlap: true,
 };
 const INGEN_VALD = { type: 'FeatureCollection', features: [] } as Brickor;
+// Hålets titlar (VADKUL#315): gömda medan brickorna byts en och en, intonade
+// när bytet är klart. Bara textens opacitet byts - en målad egenskap, ingen
+// ny utläggning av lagret.
+const HÅL_TITEL_TON = { duration: 200, delay: 0 };
+const HÅL_TITEL_STILAR = TITEL_STILAR.map(s => ({ ...s, textOpacity: 1, textOpacityTransition: HÅL_TITEL_TON }));
+const HÅL_TITEL_STILAR_DOLDA = TITEL_STILAR.map(s => ({ ...s, textOpacity: 0, textOpacityTransition: HÅL_TITEL_TON }));
 
 function useAppFramme(): boolean {
     const [framme, setFramme] = useState(AppState.currentState === 'active');
@@ -229,14 +240,21 @@ type Brickor = GeoJSON.FeatureCollection<GeoJSON.Point, BrickProps>;
 export function KartBrickor({
     brickor,
     hål,
+    hålPlatser,
+    hålTitlar,
     vald,
     zoom,
     klara,
 }: {
     /** Brickorna UTAN valet - ett byte av event får aldrig ändra dem. */
     brickor: Brickor;
-    /** Molnhålets brickor: det trycket tänder utöver urvalet (lib/kartUrval.väljHål). */
+    /** Molnhålets brickor: det trycket tänder utöver urvalet (lib/kartUrval.väljHål).
+     *  Härifrån ritas bara titlarna och krockytorna. */
     hål: Brickor;
+    /** Hålets småkällor (lib/halByte): brickan varje källa visar just nu. */
+    hålPlatser: readonly (GeoJSON.Feature<GeoJSON.Point, BrickProps> | null)[];
+    /** Hålets titlar syns (false medan brickorna byts en och en). */
+    hålTitlar: boolean;
     /** Den valda platsens bricka (lib/kartlager.valdPlats), ritas överst. */
     vald: GeoJSON.Feature<GeoJSON.Point, BrickProps> | null;
     zoom: number;
@@ -292,15 +310,19 @@ export function KartBrickor({
                 {/* Hålets titlar läge för läge direkt efter brickornas i
                     samma läge (beforeId = strax under det lagret), och dess
                     krockytor bland brickornas - före alla titlar. */}
-                {TITEL_STILAR.map((stil, i) => (
+                {(hålTitlar ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_DOLDA).map((stil, i) => (
                     <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={ETIKETT_FILTER} style={stil} />
                 ))}
                 <Layer type="symbol" id="hal-hinder-vanster" beforeId="event-brickor" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="hal-hinder-hoger" beforeId="event-brickor" filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />
                 <Layer type="symbol" id="hal-hinder-badge" beforeId="event-brickor" filter={HINDER_BADGE_FILTER} style={HINDER_BADGE_STIL} />
-                <Layer type="symbol" id="hal-brickor" style={BRICK_STIL} />
-                <Layer type="symbol" id="hal-antal" filter={GRUPP_FILTER} style={ANTAL_STIL} />
             </GeoJSONSource>
+            {/* Hålets brickor, en per småkälla (VADKUL#315). Alltid
+                monterade - tomma när platsen är ledig - så lagren ligger
+                kvar mellan brickorna och den valda. */}
+            {hålPlatser.map((f, i) => (
+                <HålPlats key={i} i={i} f={f} klara={klara} />
+            ))}
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
                 är valt - så lagren ligger kvar ovanför brickorna, tonlagret
                 (som läggs under "+N") och badgarna. Brickan, dess "+N" och
@@ -318,6 +340,32 @@ export function KartBrickor({
         </>
     );
 }
+
+/**
+ * En av hålets småkällor (VADKUL#315): högst en bricka och dess "+N". Data
+ * som sträng, så bara ett riktigt byte når kartan - och då bara den här
+ * källan, så de andra brickorna i hålet inte tonas in på nytt.
+ */
+const HålPlats = memo(function HålPlats({
+    i,
+    f,
+    klara,
+}: {
+    i: number;
+    f: GeoJSON.Feature<GeoJSON.Point, BrickProps> | null;
+    klara: ReadonlySet<string>;
+}) {
+    const data = useMemo(
+        () => JSON.stringify(basBrickor(f ? { type: 'FeatureCollection', features: [f] } : INGEN_VALD, klara)),
+        [f, klara],
+    );
+    return (
+        <GeoJSONSource id={`events-hal-${i}`} data={data}>
+            <Layer type="symbol" id={`hal-bricka-${i}`} style={BRICK_STIL} />
+            <Layer type="symbol" id={`hal-antal-${i}`} filter={GRUPP_FILTER} style={ANTAL_STIL} />
+        </GeoJSONSource>
+    );
+});
 
 /**
  * Tonlagret + taktslaget. Kopiorna (byggTonlager) ligger stilla; det enda som

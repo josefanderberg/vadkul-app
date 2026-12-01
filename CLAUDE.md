@@ -80,7 +80,12 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   genomskinliga och har exakt måtten i `HINDER_BILDER` (testat). Utzoomat
   sprids de tända brickorna med kontraktets `pickSpreadRevealKeys`, SAMMA kod
   som webben (#200), och hålet vid tryck/långtryck tänder kontraktets
-  `CLOUD_REVEAL_MAX` (5). Sedan #262 (19/11): lägena och deras ordning per
+  `CLOUD_REVEAL_MAX` (10 sedan VADKUL#315). Bytet går en och en som på
+  webben (#309): förra hålets brickor släcks och de nya poppar fram i steg
+  (`src/lib/halByte.ts`). Hålets brickor ligger därför i tio småkällor med en
+  bricka var (`components/KartBrickor`, `HålPlats`): ny data i en källa tonar
+  in alla dess symboler, så en gemensam källa hade blinkat i varje steg - slå
+  inte ihop dem. Sedan #262 (19/11): lägena och deras ordning per
   sida av bilden bor i kontraktets `mapTitles` (titlarna växer mot mitten,
   brickans `side` sätts av lib/kartUrval.medSida), inga brickor tänds i
   `KARTANS_RAM` längs kanterna (kontraktets brickmått + appens krom - ändras

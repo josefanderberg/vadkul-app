@@ -21,10 +21,10 @@
  *   URVAL_SPRIDNING_ZOOM delas kartan i rutor och varje ruta bidrar med sitt
  *   populäraste - kontraktets pickSpreadRevealKeys, SAMMA kod som webben.
  * - MOLNHÅLET (webbens #195, josefanderberg/VADKUL#233): ett tryck eller ett
- *   långtryck på kartan tänder de CLOUD_REVEAL_MAX (5, #261) platserna närmast
- *   trycket, inom hålet där molnen skingras. De läggs OVANPÅ urvalet kring
- *   mitten, i en egen liten samling (väljHål) - brickkällan rörs inte av ett
- *   tryck.
+ *   långtryck på kartan tänder de CLOUD_REVEAL_MAX (10 sedan VADKUL#315,
+ *   var 5 i #261) platserna närmast trycket, inom hålet där molnen skingras.
+ *   De läggs OVANPÅ urvalet kring mitten, i egna småkällor (väljHål,
+ *   lib/halByte) - brickkällan rörs inte av ett tryck. Byts en och en.
  * - KANTRAMEN (#262, Josef 19/11: "många precis på kanterna lyser upp, så
  *   att mestadels av titlarna hamnar utanför"): inga brickor tänds i ramen
  *   KARTANS_RAM längs bildens kanter - kontraktets brickmått plus appens
@@ -215,14 +215,15 @@ export function medSidaEn(
  * MOLNHÅLETS brickor (webbens cloudHoverKeys + pickCloudRevealKeys, Josef
  * 13/11: "där man hovrar ... ska också visas de ... event som är över där
  * ... bara där molnen skingrar sig", och "även mobil"): de CLOUD_REVEAL_MAX
- * (5 sedan #261, Josef 19/11: "där man klickar/håller. så ska de 5 närmsta
- * synas") platserna NÄRMAST trycket inom hålets radie vid den här zoomen. Bara
+ * (10 sedan VADKUL#315, Josef 1/12: "de 10 närmsta där man är nu"; 5 i #261)
+ * platserna NÄRMAST trycket inom hålets radie vid zoomen när man tryckte
+ * (kartskärmen skickar den, så hålet står still när man sedan zoomar). Bara
  * avståndet räknas, aldrig populära först, och ligger hålet i havet tänds
  * ingenting - de närmaste långt bort tänds aldrig. Passerade platser är
  * prickar som på webben. Hålet finns på alla zoomar, med eller utan moln.
  *
  * `redan` = platserna som redan är brickor (urvalet kring mitten): de tar
- * sin plats bland de fem men ritas inte en gång till, så svaret är bara det
+ * sin plats bland de tio men ritas inte en gång till, så svaret är bara det
  * hålet LÄGGER TILL. Kartan ritar dem i en egen källa - ett tryck får aldrig
  * skicka om brickkällan (då tonar alla brickor in på nytt).
  */
@@ -234,17 +235,29 @@ export function väljHål(
 ): Brickor {
     if (!tryck) return { type: 'FeatureCollection', features: [] };
     const levande = platser.features.filter(f => !f.properties.past);
-    const nycklar = new Set(pickCloudRevealKeys(
+    const nycklar = pickCloudRevealKeys(
         levande.map(f => ({ key: f.properties.id, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], pop: f.properties.pop })),
         tryck,
         zoom,
         CLOUD_REVEAL_RADIUS_PX,
         CLOUD_REVEAL_MAX,
-    ));
-    return {
-        type: 'FeatureCollection',
-        features: levande.filter(f => nycklar.has(f.properties.id) && !redan.has(f.properties.id)),
-    };
+    );
+    // NÄRMAST FÖRST (VADKUL#315): i den ordningen poppar de fram (lib/halByte).
+    const perId = new Map(levande.map(f => [f.properties.id, f]));
+    const features: Brickor['features'] = [];
+    for (const k of nycklar) {
+        const f = perId.get(k);
+        if (f && !redan.has(k)) features.push(f);
+    }
+    return { type: 'FeatureCollection', features };
+}
+
+/** De levande (ej passerade) platserna per id - hålets småkällor slår upp
+ *  sina brickor här, även förra hålets som är på väg ut (VADKUL#315). */
+export function levandePerId(platser: Brickor): ReadonlyMap<string, GeoJSON.Feature<GeoJSON.Point, BrickProps>> {
+    const m = new Map<string, GeoJSON.Feature<GeoJSON.Point, BrickProps>>();
+    for (const f of platser.features) if (!f.properties.past) m.set(f.properties.id, f);
+    return m;
 }
 
 /**

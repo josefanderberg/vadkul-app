@@ -12,6 +12,7 @@ import {
     urvalsTak,
     väljBrickor,
     väljHål,
+    levandePerId,
     väljTända,
     type UrvalsPunkt,
 } from './kartUrval';
@@ -232,17 +233,14 @@ describe('molnhålet', () => {
         expect(väljHål(samling([plats('a', MITT.lng)]), null, ZOOM).features).toHaveLength(0);
     });
 
-    it('tänder de fem närmaste trycket, närmast oavsett popularitet (#261)', () => {
+    it('tänder de tio närmaste trycket, närmast först och oavsett popularitet (VADKUL#315)', () => {
+        // Elva platser i blandad ordning, den elfte (längst bort) populär.
         const fc = samling([
-            plats('sjätte', MITT.lng + 0.06, { pop: true }),
-            plats('andra', MITT.lng + 0.02),
-            plats('första', MITT.lng + 0.01),
-            plats('femte', MITT.lng + 0.05),
-            plats('tredje', MITT.lng + 0.03),
-            plats('fjärde', MITT.lng + 0.04),
+            plats('p11', MITT.lng + 0.011, { pop: true }),
+            ...[3, 1, 10, 2, 7, 5, 9, 4, 6, 8].map(n => plats(`p${n}`, MITT.lng + n * 0.001)),
         ]);
-        expect(väljHål(fc, TRYCK, ZOOM).features.map(f => f.properties.id).sort())
-            .toEqual(['andra', 'femte', 'fjärde', 'första', 'tredje']);
+        expect(väljHål(fc, TRYCK, ZOOM).features.map(f => f.properties.id))
+            .toEqual(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10']);
     });
 
     it('ett tryck i havet tänder aldrig de närmaste långt bort', () => {
@@ -250,21 +248,21 @@ describe('molnhålet', () => {
         expect(väljHål(samling([plats('långt', MITT.lng + 1)]), TRYCK, ZOOM).features).toHaveLength(0);
     });
 
+    it('levandePerId slår upp platser utom de passerade (VADKUL#315)', () => {
+        const m = levandePerId(samling([plats('a', MITT.lng), plats('varit', MITT.lng, { past: true })]));
+        expect([...m.keys()]).toEqual(['a']);
+        expect(m.get('a')?.properties.id).toBe('a');
+    });
+
     it('passerade platser tänds inte', () => {
         const fc = samling([plats('varit', MITT.lng + 0.01, { past: true }), plats('kommer', MITT.lng + 0.02)]);
         expect(väljHål(fc, TRYCK, ZOOM).features.map(f => f.properties.id)).toEqual(['kommer']);
     });
 
-    it('det som redan är bricka tar sin plats bland de fem men ritas inte igen', () => {
-        const fc = samling([
-            plats('a', MITT.lng + 0.01),
-            plats('b', MITT.lng + 0.02),
-            plats('c', MITT.lng + 0.03),
-            plats('d', MITT.lng + 0.04),
-            plats('e', MITT.lng + 0.05),
-            plats('f', MITT.lng + 0.06),
-        ]);
-        expect(väljHål(fc, TRYCK, ZOOM, new Set(['a'])).features.map(f => f.properties.id).sort()).toEqual(['b', 'c', 'd', 'e']);
+    it('det som redan är bricka tar sin plats bland de tio men ritas inte igen', () => {
+        const fc = samling(Array.from({ length: 11 }, (_, i) => plats(`e${i}`, MITT.lng + (i + 1) * 0.001)));
+        expect(väljHål(fc, TRYCK, ZOOM, new Set(['e0'])).features.map(f => f.properties.id))
+            .toEqual(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9']);
     });
 
     it('hålet är samma mått i pt på alla zoomar: inzoomat ryms färre grader', () => {
