@@ -62,7 +62,6 @@ import { BRICKA_ICON_SIZE } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
-import { listansBilder, sokListansOrdning } from '@/lib/sokPillen';
 import { bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
@@ -110,7 +109,7 @@ interface HistorikPost {
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
 
 export default function KartScreen() {
-    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
+    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad } = useRegionVal();
     const feed = useEvent(region);
     const maxOffset = horisontOffset(feed.horisontDagar);
     const filter = useFilter();
@@ -131,23 +130,6 @@ export default function KartScreen() {
     const filtrerade = useMemo(
         () => (feed.data ?? []).filter(e => matcharFilter(e, filter)),
         [feed.data, filter],
-    );
-    // SÖKPILLENS BILDER (VADKUL#312, webbens #310): listans översta event
-    // med bild - SAMMA lista som sökskärmen öppnar med (src/app/sok.tsx utan
-    // sökord: flödet genom kartfiltret, från kartans dag, närmast först inom
-    // dagen från ens position annars staden). Två extra i reserv: en bild som
-    // inte laddar ersätts av nästa (components/SokPill).
-    const sökPillensBilder = useMemo(
-        () => listansBilder(
-            sokListansOrdning(filtrerade, {
-                från: minPos ?? city,
-                frånDag: offset,
-                nu: new Date(nuMs),
-                harVarit: e => isEventPast(e, nuMs),
-            }),
-            5,
-        ),
-        [filtrerade, minPos, city, offset, nuMs],
     );
     // Pillens bredd (SokPill mäter sig själv) - högerkolumnen i toppkromet
     // är minst så bred, så stadsplattan aldrig hamnar under pillen.
@@ -1106,13 +1088,12 @@ export default function KartScreen() {
                     ) : null}
                 </View>
                 <View style={[styles.högerKolumn, { minWidth: pillBredd }]} pointerEvents="box-none">
-                    {/* Sökpillen öppnar sökskärmen - appens motsvarighet till
-                        webbens sökark (sökfält + kategorichips, eventlistan
-                        framme direkt, VADKUL#307). Bilderna = listans översta
-                        event med bild; blå prick när kartfiltret är på.
-                        ?dag= = kartans dag, där filterlistan börjar. */}
+                    {/* Sökpillen ("Sök" + filtersymbolen) öppnar sökskärmen -
+                        appens motsvarighet till webbens sökark (sökfält +
+                        kategorichips, eventlistan framme direkt, VADKUL#307).
+                        Blå prick när kartfiltret är på. ?dag= = kartans dag,
+                        där filterlistan börjar. */}
                     <SokPill
-                        bilder={sökPillensBilder}
                         filterPå={filter.aktivt}
                         höjd={KNAPP}
                         onPress={() => router.push({ pathname: '/sok', params: { dag: String(offset) } })}
