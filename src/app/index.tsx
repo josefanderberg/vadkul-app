@@ -45,7 +45,7 @@ import { fetchEventSomFlöde } from '@/api/eventDetalj';
 import { DagValjare } from '@/components/DagValjare';
 import { EventKort, type KortNav } from '@/components/EventKort';
 import { FilterBricka } from '@/components/FilterBricka';
-import { FilterIkon } from '@/components/FilterIkon';
+import { SokPill } from '@/components/SokPill';
 import { ETIKETT_STIL, KartBrickor } from '@/components/KartBrickor';
 import { KartMoln, type KartMolnRef } from '@/components/KartMoln';
 import { PlattVader } from '@/components/PlattVader';
@@ -62,6 +62,7 @@ import { BRICKA_ICON_SIZE } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
+import { listansBilder, sokListansOrdning } from '@/lib/sokPillen';
 import { bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
@@ -109,7 +110,7 @@ interface HistorikPost {
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
 
 export default function KartScreen() {
-    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad } = useRegionVal();
+    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
     const feed = useEvent(region);
     const maxOffset = horisontOffset(feed.horisontDagar);
     const filter = useFilter();
@@ -131,6 +132,26 @@ export default function KartScreen() {
         () => (feed.data ?? []).filter(e => matcharFilter(e, filter)),
         [feed.data, filter],
     );
+    // SÖKPILLENS BILDER (VADKUL#312, webbens #310): listans översta event
+    // med bild - SAMMA lista som sökskärmen öppnar med (src/app/sok.tsx utan
+    // sökord: flödet genom kartfiltret, från kartans dag, närmast först inom
+    // dagen från ens position annars staden). Två extra i reserv: en bild som
+    // inte laddar ersätts av nästa (components/SokPill).
+    const sökPillensBilder = useMemo(
+        () => listansBilder(
+            sokListansOrdning(filtrerade, {
+                från: minPos ?? city,
+                frånDag: offset,
+                nu: new Date(nuMs),
+                harVarit: e => isEventPast(e, nuMs),
+            }),
+            5,
+        ),
+        [filtrerade, minPos, city, offset, nuMs],
+    );
+    // Pillens bredd (SokPill mäter sig själv) - högerkolumnen i toppkromet
+    // är minst så bred, så stadsplattan aldrig hamnar under pillen.
+    const [pillBredd, setPillBredd] = useState(KNAPP);
     // DYGNET SOM NYCKEL (PR #1:s dagbyte, 31/10): dagfiltren räknas mot
     // `idag` i stället för en egen new Date(), så "Idag" räknas om efter
     // midnatt och när appen väcks nästa dag (useNu) även om flödet, filtret
@@ -1035,16 +1056,22 @@ export default function KartScreen() {
             {klar ? <SkyltRuta ref={skyltRef} kartaRef={mapRef} /> : null}
 
             {/* Toppkromet (ägarbeslut 7/10 kväll): profil till vänster,
-                dagplattan i mitten, FILTERKNAPPEN till höger. Sökknappen och
-                skapa-knappen som stod här är flyttade - + bor vid dagväljaren
-                och filtersymbolen äger hörnet.
+                dagplattan i mitten, SÖKPILLEN till höger (VADKUL#312, var en
+                rund filterknapp t.o.m. 1/12). Sökknappen och skapa-knappen som
+                stod här är flyttade - + bor vid dagväljaren och pillen äger
+                hörnet.
+
+                Kolumnerna som webbens grid (minmax(52px,1fr) auto
+                minmax(pill+8,1fr)): sidorna delar luften lika så plattan står
+                mitt på skärmen, men blir aldrig smalare än profilknappen
+                resp. pillen. Räcker luften inte knuffas plattan åt vänster.
 
                 Plattan är EN KAPSEL: staden stort överst och dagen i ett
                 ljusare chip längst ner, med rundade hörn bara nedtill (raka
                 mot staden). Fasta fillets och den mätande varianten är
                 PRÖVADE OCH RIVNA på webben - bygg inte om dem. */}
             <View style={styles.topKrom} pointerEvents="box-none">
-                <View style={styles.topKolumn}>
+                <View style={styles.vänsterKolumn}>
                     <Pressable style={styles.rundKnapp} onPress={() => router.push('/profil')} accessibilityLabel="Profil">
                         <Ikon namn="profil" storlek={20} färg="#0f172a" />
                     </Pressable>
@@ -1078,18 +1105,19 @@ export default function KartScreen() {
                         </Pressable>
                     ) : null}
                 </View>
-                <View style={styles.topKolumn}>
-                    {/* Filtersymbolen öppnar sökskärmen - appens motsvarighet
-                        till webbens sökark (sökfält + kategorichips, eventlistan
-                        framme direkt, VADKUL#307). Blå när kartfiltret är på.
+                <View style={[styles.högerKolumn, { minWidth: pillBredd }]} pointerEvents="box-none">
+                    {/* Sökpillen öppnar sökskärmen - appens motsvarighet till
+                        webbens sökark (sökfält + kategorichips, eventlistan
+                        framme direkt, VADKUL#307). Bilderna = listans översta
+                        event med bild; blå prick när kartfiltret är på.
                         ?dag= = kartans dag, där filterlistan börjar. */}
-                    <Pressable
-                        style={[styles.rundKnapp, filter.aktivt && styles.rundKnappPå]}
+                    <SokPill
+                        bilder={sökPillensBilder}
+                        filterPå={filter.aktivt}
+                        höjd={KNAPP}
                         onPress={() => router.push({ pathname: '/sok', params: { dag: String(offset) } })}
-                        accessibilityLabel="Sök och filtrera"
-                    >
-                        <FilterIkon färg={filter.aktivt ? '#ffffff' : '#0f172a'} />
-                    </Pressable>
+                        onBredd={setPillBredd}
+                    />
                 </View>
             </View>
 
@@ -1183,8 +1211,12 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
         justifyContent: 'space-between',
     },
-    topKolumn: { width: KNAPP, gap: 10 },
-    mittKolumn: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+    /** Sidokolumnerna delar luften lika (flexGrow 1 från noll) med
+     *  profilknappen resp. sökpillens bredd som golv - webbens
+     *  minmax(..., 1fr). Mitten tar sin egen bredd. */
+    vänsterKolumn: { flexGrow: 1, flexBasis: 0, minWidth: KNAPP, alignItems: 'flex-start', gap: 10 },
+    högerKolumn: { flexGrow: 1, flexBasis: 0, alignItems: 'flex-end' },
+    mittKolumn: { flexShrink: 1, alignItems: 'center', paddingHorizontal: 8 },
     rundKnapp: {
         width: KNAPP,
         height: KNAPP,
@@ -1198,7 +1230,6 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         elevation: 4,
     },
-    rundKnappPå: { backgroundColor: '#006AA7' },
     /** EN kapsel: stadsraden överst, dagchipet inuti längst ner. Insatsen
      *  (6) är skillnaden mellan kapselns radie (22) och chipets (16), så
      *  hörnen blir koncentriska oavsett textlängd - ingen mätning. */
