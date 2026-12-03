@@ -71,6 +71,7 @@ import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kar
 import { hoppDag, hoppPanorering, hoppStad, prenumereraKartHopp, taKartHopp, type HoppRetur, type KartHopp } from '@/lib/kartHopp';
 import { kartPrompt, type PromptÅtgärd } from '@/lib/kartPrompt';
 import { LUTNING_GEST_MS, LUTNING_UTJÄMNING_MS, lutningsSteg, stoppMedLutning } from '@/lib/kartLutning';
+import { dubbeltryckKlart, dubbeltryckPågår, INGET_DUBBELTRYCK, tryckStart } from '@/lib/dubbeltryck';
 import { harSkyltar, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
@@ -209,6 +210,9 @@ export default function KartScreen() {
     const lutadeRef = useRef(0);
     const rättarRef = useRef(false);
     const stoppTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Dubbeltrycket (lib/dubbeltryck, VADKUL#338): kartmotorns egen zoom-
+    // animation får inte brytas av lutningssteget. Rotvyn räknar trycken.
+    const dubbeltryckRef = useRef(INGET_DUBBELTRYCK);
     const kameraMål = (målZoom: number) => stoppMedLutning(målZoom, pitchRef.current, Platform.OS);
     useEffect(() => () => { if (stoppTimerRef.current) clearTimeout(stoppTimerRef.current); }, []);
     const förstaRef = useRef(true);
@@ -915,6 +919,7 @@ export default function KartScreen() {
     };
 
     const kartanStannat = (vy: ViewStateChangeEvent) => {
+        dubbeltryckRef.current = dubbeltryckKlart(dubbeltryckRef.current);
         setRuta(vy.bounds);
         setZoom(vy.zoom);
         setHoppMål(null);
@@ -938,7 +943,15 @@ export default function KartScreen() {
     };
 
     return (
-        <View style={styles.root}>
+        <View
+            style={styles.root}
+            onTouchStart={ev => {
+                const t = ev.nativeEvent;
+                dubbeltryckRef.current = tryckStart(dubbeltryckRef.current, {
+                    t: Date.now(), x: t.pageX, y: t.pageY, antal: t.touches?.length ?? 1,
+                });
+            }}
+        >
             {klar ? (
                 <Map
                     ref={mapRef}
@@ -956,8 +969,12 @@ export default function KartScreen() {
                             stoppTimerRef.current = null;
                         }
                         // Medan fingrarna nyper följer lutningen zoomen i
-                        // varje händelse. Egna flygningar bär lutningen själva.
+                        // varje händelse. Egna flygningar bär lutningen själva,
+                        // och dubbeltryckets zoomanimation får löpa klart:
+                        // steget hade avbrutit den (VADKUL#338), lutningen
+                        // jämnas ut i kartanStannat i stället.
                         if (!vy.userInteraction) return;
+                        if (dubbeltryckPågår(dubbeltryckRef.current, Date.now())) return;
                         const steg = lutningsSteg(vy.zoom, vy.pitch);
                         if (steg === null) return;
                         lutadeRef.current = Date.now();

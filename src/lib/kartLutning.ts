@@ -22,6 +22,12 @@
  * Användaren lutar aldrig själv (`touchPitch` av på kartan) - kartan äger
  * lutningen, som på webben.
  *
+ * Steg 1 gäller bara nypet. Kartmotorns DUBBELTRYCK zoomar med en egen
+ * animation, och en kamerauppdatering mitt i den bryter den (dubbeltrycket
+ * zoomade bara ett hack per tryck från zoom 12, VADKUL#338). Skärmen känner
+ * igen dubbeltrycket ur rotvyns touch-händelser (lib/dubbeltryck) och låter
+ * animationen löpa klart; steg 3 lutar sedan kartan.
+ *
  * Ren, React-fri modul (testas i vitest).
  */
 import { addBuilding3dLayer, pitchForZoom, type TiltStyle } from '@vadkul/kontrakt';
