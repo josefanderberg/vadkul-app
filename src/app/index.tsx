@@ -50,6 +50,7 @@ import { ETIKETT_STIL, KartBrickor } from '@/components/KartBrickor';
 import { KartMoln, type KartMolnRef } from '@/components/KartMoln';
 import { KartVader } from '@/components/KartVader';
 import { PlattVader } from '@/components/PlattVader';
+import { VeckoMarke } from '@/components/VeckoMarke';
 import { Ikon } from '@/components/Ikon';
 import { SkyltRuta, type SkyltRutaRef } from '@/components/SkyltRuta';
 import { hämtaÖnskningar, taBortÖnskan } from '@/data/onskningar';
@@ -90,6 +91,7 @@ import { useNu } from '@/lib/useNu';
 import { useMolnighet } from '@/lib/useMolnighet';
 import { useStadsVader } from '@/lib/useStadsVader';
 import { useVaderSvep } from '@/lib/useVaderSvep';
+import { veckorFramEtikett } from '@/lib/veckorFram';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
 import { dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
 
@@ -883,6 +885,10 @@ export default function KartScreen() {
         ? { ...plattVäder, emoji: svep.emoji, temp: svep.temp }
         : plattVäder;
     const molnighet = useMolnighet(zoom, längd === 1 && offset >= 0 ? offset : null, nuMs);
+    // "1v+" vid dagen i plattan också (VADKUL#342, webbens #311: "så ser man
+    // det även när eventkortet täcker datumväljaren där nere"). Bara när
+    // plattan visar EN dag, inte veckan.
+    const plattVeckor = längd === 1 && veckorFramEtikett(offset) !== null;
     const bannerTryck = (b: KartBanner) => {
         if (b.typ === 'populärVecka') {
             setLängd(7);
@@ -1117,9 +1123,19 @@ export default function KartScreen() {
                         <View style={styles.stadRad}>
                             <Text style={styles.stadText} numberOfLines={1}>{plattNamn}</Text>
                         </View>
-                        <View style={styles.dagChip}>
-                            <Text style={[styles.dagText, styles.dagNamn]} numberOfLines={1}>{plattDag.toUpperCase()}</Text>
-                            {plattVisat ? <PlattVader väder={plattVisat} stil={styles.dagText} /> : null}
+                        {/* Luft på båda sidor med veckomärket (webbens px-7): det
+                            sitter absolut efter dagen, så dagen står kvar mitt
+                            över vädret och märket sticker aldrig ut över plattan. */}
+                        <View style={[styles.dagChip, plattVeckor && styles.dagChipMedMärke]}>
+                            <View style={styles.dagRad}>
+                                <Text style={[styles.dagText, styles.dagNamn]} numberOfLines={1}>{plattDag.toUpperCase()}</Text>
+                                {/* "1v+" upphöjt efter dagen, som i dagväljaren (VADKUL#342). */}
+                                {plattVeckor ? <VeckoMarke dagOffset={offset} aktiv={false} /> : null}
+                            </View>
+                            {/* VÄDRET PÅ EGEN RAD UNDER DAGEN, STÖRRE (VADKUL#342,
+                                webbens #317). Raden behåller sin plats medan en
+                                ny ort laddas (#221, components/PlattVader). */}
+                            {plattVisat ? <PlattVader väder={plattVisat} stil={styles.vaderText} /> : null}
                         </View>
                     </Pressable>
                     <FilterBricka />
@@ -1282,23 +1298,29 @@ const styles = StyleSheet.create({
     stadRad: { height: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },
     stadText: { fontSize: 22, fontWeight: '800', color: '#ffffff' },
     /** Dagchipet: ljusare yta, rundat BARA nedtill (22 - insatsen 6 = 16).
-     *  Dagen och vädret står på EN rad, mitt i chipet (VADKUL#237). */
+     *  Två rader som webbens (#317): dagen i litet versalt överst, under
+     *  den vädret större (VADKUL#342; stod på EN rad t.o.m. 3/12, #237). */
     dagChip: {
         alignSelf: 'stretch',
         backgroundColor: 'rgba(255,255,255,0.1)',
         borderBottomLeftRadius: 16,
         borderBottomRightRadius: 16,
-        paddingVertical: 3,
-        paddingHorizontal: 10,
-        flexDirection: 'row',
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        gap: 4,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    /** Fast radhöjd: väderemojin är högre än bokstäverna, och chipet ska vara
-     *  lika högt med och utan väder (16 + 2 x 3 = 22, som förut). */
-    dagText: { fontSize: 12, lineHeight: 16, fontWeight: '800', color: '#e2e8f0', letterSpacing: 1.4 },
-    /** Blir raden för lång är det dagen som kapas, aldrig vädret. */
+    /** Webbens px-7: plats för veckomärket på båda sidor om dagen. */
+    dagChipMedMärke: { paddingHorizontal: 28 },
+    /** Dagraden: texten med veckomärket absolut efter sig. */
+    dagRad: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
+    dagText: { fontSize: 11, lineHeight: 14, fontWeight: '900', color: 'rgba(255,255,255,0.9)', letterSpacing: 1.4 },
+    /** Blir dagen för lång kapas den, aldrig vädret. */
     dagNamn: { flexShrink: 1 },
+    /** Väderraden: webbens text-lg font-black vit, siffrorna i fast bredd
+     *  (tabular-nums) så svepets temperaturer inte darrar i sidled. */
+    vaderText: { fontSize: 18, lineHeight: 22, fontWeight: '900', color: '#ffffff', fontVariant: ['tabular-nums'] },
     laddPill: {
         flexDirection: 'row',
         alignItems: 'center',

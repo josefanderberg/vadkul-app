@@ -155,8 +155,11 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   installationer. Ta inte bort den.
 - **Vädret i stadsplattan är webbens** (josefanderberg/VADKUL#237, 15/11 2026;
   webbens #202 och #221). Dagchipet visar SMHI-vädret för ORTEN i plattan
-  ("IDAG · ⛅ 3°") - aldrig användarens position, och inte i "Sverige" eller
-  veckovyn. Tolkningen av prognosen, valet av timme, vad som visas medan en ny
+  på egen rad under dagen, större ("IDAG" och under det "⛅ 3°", VADKUL#342,
+  webbens #317) - aldrig användarens position, och inte i "Sverige" eller
+  veckovyn. Veckomärket "1v+" står upphöjt efter dagen i plattan och i
+  dagväljaren från 7 dagar fram (`lib/veckorFram`, `components/VeckoMarke`,
+  port av webbens utils/weeksAhead + WeeksAheadBadge, #311). Tolkningen av prognosen, valet av timme, vad som visas medan en ny
   ort laddas och minnet kring hämtningen räknas av kontraktets `smhiWeather` -
   SAMMA kod som webben, så en ändring görs i huvudrepot och hämtas med
   `npm run kontrakt:sync`, aldrig här. `src/api/smhi.ts` hämtar,

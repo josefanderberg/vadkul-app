@@ -18,6 +18,7 @@
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { VeckoMarke } from '@/components/VeckoMarke';
 import { dagStart, offsetFörDatum, periodLabel } from '@/lib/dagar';
 import { NYCKEL, useLagrad } from '@/lib/lagring';
 
@@ -126,9 +127,14 @@ export function DagValjare({
                             const antal = l === 1 ? antalDag : antalVecka;
                             return (
                                 <View key={l} style={[styles.periodRad, vald && styles.periodRadVald]}>
-                                    <Text style={[styles.radText, vald && styles.radTextVald]}>
-                                        {periodLabel(offset, l).toUpperCase()}
-                                    </Text>
+                                    <View style={styles.radEtikett}>
+                                        <Text style={[styles.radText, vald && styles.radTextVald]}>
+                                            {periodLabel(offset, l).toUpperCase()}
+                                        </Text>
+                                        {/* "1v+" upphöjt efter dagen från 7 dagar fram
+                                            (VADKUL#342, webbens #311). */}
+                                        {l === 1 ? <VeckoMarke dagOffset={offset} aktiv={vald} /> : null}
+                                    </View>
                                     <Text style={[styles.radAntal, vald && styles.radTextVald]}>{antal ?? '…'}</Text>
                                 </View>
                             );
@@ -315,6 +321,8 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
     },
     periodRadVald: { backgroundColor: '#ffffff' },
+    /** Etiketten med plats för veckomärket, som sitter absolut efter texten. */
+    radEtikett: { flexShrink: 1 },
     radText: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.85)', letterSpacing: 1 },
     radTextVald: { color: '#0f172a' },
     radAntal: { fontSize: 15, fontWeight: '800', color: 'rgba(255,255,255,0.85)', marginLeft: 12 },
