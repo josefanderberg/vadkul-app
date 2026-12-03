@@ -45,6 +45,11 @@ export const BADGE_OFFSET: readonly [number, number] = [BADGE_X / BRICKA_ICON_SI
  *  med via BADGE_OFFSET, krockytorna och tryckytan skalas med samma tal.
  *  Ändras webbens tal ska det här och bakskriptet följa. */
 export const VALD_SKALA = 2;
+/** Den valda brickans sifferoffset (josefanderberg/VADKUL#343): vald-kroppen
+ *  är VALD_SKALA gånger större i pt vid samma icon-size (dubbla bildpixlar),
+ *  så hörnet ligger VALD_SKALA gånger längre från spetsen. Med BADGE_OFFSET
+ *  rakt av hamnade siffran nere till höger på den stora kroppen. */
+export const VALD_BADGE_OFFSET: readonly [number, number] = [BADGE_OFFSET[0] * VALD_SKALA, BADGE_OFFSET[1] * VALD_SKALA];
 
 export interface BrickTillstånd {
     category: string;

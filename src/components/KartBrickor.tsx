@@ -70,7 +70,7 @@ import {
     type ÖverlappsHög,
     type TonPost,
 } from '@/lib/brickCykel';
-import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
+import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
 import { bySideExpression } from '@vadkul/kontrakt';
 import {
     ETIKETT_LÄGEN,
@@ -195,10 +195,12 @@ const ANTAL_STIL: SymbolLayerStyle = {
 // DUBBELT SÅ STOR som webbens valda (VALD_SKALA, VADKUL#340): vald-brickorna,
 // deras kroppar, 2x-emojierna och antal-*-2x är BAKADE i dubbel upplösning
 // (scripts/baka-brickor.mjs) och ritas med vanliga BRICKA_ICON_SIZE - skarpa,
-// inte uppskalade. Växer runt spetsen; siffran följer med eftersom iconOffset
-// skalas med icon-size (dubbla bildpixlar x samma icon-size = dubbla pt), och
-// krockytorna nedan skalas lika så grannarnas titlar viker undan. Platsens
-// vanliga bricka ligger kvar under och täcks helt.
+// inte uppskalade. Växer runt spetsen. Siffran (antal-*-2x) är också dubbla
+// pixlar vid samma icon-size och står på VALD_BADGE_OFFSET - det dubbla
+// avståndet från spetsen, för hörnet på den stora kroppen ligger där (#343:
+// med den vanliga offseten hamnade den nere till höger). Krockytorna nedan
+// skalas lika så grannarnas titlar viker undan. Platsens vanliga bricka
+// ligger kvar under och täcks helt.
 const VALD_BRICK_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'ikon'] as unknown as Expression,
     iconSize: BRICKA_ICON_SIZE,
@@ -209,7 +211,7 @@ const VALD_BRICK_STIL: SymbolLayerStyle = {
 const VALD_ANTAL_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'antalIkon'] as unknown as Expression,
     iconSize: BRICKA_ICON_SIZE,
-    iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
+    iconOffset: [VALD_BADGE_OFFSET[0], VALD_BADGE_OFFSET[1]],
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
 };

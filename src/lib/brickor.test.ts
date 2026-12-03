@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_CATEGORY_KEYS } from '@vadkul/kontrakt';
-import { brickaIkon } from './brickor';
+import { BADGE_OFFSET, BADGE_X, BADGE_Y, BRICKA_ICON_SIZE, brickaIkon, VALD_BADGE_OFFSET, VALD_SKALA } from './brickor';
 import { BRICKA_NYCKLAR } from './brickNycklar.generated';
 import { isAffiliateUrl, isTicketmasterEvent } from './ticketmaster';
 
@@ -34,6 +34,17 @@ describe('brickaIkon', () => {
                 expect(bakade.has(brickaIkon({ category, ...t }))).toBe(true);
             }
         }
+    });
+});
+
+describe('badgens offset', () => {
+    it('BADGE_OFFSET ger BADGE_X/BADGE_Y pt vid BRICKA_ICON_SIZE (VADKUL#337)', () => {
+        expect(BADGE_OFFSET[0] * BRICKA_ICON_SIZE).toBeCloseTo(BADGE_X, 6);
+        expect(BADGE_OFFSET[1] * BRICKA_ICON_SIZE).toBeCloseTo(-BADGE_Y, 6);
+    });
+    it('den valda brickans siffra står VALD_SKALA gånger längre från spetsen - uppe till höger på den stora kroppen (VADKUL#343)', () => {
+        expect(VALD_BADGE_OFFSET[0] * BRICKA_ICON_SIZE).toBeCloseTo(BADGE_X * VALD_SKALA, 6);
+        expect(VALD_BADGE_OFFSET[1] * BRICKA_ICON_SIZE).toBeCloseTo(-BADGE_Y * VALD_SKALA, 6);
     });
 });
 
