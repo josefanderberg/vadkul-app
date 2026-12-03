@@ -25,8 +25,9 @@
  * Steg 1 gäller bara nypet. Kartmotorns DUBBELTRYCK zoomar med en egen
  * animation, och en kamerauppdatering mitt i den bryter den (dubbeltrycket
  * zoomade bara ett hack per tryck från zoom 12, VADKUL#338). Skärmen känner
- * igen dubbeltrycket ur rotvyns touch-händelser (lib/dubbeltryck) och låter
- * animationen löpa klart; steg 3 lutar sedan kartan.
+ * igen dubbeltrycket ur rotvyns touch-händelser (lib/dubbeltryck) och byter
+ * ut animationen mot ett eget hopp enligt steg 2 (zoom och lutning tonas
+ * tillsammans); hinner punkten inte räknas om lutar steg 3 efteråt.
  *
  * Ren, React-fri modul (testas i vitest).
  */

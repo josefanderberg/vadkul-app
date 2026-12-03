@@ -3,9 +3,13 @@ import {
     DUBBELTRYCK_MS,
     DUBBELTRYCK_PX,
     DUBBELTRYCK_PÅGÅR_MS,
+    DUBBELTRYCK_SLÄPP_MS,
+    dubbeltryckHopp,
     dubbeltryckKlart,
     dubbeltryckPågår,
+    dubbeltryckSläppt,
     INGET_DUBBELTRYCK,
+    tryckSlut,
     tryckStart,
 } from './dubbeltryck';
 
@@ -71,11 +75,66 @@ describe('dubbeltryckPågår och dubbeltryckKlart', () => {
         expect(dubbeltryckPågår(tryckStart(INGET_DUBBELTRYCK, tryck(1000)), 1001)).toBe(false);
     });
     it('kartan stannat: över, men ett påbörjat nytt tryck står kvar', () => {
-        const klart = dubbeltryckKlart(dubbel);
+        const klart = dubbeltryckKlart(tryckSlut(dubbel, tryck(1300)));
         expect(dubbeltryckPågår(klart, 1201)).toBe(false);
+        expect(dubbeltryckSläppt(klart)).toBe(false);
+        expect(klart.punkt).toBeNull();
         const medTryck = dubbeltryckKlart(tryckStart(dubbel, tryck(1400)));
         expect(medTryck.senaste?.t).toBe(1400);
         expect(medTryck.upptäckt).toBe(0);
         expect(dubbeltryckKlart(INGET_DUBBELTRYCK)).toBe(INGET_DUBBELTRYCK);
+    });
+});
+
+// Andra varvet, Josef 3/12 efter första OTA:n: "den zoomar först sen tar den
+// och lutar ... kan den inte luta samtidigt". Det släppta dubbeltrycket blir
+// ett eget hopp med zoom och lutning tillsammans.
+describe('tryckSlut och dubbeltryckSläppt', () => {
+    const dubbel = tryckStart(tryckStart(INGET_DUBBELTRYCK, tryck(1000)), tryck(1200, 100, 200));
+    it('andra trycket släppt snabbt på samma ställe = ett släppt dubbeltryck', () => {
+        expect(dubbeltryckSläppt(dubbel)).toBe(false);
+        const släppt = tryckSlut(dubbel, tryck(1280, 104, 198));
+        expect(dubbeltryckSläppt(släppt)).toBe(true);
+        expect(släppt.släppt).toBe(1280);
+        expect(släppt.upptäckt).toBe(1200);
+    });
+    it('hålls fingret kvar (dubbeltryck-och-dra) eller dras det iväg är det inget släpp', () => {
+        expect(dubbeltryckSläppt(tryckSlut(dubbel, tryck(1200 + DUBBELTRYCK_SLÄPP_MS + 1)))).toBe(false);
+        expect(dubbeltryckSläppt(tryckSlut(dubbel, tryck(1250, 100 + DUBBELTRYCK_PX + 1, 200)))).toBe(false);
+        expect(dubbeltryckSläppt(tryckSlut(dubbel, tryck(1200 + DUBBELTRYCK_SLÄPP_MS, 100 + DUBBELTRYCK_PX, 200)))).toBe(true);
+    });
+    it('släpp utan dubbeltryck ändrar inget, och bara första släppet räknas', () => {
+        expect(tryckSlut(INGET_DUBBELTRYCK, tryck(1000))).toBe(INGET_DUBBELTRYCK);
+        const ettTryck = tryckStart(INGET_DUBBELTRYCK, tryck(1000));
+        expect(tryckSlut(ettTryck, tryck(1050))).toBe(ettTryck);
+        const släppt = tryckSlut(dubbel, tryck(1280));
+        expect(tryckSlut(släppt, tryck(1290))).toBe(släppt);
+        expect(tryckSlut(dubbel, tryck(NaN))).toBe(dubbel);
+    });
+    it('ett nytt dubbeltryck börjar osläppt', () => {
+        const släppt = tryckSlut(dubbel, tryck(1280));
+        const nästa = tryckStart(tryckStart(släppt, tryck(2000)), tryck(2200));
+        expect(nästa.upptäckt).toBe(2200);
+        expect(dubbeltryckSläppt(nästa)).toBe(false);
+    });
+});
+
+describe('dubbeltryckHopp', () => {
+    it('ett zoomsteg in, och ett tryck mitt i vyn lämnar mitten kvar', () => {
+        expect(dubbeltryckHopp(12.3, [14.8, 56.9], [14.8, 56.9])).toEqual({ zoom: 13.3, center: [14.8, 56.9] });
+    });
+    it('mitten flyttas halvvägs mot trycket i Mercator, så punkten under fingret står kvar', () => {
+        const { center } = dubbeltryckHopp(12, [14, 0], [16, 60]);
+        expect(center[0]).toBe(15);
+        // Mercator-mittpunkten mellan 0 och 60 grader ligger norr om 30 grader.
+        expect(center[1]).toBeGreaterThan(30);
+        expect(center[1]).toBeCloseTo(35.26, 1);
+        // Rakt österut på samma breddgrad: vanlig mittpunkt.
+        expect(dubbeltryckHopp(12, [14, 56], [16, 56]).center).toEqual([15, 56]);
+    });
+    it('trasiga eller polnära koordinater behåller mitten', () => {
+        expect(dubbeltryckHopp(12, [14, 56], [NaN, 56]).center).toEqual([14, 56]);
+        expect(dubbeltryckHopp(12, [14, 56], [14, 89]).center).toEqual([14, 56]);
+        expect(dubbeltryckHopp(12, [14, 56], [NaN, 56]).zoom).toBe(13);
     });
 });
