@@ -104,6 +104,10 @@
         {
           "ios": {
             "useFrameworks": "dynamic"
+          },
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "extraProguardRules": "# VADKUL (josefanderberg/VADKUL#159): R8 i release-bygget.\n# Crashlytics: radnummer och undantagsnamn i kraschrapporterna. Mapping-filen laddas upp av Crashlytics Gradle-pluginet.\n-keepattributes SourceFile,LineNumberTable\n-keep public class * extends java.lang.Exception\n# MapLibre RN (MLRNMapView.installSurfaceViewDetachGuard) läser två privata fält via reflektion. Utan regeln döper R8 om dem och skyddet mot kraschen vid frånkoppling faller bort tyst.\n-keepclassmembers class org.maplibre.android.maps.renderer.surfaceview.MapLibreSurfaceView {\n  *** detachedListener;\n  *** renderThread;\n}\n# Gesture handler och AsyncStorage skapar sin ReactModuleInfoProvider via Class.forName + konstruktor. Behåll dem som utan R8.\n-keep class **$$ReactModuleInfoProvider { <init>(); }\n"
           }
         }
       ],
