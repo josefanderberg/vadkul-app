@@ -192,20 +192,23 @@ const ANTAL_STIL: SymbolLayerStyle = {
 };
 // Den valda: FULL opacitet även när eventet varit - en dimmad vald bricka
 // ovanpå platsens dimmade bricka hade blandat två kroppar.
-// DUBBELT SÅ STOR som webbens valda (VALD_SKALA, VADKUL#340): växer runt
-// spetsen, siffran följer med eftersom iconOffset skalas med icon-size, och
+// DUBBELT SÅ STOR som webbens valda (VALD_SKALA, VADKUL#340): vald-brickorna,
+// deras kroppar, 2x-emojierna och antal-*-2x är BAKADE i dubbel upplösning
+// (scripts/baka-brickor.mjs) och ritas med vanliga BRICKA_ICON_SIZE - skarpa,
+// inte uppskalade. Växer runt spetsen; siffran följer med eftersom iconOffset
+// skalas med icon-size (dubbla bildpixlar x samma icon-size = dubbla pt), och
 // krockytorna nedan skalas lika så grannarnas titlar viker undan. Platsens
 // vanliga bricka ligger kvar under och täcks helt.
 const VALD_BRICK_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'ikon'] as unknown as Expression,
-    iconSize: BRICKA_ICON_SIZE * VALD_SKALA,
+    iconSize: BRICKA_ICON_SIZE,
     iconAnchor: 'bottom',
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
 };
 const VALD_ANTAL_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'antalIkon'] as unknown as Expression,
-    iconSize: BRICKA_ICON_SIZE * VALD_SKALA,
+    iconSize: BRICKA_ICON_SIZE,
     iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
     iconAllowOverlap: true,
     iconIgnorePlacement: true,

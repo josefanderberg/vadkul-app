@@ -33,6 +33,17 @@
  * emojier.json - listan krymper aldrig). En emoji som saknas visar
  * kategorins bricka tills nästa bakning.
  *
+ * DEN VALDA BRICKAN I DUBBEL UPPLÖSNING (josefanderberg/VADKUL#340, Josef
+ * 3/12: "skitsvårt att se vilken man är på nu på apparna" -> "Baka 2x
+ * först"): den valda ritas dubbelt så stor på kartan (webbens
+ * SELECTED_MARKER_SCALE), och en 2,5x-PNG uppskalad till 2x blir mjuk. Därför
+ * bakas vald-varianterna (bricka-*-vald, kropp-*-vald) i DPR 5 under SAMMA
+ * namn - de ritas bara i kartans vald-lager, med vanliga BRICKA_ICON_SIZE, och
+ * blir då dubbelt så stora - plus en 2x-uppsättning av emojierna
+ * (emoji2x/<id>.png, EMOJI_LÄGE_2X) som sammansättningen tar för en vald
+ * kropp, och siffrorna antal-*-2x för den valdas "+N". De vanliga brickorna
+ * är orörda.
+ *
  * Kör från vadkul-app/ när webbens ritkod eller kategorifärgerna ändrats, och
  * då och då så nya emojier från flödet kommer med:
  *   node scripts/baka-brickor.mjs
@@ -51,13 +62,30 @@ const huvudRot = resolve(appRot, '..');
 const req = createRequire(join(huvudRot, 'package.json'));
 const esbuild = req('esbuild');
 const puppeteer = req('puppeteer');
+// Chromes toDataURL-PNG:er är dåligt komprimerade (uppmätt 3/12: 2x-emojierna
+// krymper till en tredjedel). Kodas om FÖRLUSTFRITT med sharp när den finns i
+// huvudrepots node_modules - samma pixlar, mindre app och OTA. Utan sharp
+// skrivs Chromes bytes som de är.
+let sharp = null;
+try {
+    sharp = req('sharp');
+} catch {
+    console.warn('sharp saknas i huvudrepots node_modules - PNG:erna skrivs okomprimerade');
+}
+const png = async (dataUrl) => {
+    const buf = Buffer.from(dataUrl.split(',')[1], 'base64');
+    if (!sharp) return buf;
+    // palette: false uttryckligen (och ingen `effort`, som slår på paletten):
+    // appens egen PNG-läsare (lib/emojiBricka.avkodaPng) tar bara 8-bitars RGBA.
+    return sharp(buf).png({ compressionLevel: 9, adaptiveFiltering: true, palette: false }).toBuffer();
+};
 
 const bundle = await esbuild.build({
     stdin: {
         contents: `
-            import { makeBrickaImageData, USER_EVENT_HEX, COUNT_BADGE_D } from './components/v2/v2MapBricka';
+            import { makeBrickaImageData, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR } from './components/v2/v2MapBricka';
             import { EVENT_CATEGORIES } from './utils/categories';
-            window.__baka = { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, COUNT_BADGE_D };
+            window.__baka = { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR };
         `,
         resolveDir: join(huvudRot, 'apps/web/src'),
         loader: 'ts',
@@ -70,6 +98,9 @@ const bundle = await esbuild.build({
     nodePaths: [join(huvudRot, 'node_modules')],
 });
 
+// Den valda (selected) bakas i dubbel upplösning (#340) - VALD_SKALA i
+// lib/brickor måste vara samma tal.
+const VALD_SKALA = 2;
 const VARIANTER = {
     '': { selected: false, saved: false, gold: false, pop: false },
     pop: { selected: false, saved: false, gold: false, pop: true },
@@ -108,18 +139,23 @@ const flöden = await Promise.all(regioner.map(async (r) => {
 }));
 for (const lista of flöden) for (const ev of lista) läggTill(ev.emoji);
 
-const browser = await puppeteer.launch({ headless: true });
+// Puppeteers egen Chrome när den finns i cachen, annars den installerade
+// Google Chrome (samma Apple Color Emoji-typsnitt - det är macOS som ritar
+// glyferna). Ingen nedladdning i skriptet.
+const browser = await puppeteer.launch({ headless: true }).catch(() => puppeteer.launch({ headless: true, channel: 'chrome' }));
 try {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    const bilder = await page.evaluate((varianter) => {
-        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX } = window.__baka;
+    const bilder = await page.evaluate((varianter, valdSkala) => {
+        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
         const ut = {};
         for (const [cat, def] of Object.entries(EVENT_CATEGORIES)) {
             for (const [namn, v] of Object.entries(varianter)) {
-                // makeBrickaImageData(emoji, bodyColor, selected, saved, wish, starred, count, gold, pop)
-                const res = makeBrickaImageData(def.emoji, v.grön ? USER_EVENT_HEX : def.markerHex, v.selected, v.saved, false, !!v.starred, 0, v.gold, v.pop);
+                // makeBrickaImageData(emoji, bodyColor, selected, saved, wish, starred, count, gold, pop, fav, dpr)
+                // Den valda i dubbel upplösning (#340).
+                const dpr = v.selected ? BRICKA_DPR * valdSkala : BRICKA_DPR;
+                const res = makeBrickaImageData(def.emoji, v.grön ? USER_EVENT_HEX : def.markerHex, v.selected, v.saved, false, !!v.starred, 0, v.gold, v.pop, false, dpr);
                 const c = document.createElement('canvas');
                 c.width = res.data.width;
                 c.height = res.data.height;
@@ -131,7 +167,6 @@ try {
         // vit, min-bredd D, växer med sifferantalet, skugga, mörk siffra.
         // DPR 2,5 som brickorna, så samma BRICKA_ICON_SIZE gäller.
         const { COUNT_BADGE_D } = window.__baka;
-        const DPR = 2.5;
         const pad = 3; // luft för skuggan
         const D = COUNT_BADGE_D;
         const FONT = '900 13px system-ui,-apple-system,"Segoe UI",sans-serif';
@@ -148,7 +183,11 @@ try {
         const piller = [];
         for (let n = 1; n <= 100; n++) piller.push([n > 99 ? 'antal-99plus' : `antal-${n}`, n > 99 ? '99+' : String(n), null]);
         for (let n = 1; n <= 9; n++) piller.push([`antal-${n}-bred`, String(n), tvåsiffrig]);
-        for (const [nyckel, label, fastBredd] of piller) {
+        // Varje pill i två upplösningar: den vanliga (DPR 2,5) för platsernas
+        // "+N" och "-2x" (DPR 5) för den valda brickans (#340) - båda ritas med
+        // BRICKA_ICON_SIZE, så 2x-pillen blir dubbelt så stor som den valda.
+        for (const [grundNyckel, label, fastBredd] of piller) for (const [suffix, DPR] of [['', BRICKA_DPR], ['-2x', BRICKA_DPR * valdSkala]]) {
+            const nyckel = `${grundNyckel}${suffix}`;
             const pillW = fastBredd ?? bredd(label);
             const c = document.createElement('canvas');
             c.width = Math.ceil((pillW + pad * 2) * DPR);
@@ -173,12 +212,12 @@ try {
             ut[nyckel] = c.toDataURL('image/png');
         }
         return ut;
-    }, VARIANTER);
+    }, VARIANTER, VALD_SKALA);
 
     const mapp = join(appRot, 'assets/brickor');
     mkdirSync(mapp, { recursive: true });
     for (const [namn, url] of Object.entries(bilder)) {
-        writeFileSync(join(mapp, `${namn}.png`), Buffer.from(url.split(',')[1], 'base64'));
+        writeFileSync(join(mapp, `${namn}.png`), await png(url));
     }
     // Metro kräver statiska require() - registret genereras här i stället för
     // att skrivas för hand (77 rader som annars glider isär från PNG:erna).
@@ -203,8 +242,8 @@ try {
     console.log(`${namn.length} brickor bakade till assets/brickor/ + src/lib/brickBilder.generated.ts`);
 
     // ── Delarna till eventets egen emoji (lib/emojiBricka) ─────────────────
-    const delar = await page.evaluate((varianter, par) => {
-        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX } = window.__baka;
+    const delar = await page.evaluate((varianter, par, valdSkala) => {
+        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
         const tillUrl = (data) => {
             const c = document.createElement('canvas');
             c.width = data.width;
@@ -212,26 +251,31 @@ try {
             c.getContext('2d').putImageData(data, 0, 0);
             return c.toDataURL('image/png');
         };
-        // Kropparna: samma anrop som brickorna ovan, med tom emoji.
+        // Kropparna: samma anrop som brickorna ovan, med tom emoji - den
+        // valda i dubbel upplösning (#340).
         const kroppar = {};
         for (const [cat, def] of Object.entries(EVENT_CATEGORIES)) {
             for (const [namn, v] of Object.entries(varianter)) {
-                const res = makeBrickaImageData('', v.grön ? USER_EVENT_HEX : def.markerHex, v.selected, v.saved, false, !!v.starred, 0, v.gold, v.pop);
+                const dpr = v.selected ? BRICKA_DPR * valdSkala : BRICKA_DPR;
+                const res = makeBrickaImageData('', v.grön ? USER_EVENT_HEX : def.markerHex, v.selected, v.saved, false, !!v.starred, 0, v.gold, v.pop, false, dpr);
                 kroppar[namn ? `kropp-${cat}-${namn}` : `kropp-${cat}`] = tillUrl(res.data);
             }
         }
         // Emoji-lagret: webbens ritkod med kroppen avstängd, så bara emojins
-        // fillText ritar - på exakt webbens plats. Beskärs till glyfen.
+        // fillText ritar - på exakt webbens plats. Beskärs till glyfen. Två
+        // uppsättningar: den vanliga och 2x för de valda kropparna (#340).
         const proto = CanvasRenderingContext2D.prototype;
         const { fill, stroke } = proto;
         proto.fill = function () {};
         proto.stroke = function () {};
         const emojier = {};
+        const emojier2x = {};
         let ruta = null;
+        let ruta2x = null;
         try {
-            for (const [id, emoji] of par) {
-                const { data } = makeBrickaImageData(emoji, '#000000', false, false, false, false, 0, false, false);
-                ruta = [data.width, data.height];
+            for (const [id, emoji] of par) for (const [ut, dpr, sättRuta] of [[emojier, BRICKA_DPR, r => { ruta = r; }], [emojier2x, BRICKA_DPR * valdSkala, r => { ruta2x = r; }]]) {
+                const { data } = makeBrickaImageData(emoji, '#000000', false, false, false, false, 0, false, false, false, dpr);
+                sättRuta([data.width, data.height]);
                 const a = data.data;
                 let x0 = data.width, y0 = data.height, x1 = -1, y1 = -1;
                 for (let y = 0; y < data.height; y++) {
@@ -248,30 +292,39 @@ try {
                 c.width = x1 - x0 + 1;
                 c.height = y1 - y0 + 1;
                 c.getContext('2d').putImageData(data, -x0, -y0);
-                emojier[id] = { emoji, x: x0, y: y0, url: c.toDataURL('image/png') };
+                ut[id] = { emoji, x: x0, y: y0, url: c.toDataURL('image/png') };
             }
         } finally {
             proto.fill = fill;
             proto.stroke = stroke;
         }
-        return { kroppar, emojier, ruta };
-    }, VARIANTER, [...emojier.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+        return { kroppar, emojier, emojier2x, ruta, ruta2x };
+    }, VARIANTER, [...emojier.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)), VALD_SKALA);
 
     const emojiMapp = join(mapp, 'emoji');
     mkdirSync(emojiMapp, { recursive: true });
     const hash = createHash('sha1');
     const kroppNamn = Object.keys(delar.kroppar).sort();
     for (const n of kroppNamn) {
-        const png = Buffer.from(delar.kroppar[n].split(',')[1], 'base64');
-        writeFileSync(join(mapp, `${n}.png`), png);
-        hash.update(n).update(png);
+        const bytes = await png(delar.kroppar[n]);
+        writeFileSync(join(mapp, `${n}.png`), bytes);
+        hash.update(n).update(bytes);
     }
-    const emojiIds = Object.keys(delar.emojier).sort();
+    // Bara emojier som finns i BÅDA upplösningarna (glyfen saknas i ingen).
+    const emojiIds = Object.keys(delar.emojier).filter(id => delar.emojier2x[id]).sort();
     for (const id of emojiIds) {
         const { x, y, url } = delar.emojier[id];
-        const png = Buffer.from(url.split(',')[1], 'base64');
-        writeFileSync(join(emojiMapp, `${id}.png`), png);
-        hash.update(`${id}:${x},${y}`).update(png);
+        const bytes = await png(url);
+        writeFileSync(join(emojiMapp, `${id}.png`), bytes);
+        hash.update(`${id}:${x},${y}`).update(bytes);
+    }
+    const emoji2xMapp = join(mapp, 'emoji2x');
+    mkdirSync(emoji2xMapp, { recursive: true });
+    for (const id of emojiIds) {
+        const { x, y, url } = delar.emojier2x[id];
+        const bytes = await png(url);
+        writeFileSync(join(emoji2xMapp, `${id}.png`), bytes);
+        hash.update(`2x:${id}:${x},${y}`).update(bytes);
     }
     writeFileSync(listfil, JSON.stringify(emojiIds.map(id => delar.emojier[id].emoji), null, 1) + '\n');
     writeFileSync(join(appRot, 'src/lib/emojiBilder.generated.ts'), [
@@ -288,18 +341,28 @@ try {
         ...emojiIds.map(id => `    '${id}': require('../../assets/brickor/emoji/${id}.png'),`),
         '};',
         '',
+        '/** Samma emojier i dubbel upplösning, för de valda kropparna (#340). */',
+        'export const EMOJI_KÄLLOR_2X: Record<string, ImageRequireSource> = {',
+        ...emojiIds.map(id => `    '${id}': require('../../assets/brickor/emoji2x/${id}.png'),`),
+        '};',
+        '',
     ].join('\n'));
     // Utan require, så vitest kan läsa lägena och kropparnas namn.
     const lägen = Object.fromEntries(emojiIds.map(id => [id, { e: delar.emojier[id].emoji, x: delar.emojier[id].x, y: delar.emojier[id].y }]));
+    const lägen2x = Object.fromEntries(emojiIds.map(id => [id, { x: delar.emojier2x[id].x, y: delar.emojier2x[id].y }]));
     writeFileSync(join(appRot, 'src/lib/emojiNycklar.generated.ts'), [
         '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
         '/** Brickans ruta i px (DPR 2,5) - kroppar och brickor har samma. */',
         `export const BRICK_RUTA = { bredd: ${delar.ruta[0]}, höjd: ${delar.ruta[1]} } as const;`,
+        '/** Den valda brickans ruta i px (DPR 5, #340) - vald-kropparna och 2x-emojierna. */',
+        `export const BRICK_RUTA_2X = { bredd: ${delar.ruta2x[0]}, höjd: ${delar.ruta2x[1]} } as const;`,
         '/** Ändras när någon kropp eller emoji bakats om - appens diskcache byter mapp. */',
         `export const BAKNING = '${hash.digest('hex').slice(0, 10)}';`,
         `export const KROPP_NYCKLAR: readonly string[] = ${JSON.stringify(kroppNamn, null, 4).replace(/"/g, "'")};`,
         '/** Emojins id → tecknet och övre vänstra hörnet i brickans ruta. */',
         `export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = ${JSON.stringify(lägen, null, 4)};`,
+        '/** Övre vänstra hörnet i den valda brickans 2x-ruta (emoji2x/). */',
+        `export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number }> = ${JSON.stringify(lägen2x, null, 4)};`,
         '',
     ].join('\n'));
     console.log(`${kroppNamn.length} kroppar + ${emojiIds.length} emojier bakade (av ${emojier.size} kända)`);

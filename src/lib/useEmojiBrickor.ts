@@ -18,9 +18,9 @@ import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import type { ImageRequireSource } from 'react-native';
-import { EMOJI_KÄLLOR, KROPP_KÄLLOR } from './emojiBilder.generated';
-import { avkodaPng, emojiBildDelar, emojiBildFil, kodaPng, läggPå, type Rgba } from './emojiBricka';
-import { BAKNING, EMOJI_LÄGE } from './emojiNycklar.generated';
+import { EMOJI_KÄLLOR, EMOJI_KÄLLOR_2X, KROPP_KÄLLOR } from './emojiBilder.generated';
+import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, kodaPng, läggPå, type Rgba } from './emojiBricka';
+import { BAKNING, EMOJI_LÄGE, EMOJI_LÄGE_2X } from './emojiNycklar.generated';
 
 const MAPP = 'brickor-';
 /** Hur ofta färdiga bilder lämnas till kartan (en omritning per omgång). */
@@ -64,13 +64,16 @@ function mapp(): Directory {
 async function skapa(nyckel: string): Promise<string> {
     const del = emojiBildDelar(nyckel);
     const kroppKälla = del && KROPP_KÄLLOR[del.kropp];
-    const emojiKälla = del && EMOJI_KÄLLOR[del.id];
-    const läge = del && EMOJI_LÄGE[del.id];
+    // Den valda kroppen är bakad i dubbel upplösning (VADKUL#340) och får
+    // 2x-emojin på 2x-läget; de vanliga sätts ihop som förut.
+    const stor = !!del && ärValdKropp(del.kropp);
+    const emojiKälla = del && (stor ? EMOJI_KÄLLOR_2X : EMOJI_KÄLLOR)[del.id];
+    const läge = del && (stor ? EMOJI_LÄGE_2X : EMOJI_LÄGE)[del.id];
     if (!del || !kroppKälla || !emojiKälla || !läge) throw new Error(`okänd bricka ${nyckel}`);
     const dir = mapp();
     const fil = new File(dir, emojiBildFil(nyckel));
     if (fil.exists) return fil.uri;
-    const [kropp, emoji] = await Promise.all([läsDel(del.kropp, kroppKälla), läsDel(del.id, emojiKälla)]);
+    const [kropp, emoji] = await Promise.all([läsDel(del.kropp, kroppKälla), läsDel(stor ? `2x:${del.id}` : del.id, emojiKälla)]);
     const png = kodaPng(läggPå(kropp, emoji, läge.x, läge.y));
     // Skriv till en tillfällig fil och flytta: en avbruten skrivning får
     // aldrig lämna en halv PNG som nästa start tror är klar.

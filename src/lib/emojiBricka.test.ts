@@ -6,6 +6,7 @@ import { EVENT_CATEGORY_KEYS } from '@vadkul/kontrakt';
 import { BRICKA_NYCKLAR } from './brickNycklar.generated';
 import { brickaIkon } from './brickor';
 import {
+    ärValdKropp,
     avkodaPng,
     emojiBild,
     emojiBildDelar,
@@ -16,7 +17,7 @@ import {
     medEmojiBilder,
     type Rgba,
 } from './emojiBricka';
-import { BRICK_RUTA, EMOJI_LÄGE, KROPP_NYCKLAR } from './emojiNycklar.generated';
+import { BRICK_RUTA, BRICK_RUTA_2X, EMOJI_LÄGE, EMOJI_LÄGE_2X, KROPP_NYCKLAR } from './emojiNycklar.generated';
 import { kategoriFor } from './kategorier';
 
 const png = (namn: string) => avkodaPng(new Uint8Array(readFileSync(fileURLToPath(new URL(`../../assets/brickor/${namn}.png`, import.meta.url)))));
@@ -49,6 +50,17 @@ describe('emojiBild', () => {
         expect(emojiBildDelar('bricka-sport-guld-vald~1f93f')).toEqual({ kropp: 'kropp-sport-guld-vald', id: '1f93f' });
         expect(emojiBildDelar('bricka-sport')).toBeNull();
         expect(emojiBildFil('bricka-sport~1f93f')).toBe('bricka-sport_1f93f.png');
+    });
+    it('en vald kropp sätts ihop med 2x-emojin (VADKUL#340)', () => {
+        expect(ärValdKropp('kropp-sport-vald')).toBe(true);
+        expect(ärValdKropp('kropp-sport-guld-vald')).toBe(true);
+        expect(ärValdKropp('kropp-sport')).toBe(false);
+        expect(ärValdKropp('kropp-sport-sparad')).toBe(false);
+        // Varje emoji finns i båda upplösningarna, och 2x-rutan är dubbla.
+        expect(Object.keys(EMOJI_LÄGE_2X).sort()).toEqual(Object.keys(EMOJI_LÄGE).sort());
+        // (Rutan avrundas per upplösning, så 2x kan vara en pixel mindre.)
+        expect(Math.abs(BRICK_RUTA_2X.bredd - BRICK_RUTA.bredd * 2)).toBeLessThanOrEqual(1);
+        expect(Math.abs(BRICK_RUTA_2X.höjd - BRICK_RUTA.höjd * 2)).toBeLessThanOrEqual(1);
     });
     it('varje bricka har en kropp att sätta ihop på', () => {
         const kroppar = new Set(KROPP_NYCKLAR);
@@ -107,12 +119,18 @@ describe('PNG och sammansättning', () => {
         let värst = 0;
         for (const cat of EVENT_CATEGORY_KEYS) {
             const id = emojiId(kategoriFor(cat).emoji);
-            const läge = EMOJI_LÄGE[id];
-            expect(läge).toBeDefined();
-            const emoji = png(`emoji/${id}`);
+            expect(EMOJI_LÄGE[id]).toBeDefined();
+            const emojiVanlig = png(`emoji/${id}`);
+            const emoji2x = png(`emoji2x/${id}`);
             for (const variant of ['', '-pop', '-vald', '-sparad', '-guld-vald', '-gron']) {
                 const kropp = png(`kropp-${cat}${variant}`);
-                expect([kropp.bredd, kropp.höjd]).toEqual([BRICK_RUTA.bredd, BRICK_RUTA.höjd]);
+                // De valda kropparna är bakade i dubbel upplösning (VADKUL#340)
+                // och sätts ihop med 2x-emojin, som useEmojiBrickor gör.
+                const stor = ärValdKropp(`kropp-${cat}${variant}`);
+                const ruta = stor ? BRICK_RUTA_2X : BRICK_RUTA;
+                const läge = stor ? EMOJI_LÄGE_2X[id] : EMOJI_LÄGE[id];
+                const emoji = stor ? emoji2x : emojiVanlig;
+                expect([kropp.bredd, kropp.höjd]).toEqual([ruta.bredd, ruta.höjd]);
                 const ihop = läggPå(kropp, emoji, läge.x, läge.y).data;
                 const facit = png(`bricka-${cat}${variant}`).data;
                 // Förmultiplicerat (färg × alfa) - det som syns. I nästan

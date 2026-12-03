@@ -37,10 +37,13 @@ export const BADGE_OFFSET: readonly [number, number] = [BADGE_X / BRICKA_ICON_SI
 /** DEN VALDA BRICKAN ÄR DUBBELT SÅ STOR (josefanderberg/VADKUL#340, Josef 3/12:
  *  "skitsvårt att se vilken man är på nu på apparna") - webbens
  *  SELECTED_MARKER_SCALE i apps/web/src/components/v2/v2MapBricka.ts (#270),
- *  kopia här eftersom kontraktet inte bär den. Växer runt spetsen
- *  (icon-anchor bottom); siffran följer med via BADGE_OFFSET (skalas med
- *  icon-size), krockytorna och tryckytan skalas med samma tal. Ändras
- *  webbens tal ska det här följa. */
+ *  kopia här eftersom kontraktet inte bär den. Vald-varianterna (bricka-*-vald,
+ *  kropp-*-vald), 2x-emojierna och antal-*-2x är BAKADE i den här skalan
+ *  (scripts/baka-brickor.mjs, samma tal där) och ritas med vanliga
+ *  BRICKA_ICON_SIZE - så blir de dubbelt så stora utan uppskalning (Josef:
+ *  "Baka 2x först"). Växer runt spetsen (icon-anchor bottom); siffran följer
+ *  med via BADGE_OFFSET, krockytorna och tryckytan skalas med samma tal.
+ *  Ändras webbens tal ska det här och bakskriptet följa. */
 export const VALD_SKALA = 2;
 
 export interface BrickTillstånd {

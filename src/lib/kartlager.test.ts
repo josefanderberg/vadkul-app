@@ -133,7 +133,8 @@ describe('valdPlats (VADKUL#187: valet rör aldrig brickkällan)', () => {
     });
     it('valt event i en grupp: vald-brickan med eventet som representant, basId = platsens vanliga representant', () => {
         const v = valdPlats(plats, 'mitten', { nowMs: NU })!;
-        expect(v.bricka.properties).toMatchObject({ id: 'mitten', vald: true, sort: 4, ikon: 'bricka-art-vald', antal: 3, antalIkon: 'antal-3' });
+        // Den valdas siffra i dubbel upplösning (VADKUL#340).
+        expect(v.bricka.properties).toMatchObject({ id: 'mitten', vald: true, sort: 4, ikon: 'bricka-art-vald', antal: 3, antalIkon: 'antal-3-2x' });
         expect(v.bricka.properties.ramar).toBeUndefined();
         expect(v.basId).toBe('tidig');
         expect(v.bricka.geometry.coordinates).toEqual([18.06, 59.33]);
@@ -223,11 +224,12 @@ describe('+N räknar ner på den valda platsen (VADKUL#190, webbens visitedOrder
     it('Nästa räknar ner, Bakåt räknar upp igen', () => {
         const ikon = (b: Bläddring, id: string) => valdPlats(plats, id, { nowMs: NU }, b.ordning)!.bricka.properties.antalIkon;
         const b = följd('a', 'b', 'c', 'd');
-        expect(['a', 'b', 'c', 'd'].map(id => ikon(b, id))).toEqual(['antal-4', 'antal-3', 'antal-2', 'antal-1']);
-        expect(ikon(välj(b, 'b'), 'b')).toBe('antal-3');
+        // Den valdas siffror är 2x-bilderna (VADKUL#340).
+        expect(['a', 'b', 'c', 'd'].map(id => ikon(b, id))).toEqual(['antal-4-2x', 'antal-3-2x', 'antal-2-2x', 'antal-1-2x']);
+        expect(ikon(välj(b, 'b'), 'b')).toBe('antal-3-2x');
     });
     it('utan ordning visar den valda brickan totalen som förut, och ett ensamt event har ingen badge', () => {
-        expect(valdPlats(plats, 'c', { nowMs: NU })!.bricka.properties.antalIkon).toBe('antal-4');
+        expect(valdPlats(plats, 'c', { nowMs: NU })!.bricka.properties.antalIkon).toBe('antal-4-2x');
         expect(valdPlats(plats, 'annan', { nowMs: NU }, ['annan'])!.bricka.properties.antalIkon).toBe('');
     });
     it('brickkällan påverkas inte av bläddringen (#187)', () => {

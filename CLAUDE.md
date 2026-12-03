@@ -99,7 +99,16 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   emojierna som finns i appflödena just nu (scripts/brick-emojier.json
   krymper aldrig) - kör det då och då, en obakad emoji visar kategorins
   bricka. Lägg aldrig till ett npm-script för det: `scripts` i package.json
-  ingår i OTA-avtrycket.
+  ingår i OTA-avtrycket. **Den valda brickan är bakad i dubbel upplösning**
+  (josefanderberg/VADKUL#340, 3/12 2026, Josef: "skitsvårt att se vilken man
+  är på nu på apparna" -> "Baka 2x först"): vald-varianterna, emojierna i
+  `assets/brickor/emoji2x/` och `antal-*-2x` bakas i DPR 5 och ritas med
+  vanliga `BRICKA_ICON_SIZE`, så den valda blir dubbelt så stor som webbens
+  (`VALD_SKALA` i lib/brickor, samma tal i bakskriptet) utan uppskalning.
+  Sammansättningen (lib/useEmojiBrickor) tar 2x-emojin för en vald kropp.
+  Skriptet kodar om PNG:erna förlustfritt med sharp ur huvudrepots
+  node_modules (inte palett - appens PNG-läsare tar bara RGBA) och faller
+  tillbaka på installerade Google Chrome när puppeteers egen saknas.
 - **Molnen är webbens molnlager** (josefanderberg/VADKUL#233, ägarbeslut 14/11
   2026, Josef: "ta hela moln designen. alltså den för webb. alltså exakt så
   likt som möjligt"). Var molnen står, zoomkurvan, knuffen och skuggan räknas

@@ -237,8 +237,10 @@ export function valdPlats(
     const byggd = byggBrickor(grupp, { ...opts, valtId }).features[0];
     const bas = byggBrickor(grupp, opts).features[0];
     const { antal } = byggd.properties;
+    // Den valdas "+N" i dubbel upplösning (antal-*-2x, VADKUL#340): den valda
+    // brickan ritas dubbelt så stor och siffran ska vara lika skarp.
     const bricka = antal > 1
-        ? { ...byggd, properties: { ...byggd.properties, antalIkon: kvarIkon(kvarAttBläddra(antal, ordning, valtId), antal) } }
+        ? { ...byggd, properties: { ...byggd.properties, antalIkon: `${kvarIkon(kvarAttBläddra(antal, ordning, valtId), antal)}-2x` } }
         : byggd;
     return { bricka, basId: bas.properties.id };
 }

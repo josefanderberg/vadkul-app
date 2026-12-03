@@ -49,6 +49,13 @@ export function emojiBildDelar(nyckel: string): { kropp: string; id: string } | 
     return { kropp: `kropp-${nyckel.slice('bricka-'.length, i)}`, id: nyckel.slice(i + 1) };
 }
 
+/** En vald kropp (kropp-*-vald) är bakad i dubbel upplösning (VADKUL#340) och
+ *  sätts ihop med 2x-emojin (emoji2x/, EMOJI_LÄGE_2X) - den valda brickan
+ *  ritas dubbelt så stor på kartan och ska vara lika skarp som de andra. */
+export function ärValdKropp(kropp: string): boolean {
+    return kropp.endsWith('-vald');
+}
+
 /** Filnamnet i diskcachen - nyckeln med `_` i stället för `~`. */
 export function emojiBildFil(nyckel: string): string {
     return `${nyckel.replace(SKILJE, '_')}.png`;
