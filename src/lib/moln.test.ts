@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+    blendCloudThickness,
+    CLOUD_FADE_ZOOM,
+    CLOUD_FULL_ZOOM,
     CLOUD_GONE_ZOOM,
     CLOUD_SHADOW_OPACITY,
+    COVER_COLS,
+    COVER_ROWS,
+    COVER_THICK,
+    COVER_THIN,
     cloudApproachFor,
+    cloudCoverWeight,
     cloudOpacityForZoom,
     cloudScaleFor,
 } from '@vadkul/kontrakt';
@@ -22,6 +30,7 @@ import {
     projicera,
     sammaPlan,
     SATS_TON_MS,
+    sättTäcke,
     tommaVyer,
     vyMedMarginal,
     type MolnKamera,
@@ -333,6 +342,92 @@ describe('bildrutan', () => {
             expect(s.cx + b / 2).toBeGreaterThanOrEqual(-8);
             expect(s.cx - b / 2).toBeLessThanOrEqual(HAV.bredd + 8);
         }
+    });
+});
+
+describe('vädrets tjocklek (VADKUL#308)', () => {
+    const stämpel = (värld: ReturnType<typeof nyVärld>, ram: MolnRam) => {
+        const läge = värld.satser[0].lägen.find(l => ram.moln.some(s => s.nyckel === l.nyckel))!;
+        return { läge, hitta: () => ram.moln.find(s => s.nyckel === läge.nyckel)! };
+    };
+
+    it('klart väder tunnar ut och krymper molnet, mulet tätar det - aldrig över fullt', () => {
+        const { värld, ram } = intonad(HAV);
+        const { läge, hitta } = stämpel(värld, ram);
+        const vanlig = hitta();
+        expect(läge.tjock).toBe(1);
+        // Minskad rörelse (stilla) byter direkt, som på webben.
+        bildruta(värld, HAV, ind({ tjocklek: 0.6 }), ram);
+        const klart = hitta();
+        expect(läge.tjock).toBe(0.6);
+        expect(klart.a).toBeCloseTo(vanlig.a * 0.6, 6);
+        expect(klart.skala).toBeCloseTo(vanlig.skala * (0.92 + 0.08 * 0.6) / (0.92 + 0.08), 6);
+        bildruta(värld, HAV, ind({ tjocklek: 1.15 }), ram);
+        const mulet = hitta();
+        expect(mulet.a).toBeCloseTo(Math.min(1, läge.moln.alpha * 1.15) * (vanlig.a / läge.moln.alpha), 6);
+        expect(mulet.a).toBeLessThanOrEqual(1);
+        expect(mulet.skala).toBeGreaterThan(vanlig.skala);
+    });
+
+    it('med rörelse tonar tjockleken mjukt mot målet i stället för att hoppa', () => {
+        const { värld, ram } = intonad(HAV, { stilla: false });
+        const { läge } = stämpel(värld, ram);
+        expect(läge.tjock).toBe(1);
+        const rör = bildruta(värld, HAV, ind({ stilla: false, tjocklek: 0.6 }), ram);
+        expect(rör).toBe(true);
+        expect(läge.tjock).toBeLessThan(1);
+        expect(läge.tjock).toBeGreaterThan(0.6);
+        for (let i = 0; i < 400; i++) bildruta(värld, HAV, ind({ stilla: false, tjocklek: 0.6 }), ram);
+        expect(läge.tjock).toBeCloseTo(0.6, 2);
+    });
+
+    it('orimliga värden räknas som vanlig tjocklek, och spannet är webbens 0,4-1,3', () => {
+        const { värld, ram } = intonad(HAV);
+        const { läge } = stämpel(värld, ram);
+        bildruta(värld, HAV, ind({ tjocklek: NaN }), ram);
+        expect(läge.tjock).toBe(1);
+        bildruta(värld, HAV, ind({ tjocklek: 9 }), ram);
+        expect(läge.tjock).toBe(1.3);
+        bildruta(värld, HAV, ind({ tjocklek: 0 }), ram);
+        expect(läge.tjock).toBe(0.4);
+    });
+
+    it('utzoomat följer molnet molnigheten där det står; inzoomat gäller ortens väder', () => {
+        const { värld, ram } = intonad(HAV);
+        const { läge } = stämpel(värld, ram);
+        // Mulet (8 oktas) överallt i SMHI:s rutnät.
+        sättTäcke(värld, new Array(COVER_COLS * COVER_ROWS).fill(8));
+        expect(läge.täckT).toBe(COVER_THICK);
+        bildruta(värld, HAV, ind({ tjocklek: 0.6 }), ram);
+        // Zoom 6 är under CLOUD_FULL_ZOOM: traktens molnighet väger fullt.
+        expect(läge.tjock).toBeCloseTo(COVER_THICK, 6);
+        // Utan rutnät gäller ortens väder även utzoomat.
+        sättTäcke(värld, null);
+        expect(läge.täckT).toBeNull();
+        bildruta(värld, HAV, ind({ tjocklek: 0.6 }), ram);
+        expect(läge.tjock).toBe(0.6);
+    });
+
+    it('på väg in mot staden väger ortens väder allt mer, molnigheten allt mindre', () => {
+        const mellan: MolnKamera = { ...HAV, zoom: (CLOUD_FULL_ZOOM + CLOUD_FADE_ZOOM) / 2 };
+        const värld = nyVärld();
+        sättTäcke(värld, new Array(COVER_COLS * COVER_ROWS).fill(8));
+        const ram = tomRam();
+        for (let i = 0; i < 40; i++) bildruta(värld, mellan, ind({ tjocklek: 0.6 }), ram);
+        const synliga = värld.satser[0].lägen.filter(l => ram.moln.some(s => s.nyckel === l.nyckel));
+        expect(synliga.length).toBeGreaterThan(0);
+        const väntat = blendCloudThickness(0.6, COVER_THICK, cloudCoverWeight(mellan.zoom));
+        expect(väntat).toBeGreaterThan(0.6);
+        expect(väntat).toBeLessThan(COVER_THICK);
+        for (const l of synliga) expect(l.tjock).toBeCloseTo(väntat, 6);
+    });
+
+    it('nya moln får traktens tjocklek direkt, ur världens rutnät', () => {
+        const värld = nyVärld();
+        sättTäcke(värld, new Array(COVER_COLS * COVER_ROWS).fill(0));
+        const ram = tomRam();
+        bildruta(värld, HAV, ind(), ram);
+        for (const l of värld.satser[0].lägen) expect(l.täckT).toBe(COVER_THIN);
     });
 });
 

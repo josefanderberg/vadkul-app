@@ -276,6 +276,32 @@ describe('molnmotorn', () => {
         expect(u.väntar()).toBe(0);
     });
 
+    it('vädrets tjocklek lägger ut molnen på nytt, tunnare, och samma värde igen ritar inget', () => {
+        const u = uppställning();
+        u.stillaIHavet();
+        const före = u.senast();
+        const antal = u.bilder.length;
+        u.motor.sättTjocklek(1);
+        u.gå(200);
+        expect(u.bilder.length).toBe(antal);
+        u.motor.sättTjocklek(0.6);
+        u.gå(200);
+        const efter = u.senast();
+        expect(efter).not.toBe(före);
+        const täta = (b: MolnBild) => b.moln.filter(d => d.a > 0).reduce((s, d) => s + d.a, 0);
+        expect(täta(efter)).toBeLessThan(täta(före));
+        // Ett nytt rutnät (molnigheten) läggs också ut på nytt - samma rutnät igen inte.
+        const n = u.bilder.length;
+        const täcke = new Array(48 * 54).fill(8);
+        u.motor.sättTäcke(täcke);
+        u.gå(200);
+        expect(u.bilder.length).toBeGreaterThan(n);
+        const m = u.bilder.length;
+        u.motor.sättTäcke(täcke);
+        u.gå(200);
+        expect(u.bilder.length).toBe(m);
+    });
+
     it('en händelse utan kamera kastar inte', () => {
         const u = uppställning();
         u.motor.sättStorlek(390, 844);

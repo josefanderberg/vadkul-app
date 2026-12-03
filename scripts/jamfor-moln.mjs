@@ -118,10 +118,11 @@ const server = createServer((fråga, svar) => {
 await new Promise(klar => server.listen(0, '127.0.0.1', klar));
 const port = server.address().port;
 
-const browser = await puppeteer.launch({
-    headless: true,
-    args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'],
-});
+// Puppeteers egen Chrome saknas ofta i cachen - då duger datorns Chrome.
+const START = { headless: true, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] };
+const browser = await puppeteer.launch(START).catch(() =>
+    puppeteer.launch({ ...START, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }),
+);
 const rapport = [];
 try {
     const page = await browser.newPage();

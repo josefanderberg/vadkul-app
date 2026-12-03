@@ -18,6 +18,8 @@
  * lib/useStadsVader.
  */
 
+import { precipitationForSymbol, WEATHER_DAY_HOUR, weatherSweepSteps, type Precipitation } from './weatherPrecip';
+
 export interface WeatherStep {
     /** Prognosens tid (ms). */
     time: number;
@@ -54,8 +56,11 @@ export function parseSmhiForecast(json: unknown): WeatherStep[] {
 const HOUR = 3600_000;
 /** Idag: närmaste timme, högst så här långt bort. */
 const NOW_MAX_GAP_MS = 1.5 * HOUR;
-/** Kommande dagar: vädret mitt på dagen (lokal tid)... */
-const DAY_HOUR = 13;
+/**
+ * Kommande dagar: vädret kl 12 lokal tid, samma timme som dygnssvepet landar
+ * på (var kl 13 före 1/12)...
+ */
+const DAY_HOUR = WEATHER_DAY_HOUR;
 /** ...från närmaste prognossteg inom så här långt (de sena dagarna har glesare steg). */
 const DAY_MAX_GAP_MS = 3 * HOUR;
 
@@ -116,8 +121,9 @@ export function weatherEmoji(symbol: number, timeMs: number): string {
     if (symbol === 1 || symbol === 2) return isNight(timeMs) ? '🌙' : symbol === 1 ? '☀️' : '🌤️';
     if (symbol === 3 || symbol === 4) return '⛅';
     if (symbol === 5) return '🌥️';
-    if (symbol === 6) return '☁️';
-    if (symbol === 7) return '🌫️';
+    // Dimma visas som moln (#324, Josef 1/12 om 🌫️: "det ser bara ut som en vit
+    // fyrkant"). Texten för skärmläsare säger fortfarande Dimma.
+    if (symbol === 6 || symbol === 7) return '☁️';
     if (symbol === 8 || symbol === 9) return '🌦️';
     if (symbol === 11 || symbol === 21) return '⛈️';
     if (symbol === 10 || (symbol >= 18 && symbol <= 20)) return '🌧️';
@@ -173,6 +179,19 @@ export interface CityWeather {
      * Läs `state` innan värdet används som fakta (skärmläsartext, tooltip).
      */
     state: 'fresh' | 'stale' | 'pending';
+    /**
+     * Snö/regn för samma timme (weatherPrecip, #308) - bara på ortens egen
+     * prognos ('fresh'). Förra ortens väder ska inte snöa över den nya.
+     */
+    precip?: Precipitation | null;
+    /** SMHI-symbolen (molnens tjocklek, #308) - bara på 'fresh'. */
+    symbol?: number;
+    /**
+     * Dygnssvepet (#308): timme för timme från kl 12 dagen före fram till
+     * chipets tid, som webben/appen spelar upp snabbt vid dagbyte. Sista
+     * steget ÄR chipets väder. Bara på 'fresh'; tom = inget att spela.
+     */
+    sweep?: WeatherStep[];
 }
 
 /** Utfyllnaden medan första prognosen hämtas - samma bredd som ett vanligt väder. */
@@ -194,7 +213,16 @@ export function cityWeatherFor(
     const w = pickWeatherForDay(shown.steps, dayOffset, now);
     // Förra orten saknar timmen för den här dagen: håll platsen tills den nya kommit.
     if (!w) return shown.state === 'stale' ? WEATHER_PENDING : null;
-    return { emoji: weatherEmoji(w.symbol, w.time), temp: formatTemp(w.temp), text: weatherText(w.symbol), state: shown.state };
+    return {
+        emoji: weatherEmoji(w.symbol, w.time),
+        temp: formatTemp(w.temp),
+        text: weatherText(w.symbol),
+        state: shown.state,
+        precip: shown.state === 'fresh' ? precipitationForSymbol(w.symbol) : null,
+        ...(shown.state === 'fresh'
+            ? { symbol: w.symbol, sweep: weatherSweepSteps(shown.steps, w, dayOffset, now) }
+            : {}),
+    };
 }
 
 // ── Minnet kring hämtningen ──────────────────────────────────────────────────

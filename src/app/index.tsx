@@ -38,7 +38,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import { pickPoiSignHit, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
+import { cloudThicknessForSymbol, pickPoiSignHit, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
 import type { AppFeedEvent, CloudPoint } from '@vadkul/kontrakt';
 import { hittaAnvändarEvent, useEvent } from '@/api/useEvent';
 import { fetchEventSomFlöde } from '@/api/eventDetalj';
@@ -48,6 +48,7 @@ import { FilterBricka } from '@/components/FilterBricka';
 import { SokPill } from '@/components/SokPill';
 import { ETIKETT_STIL, KartBrickor } from '@/components/KartBrickor';
 import { KartMoln, type KartMolnRef } from '@/components/KartMoln';
+import { KartVader } from '@/components/KartVader';
 import { PlattVader } from '@/components/PlattVader';
 import { Ikon } from '@/components/Ikon';
 import { SkyltRuta, type SkyltRutaRef } from '@/components/SkyltRuta';
@@ -85,7 +86,9 @@ import { stadsbyteFlyger, type KartStadsläge } from '@/lib/startstad';
 import { useEmojiBrickor } from '@/lib/useEmojiBrickor';
 import { useHålByte } from '@/lib/useHalByte';
 import { useNu } from '@/lib/useNu';
+import { useMolnighet } from '@/lib/useMolnighet';
 import { useStadsVader } from '@/lib/useStadsVader';
+import { useVaderSvep } from '@/lib/useVaderSvep';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
 import { dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
 
@@ -860,6 +863,17 @@ export default function KartScreen() {
         längd === 1,
         nuMs,
     );
+    // VÄDRET ÖVER KARTAN (VADKUL#308, som webben): dygnssvepet vid dagbyte
+    // (plattans väder, molnen, nederbörden och solen följer timme för timme)
+    // och sedan dagchipets eget väder. Molnen blir tunnare i klart väder och
+    // tätare i mulet (cloudThicknessForSymbol), snö och regn faller över
+    // kartan (components/KartVader), och utzoomat följer varje moln SMHI:s
+    // molnighet för sin trakt (lib/useMolnighet, webbens #314).
+    const svep = useVaderSvep(plattVäder, offset);
+    const plattVisat = plattVäder && svep.emoji && svep.temp
+        ? { ...plattVäder, emoji: svep.emoji, temp: svep.temp }
+        : plattVäder;
+    const molnighet = useMolnighet(zoom, längd === 1 && offset >= 0 ? offset : null, nuMs);
     const bannerTryck = (b: KartBanner) => {
         if (b.typ === 'populärVecka') {
             setLängd(7);
@@ -1031,7 +1045,21 @@ export default function KartScreen() {
 
             {/* MOLNEN (VADKUL#233): webbens molnlager, ovanpå kartan och under
                 allt krom. Tar aldrig emot tryck. */}
-            {klar ? <KartMoln ref={molnRef} punkter={kartPeriod}fokus={molnFokus} fria={molnFria} /> : null}
+            {klar ? (
+                <KartMoln
+                    ref={molnRef}
+                    punkter={kartPeriod}
+                    fokus={molnFokus}
+                    fria={molnFria}
+                    tjocklek={cloudThicknessForSymbol(svep.symbol)}
+                    täcke={molnighet}
+                />
+            ) : null}
+
+            {/* VÄDRET (VADKUL#308): snö, regn och solglöd över kartan när
+                dagchipets väder säger det. Ovanpå molnen, under allt krom.
+                Tar aldrig emot tryck. */}
+            {klar ? <KartVader symbol={svep.symbol} timeMs={svep.timeMs} /> : null}
 
             {/* SKYLTRUTAN (VADKUL#234): vad en tryckt platsskylt är. Ovanpå
                 kartan och molnen, under allt krom. Tar aldrig emot tryck. */}
@@ -1069,7 +1097,7 @@ export default function KartScreen() {
                         </View>
                         <View style={styles.dagChip}>
                             <Text style={[styles.dagText, styles.dagNamn]} numberOfLines={1}>{plattDag.toUpperCase()}</Text>
-                            {plattVäder ? <PlattVader väder={plattVäder} stil={styles.dagText} /> : null}
+                            {plattVisat ? <PlattVader väder={plattVisat} stil={styles.dagText} /> : null}
                         </View>
                     </Pressable>
                     <FilterBricka />

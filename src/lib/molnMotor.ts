@@ -36,6 +36,7 @@ import {
     nyaPlatser,
     nyVärld,
     sammaPlan,
+    sättTäcke,
     tommaVyer,
     VILO_RAM_MS,
     VY_RAND_PT,
@@ -130,6 +131,8 @@ export class MolnMotor {
     private punkter: readonly CloudPoint[] = [];
     private fokus: CloudPoint | null = null;
     private fria: readonly CloudPoint[] = [];
+    /** Ortens molntjocklek efter vädret (VADKUL#308, webbens thicknessTarget). */
+    private tjocklek = 1;
     private tryckPunkt: CloudPoint | null = null;
     /** En zoomning avväpnar trycket tills nästa tryck (#210). */
     private tryckVäpnat = true;
@@ -204,6 +207,29 @@ export class MolnMotor {
     /** De tända brickornas platser - molnen tunnas ut över dem (lib/moln). */
     sättFria(fria: readonly CloudPoint[]): void {
         this.fria = fria;
+        this.smutsa();
+    }
+
+    /**
+     * Molnens tjocklek efter dagchipets väder (VADKUL#308, webbens
+     * setThickness): 1 = som vanligt, under 1 tunnare, över 1 tätare. Varje
+     * moln tonar mjukt dit (lib/moln TJOCKLEK_TAU_MS).
+     */
+    sättTjocklek(tjocklek: number): void {
+        const v = Number.isFinite(tjocklek) ? Math.max(0.4, Math.min(1.3, tjocklek)) : 1;
+        if (v === this.tjocklek) return;
+        this.tjocklek = v;
+        this.smutsa();
+    }
+
+    /**
+     * Molnigheten per trakt (VADKUL#308, webbens setCover): SMHI:s rutnät i
+     * oktas (kontraktets cloudCover), null = ingen data. Utzoomat följer varje
+     * moln molnigheten där det står, inzoomat tar sättTjocklek över.
+     */
+    sättTäcke(täcke: readonly number[] | null): void {
+        if (täcke === this.värld.täcke) return;
+        sättTäcke(this.värld, täcke);
         this.smutsa();
     }
 
@@ -354,6 +380,7 @@ export class MolnMotor {
             dtMs: dt,
             nuMs: nu,
             stilla: this.stilla,
+            tjocklek: this.tjocklek,
             rand: VY_RAND_PT,
         }, this.ram);
         // Bildrutan byggde själv om molnen vid ett nivåbyte: som på webben

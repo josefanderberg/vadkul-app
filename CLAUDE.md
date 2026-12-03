@@ -168,6 +168,28 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   svaret ritas en osynlig utfyllnad - dagchipet får aldrig byta bredd under
   laddningen. Töm aldrig vädret medan en ny ort laddas. SMHI:s data är CC BY
   4.0: krediten "Väder SMHI" i profilens Om-ruta ska stå kvar.
+- **Vädret över kartan är webbens** (josefanderberg/VADKUL#308, 3/12 2026,
+  Josef: "den visuella effekten på moln och sol, snö och regn som är på
+  webben. det ska ju vara på apparna också"). Snö och regn faller över kartan
+  när dagchipets väder säger det, solglöden tänds i klart väder dagtid, molnen
+  blir tunnare i klart väder och tätare i mulet, utzoomat följer varje moln
+  SMHI:s molnighet för sin trakt (webbens #314), och vid dagbyte spelas
+  dygnssvepet (kl 12 dagen före till kl 12) så plattans väder, molnen,
+  nederbörden och solen följer timme för timme. Vad symbolen betyder,
+  partiklarna, solstyrkan, molntjockleken, svepets ramar och rutnätets
+  tolkning räknas av kontraktets `weatherPrecip`, `smhiWeather` och
+  `cloudCover` - SAMMA kod som webben, så en ändring görs i huvudrepot och
+  hämtas med `npm run kontrakt:sync`, aldrig här. Portarna med webbfilen i
+  huvudkommentaren: `components/KartVader` (← MapPrecipitation, Animated på
+  native-tråden, ingen JS per bildruta), `lib/vaderPartiklar` (← CSS-fallet),
+  `lib/useVaderSvep` + `lib/vaderSvep` (← useWeatherSweep), `lib/useMolnighet`
+  (← useCloudCover), och tjockleken i `lib/moln` + `lib/molnMotor` (←
+  v2MapClouds setThickness/setCover). Solglöden är webbens `.map-sun`-gradient
+  bakad till `assets/vader/sol.png` med `node scripts/baka-sol.mjs` (inget
+  npm-script - se brickorna); React Native har inga CSS-gradienter och ett
+  gradientpaket vore en native-modul. Ingen dygnsklocka under plattan (webbens
+  #317) och ingen testknapp i appen (webbens är bara i dev). Med minskad
+  rörelse döljs nederbörden och svepet hoppar till slutet, som på webben.
 - **EAS dev build, aldrig Expo Go** — kartan/push är native-moduler.
 - Inga tokens i AsyncStorage (lib/lagring är bara för inställningar) — RN
   Firebase håller sessionen i nyckelringen/Keystore själv.

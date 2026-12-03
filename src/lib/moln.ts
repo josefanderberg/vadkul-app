@@ -32,12 +32,16 @@
  * Ren modul: inga kart- eller React Native-API:er, så allt går att testa.
  */
 import {
+    blendCloudThickness,
     buildClouds,
     cloudApproachFor,
+    cloudCoverAt,
+    cloudCoverWeight,
     cloudLevelFor,
     cloudOpacityForZoom,
     cloudScaleFor,
     cloudShadow,
+    cloudThicknessForCover,
     cloudViewOf,
     glideStep,
     pushOffset,
@@ -57,6 +61,11 @@ export const VILO_RAM_MS = 80;
 export const GALLRA_PT = 220;
 /** Webbens MOVE_REBUILD_MS: så ofta byggs molnen om under en kartrörelse. */
 export const BYGG_OM_MS = 200;
+/**
+ * Webbens THICKNESS_TAU_MS: tidskonstant för vädrets tjockleksbyte (VADKUL#308)
+ * - en mjuk övergång, även när dygnssvepet byter väder varje tiondels sekund.
+ */
+export const TJOCKLEK_TAU_MS = 450;
 
 /** Antal molnbilder: varje form finns även spegelvänd (webbens `sprites`). */
 export const MOLN_BILDANTAL = MOLN_FORMER.length * 2;
@@ -267,6 +276,14 @@ export interface MolnLäge {
     syn: number;
     /** Finns i senaste bygget - annars tonar molnet ut och släpps. */
     kvar: boolean;
+    /**
+     * Tjockleken efter molnigheten där molnet står (VADKUL#308, webbens #314),
+     * null = ingen data. Räknas ur värld.täcke när molnet byggs och när
+     * rutnätet byts (sättTäcke).
+     */
+    täckT: number | null;
+    /** Molnets nuvarande tjocklek, tonas mot målet (NaN = inte ritat än), webbens `thick`. */
+    tjock: number;
 }
 
 export interface MolnSats {
@@ -283,13 +300,30 @@ export interface MolnVärld {
     nivå: number | null;
     /** Molnen är borta ur bild (inzoomat) och allt är nollställt. */
     rensad: boolean;
+    /**
+     * Molnigheten per trakt (VADKUL#308, webbens #314): SMHI:s rutnät i oktas
+     * (kontraktets cloudCover), null = ingen data. Utzoomat följer varje moln
+     * molnigheten där det står, inzoomat ortens väder (RamIndata.tjocklek).
+     */
+    täcke: readonly number[] | null;
 }
 
 export function nyVärld(): MolnVärld {
-    return { satser: [], nivå: null, rensad: false };
+    return { satser: [], nivå: null, rensad: false, täcke: null };
 }
 
-function nyttLäge(moln: Cloud, syn: number): MolnLäge {
+/** Byt molnighetsrutnätet (webbens setCover): varje moln får traktens tjocklek på nytt. */
+export function sättTäcke(värld: MolnVärld, täcke: readonly number[] | null): void {
+    if (täcke === värld.täcke) return;
+    värld.täcke = täcke;
+    for (const s of värld.satser) for (const l of s.lägen) l.täckT = täckTjocklek(värld, l.moln);
+}
+
+function täckTjocklek(värld: MolnVärld, moln: Cloud): number | null {
+    return cloudThicknessForCover(cloudCoverAt(värld.täcke, moln.lat, moln.lng));
+}
+
+function nyttLäge(värld: MolnVärld, moln: Cloud, syn: number): MolnLäge {
     const extraNycklar: string[] = [];
     for (let i = 0; i < moln.extra; i++) extraNycklar.push(`${moln.id}+${i}`);
     return {
@@ -307,6 +341,8 @@ function nyttLäge(moln: Cloud, syn: number): MolnLäge {
         fri: 0,
         syn,
         kvar: true,
+        täckT: täckTjocklek(värld, moln),
+        tjock: NaN,
     };
 }
 
@@ -329,7 +365,7 @@ export function byggOm(värld: MolnVärld, punkter: readonly CloudPoint[], kamer
                 förra.kvar = true;
                 nästa.push(förra);
             } else {
-                nästa.push(nyttLäge(moln, 0));
+                nästa.push(nyttLäge(värld, moln, 0));
             }
             gamla.delete(moln.id);
         }
@@ -346,7 +382,7 @@ export function byggOm(värld: MolnVärld, punkter: readonly CloudPoint[], kamer
         värld.satser.push({
             nivå: nästaNivå,
             // Hela uppsättningen tonar in via alfa - molnen själva står fullt.
-            lägen: byggda.map(moln => nyttLäge(moln, 1)),
+            lägen: byggda.map(moln => nyttLäge(värld, moln, 1)),
             // Allra första uppsättningen tonar också in - inget poppar.
             alfa: 0,
             lämnar: false,
@@ -387,6 +423,13 @@ export interface RamIndata {
     nuMs: number;
     /** Minskad rörelse i systemet: ingen drift. */
     stilla: boolean;
+    /**
+     * Ortens molntjocklek efter dagchipets väder (VADKUL#308, kontraktets
+     * cloudThicknessForSymbol): 1 = som vanligt, under 1 tunnare (klart), över
+     * 1 tätare (mulet, nederbörd). Utelämnad = 1. Utzoomat blandas den med
+     * molnigheten där molnet står (värld.täcke, cloudCoverWeight).
+     */
+    tjocklek?: number;
     /** Stämplar inom så här många pt utanför skärmen kommer med (förval 8). */
     rand?: number;
 }
@@ -457,6 +500,11 @@ export function bildruta(värld: MolnVärld, kamera: MolnKamera, ind: RamIndata,
         fria.push({ x: pt.x, y });
     }
     const mjukt = 1 - Math.exp(-dt / KNUFF_TAU_MS);
+    // Vädrets tjocklek (VADKUL#308): ortens värde, utzoomat molnigheten där
+    // molnet står (webbens #314). Varje moln tonar sin egen tjocklek mot målet.
+    const tjocklek = Number.isFinite(ind.tjocklek) ? Math.max(0.4, Math.min(1.3, ind.tjocklek as number)) : 1;
+    const tjockMjukt = 1 - Math.exp(-dt / TJOCKLEK_TAU_MS);
+    const täckVikt = cloudCoverWeight(zoom);
     const t = ind.stilla ? 0 : ind.nuMs / 1000;
     // SOLEN STÅR MITT I BILDEN (#218): markskuggorna faller utåt från skärmens mitt.
     const solX = kamera.bredd / 2;
@@ -512,6 +560,17 @@ export function bildruta(värld: MolnVärld, kamera: MolnKamera, ind: RamIndata,
             // en bred marginal runt den) ska inte hålla hela lagret i full
             // takt - det förs framåt ändå, i den takt bildrutorna kommer.
             let egenRör = l.syn !== (l.kvar ? 1 : 0);
+            // Vädret (VADKUL#308): tonar mjukt mot målet, även vid dagbyte. Med
+            // minskad rörelse byter den direkt, som på webben.
+            const tjockMål = blendCloudThickness(tjocklek, l.täckT, täckVikt);
+            if (!Number.isFinite(l.tjock) || ind.stilla) {
+                l.tjock = tjockMål;
+            } else if (Math.abs(tjockMål - l.tjock) > 0.003) {
+                l.tjock += (tjockMål - l.tjock) * tjockMjukt;
+                egenRör = true;
+            } else {
+                l.tjock = tjockMål;
+            }
             // Glidningen: trycket och det valda eventet knuffar molnet undan,
             // det bromsar in och STANNAR där det hamnar.
             if (knuffare.length > 0 || l.vx !== 0 || l.vy !== 0) {
@@ -540,7 +599,8 @@ export function bildruta(värld: MolnVärld, kamera: MolnKamera, ind: RamIndata,
             const y0 = pt.y + l.oy * lägesSkala;
             const x = x0 + dx;
             const y = y0 + dy;
-            const b = r * 2;
+            // ...och gör det en aning större eller mindre (subtilt), som webbens `w`.
+            const b = r * 2 * (0.92 + 0.08 * l.tjock);
             const h = b * BILD_KVOT;
             const lyft = h * (0.5 - form.ankareY);
             const cy = y + lyft;
@@ -561,7 +621,8 @@ export function bildruta(värld: MolnVärld, kamera: MolnKamera, ind: RamIndata,
             // Dubbla rutan: rymmer även skuggan och de extra puffarna.
             if (egenRör && stämpelSynlig(x, cy, b * 2, h * 2, kamera, rand)) rör = true;
 
-            const alfa = c.alpha * zoomTäthet * sats.alfa * l.syn * (1 - l.ton) * (1 - l.fri);
+            // Vädret tätar eller tunnar molnet, aldrig över fullt (webbens alpha).
+            const alfa = Math.min(1, c.alpha * l.tjock) * zoomTäthet * sats.alfa * l.syn * (1 - l.ton) * (1 - l.fri);
             if (alfa <= 0.004) continue;
 
             if (stämpelSynlig(x, cy, b, h, kamera, rand)) {

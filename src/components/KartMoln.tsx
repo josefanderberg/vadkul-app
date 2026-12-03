@@ -92,6 +92,8 @@ export function KartMoln({
     punkter,
     fokus,
     fria,
+    tjocklek,
+    täcke,
     ref,
 }: {
     /** Eventens platser (dagens/veckans filtrerade urval) - molnen ligger där de INTE är. */
@@ -100,6 +102,17 @@ export function KartMoln({
     fokus: CloudPoint | null;
     /** De tända brickornas platser - molnen tunnas ut över dem (lib/moln). */
     fria: readonly CloudPoint[];
+    /**
+     * Molnens tjocklek efter dagchipets väder (VADKUL#308, webbens
+     * cloudThickness): 1 = som vanligt, klart väder tunnar ut, mulet och
+     * nederbörd tätar. Tonar mjukt (lib/moln TJOCKLEK_TAU_MS).
+     */
+    tjocklek?: number;
+    /**
+     * Molnigheten per trakt utzoomat (VADKUL#308, webbens #314): SMHI:s rutnät
+     * i oktas (lib/useMolnighet), null = ingen data - då gäller tjockleken.
+     */
+    täcke?: readonly number[] | null;
     ref?: Ref<KartMolnRef>;
 }) {
     const fönster = useWindowDimensions();
@@ -125,6 +138,8 @@ export function KartMoln({
     useEffect(() => { motorRef.current?.sättPunkter(punkter); }, [punkter]);
     useEffect(() => { motorRef.current?.sättFokus(fokus); }, [fokus]);
     useEffect(() => { motorRef.current?.sättFria(fria); }, [fria]);
+    useEffect(() => { motorRef.current?.sättTjocklek(tjocklek ?? 1); }, [tjocklek]);
+    useEffect(() => { motorRef.current?.sättTäcke(täcke ?? null); }, [täcke]);
 
     // Slingan går bara när kartan visas och appen är framme.
     const synlig = useIsFocused();
