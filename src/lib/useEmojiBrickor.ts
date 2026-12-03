@@ -18,8 +18,8 @@ import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import type { ImageRequireSource } from 'react-native';
-import { EMOJI_KÄLLOR, EMOJI_KÄLLOR_2X, KROPP_KÄLLOR } from './emojiBilder.generated';
-import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, kodaPng, läggPå, type Rgba } from './emojiBricka';
+import { EMOJI_ARK_2X, EMOJI_KÄLLOR, KROPP_KÄLLOR } from './emojiBilder.generated';
+import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, klipp, kodaPng, läggPå, type Rgba } from './emojiBricka';
 import { BAKNING, EMOJI_LÄGE, EMOJI_LÄGE_2X } from './emojiNycklar.generated';
 
 const MAPP = 'brickor-';
@@ -39,6 +39,36 @@ function läsDel(nyckel: string, källa: ImageRequireSource): Promise<Rgba> {
         })();
         delar.set(nyckel, p);
         p.catch(() => delar.delete(nyckel));
+    }
+    return p;
+}
+
+/** 2x-emojiernas ark (VADKUL#340): ett avkodat ark är ~5 MB (1614 x 810),
+ *  så bara det senast lästa hålls i minnet - kön tar en bild i taget och
+ *  förladdningen går i id-ordning, så grannarna i samma ark kommer tätt. */
+const ARK_I_MINNE = 1;
+const ark = new Map<number, Promise<Rgba>>();
+function läsArk(n: number): Promise<Rgba> {
+    const finns = ark.get(n);
+    if (finns) {
+        // Flytta sist (senast använd).
+        ark.delete(n);
+        ark.set(n, finns);
+        return finns;
+    }
+    const p = (async () => {
+        const källa = EMOJI_ARK_2X[n];
+        if (källa == null) throw new Error(`inget 2x-ark ${n}`);
+        const asset = await Asset.fromModule(källa).downloadAsync();
+        if (!asset.localUri) throw new Error(`ingen lokal fil för 2x-ark ${n}`);
+        return avkodaPng(await new File(asset.localUri).bytes());
+    })();
+    ark.set(n, p);
+    p.catch(() => ark.delete(n));
+    while (ark.size > ARK_I_MINNE) {
+        const äldst = ark.keys().next().value;
+        if (äldst === undefined) break;
+        ark.delete(äldst);
     }
     return p;
 }
@@ -65,15 +95,20 @@ async function skapa(nyckel: string): Promise<string> {
     const del = emojiBildDelar(nyckel);
     const kroppKälla = del && KROPP_KÄLLOR[del.kropp];
     // Den valda kroppen är bakad i dubbel upplösning (VADKUL#340) och får
-    // 2x-emojin på 2x-läget; de vanliga sätts ihop som förut.
+    // 2x-emojin, klippt ur sitt ark, på 2x-läget; de vanliga sätts ihop som
+    // förut ur en emojifil var.
     const stor = !!del && ärValdKropp(del.kropp);
-    const emojiKälla = del && (stor ? EMOJI_KÄLLOR_2X : EMOJI_KÄLLOR)[del.id];
-    const läge = del && (stor ? EMOJI_LÄGE_2X : EMOJI_LÄGE)[del.id];
-    if (!del || !kroppKälla || !emojiKälla || !läge) throw new Error(`okänd bricka ${nyckel}`);
+    const läge2x = del && stor ? EMOJI_LÄGE_2X[del.id] : undefined;
+    const emojiKälla = del && !stor ? EMOJI_KÄLLOR[del.id] : undefined;
+    const läge = del && (stor ? läge2x : EMOJI_LÄGE[del.id]);
+    if (!del || !kroppKälla || !läge || (!stor && !emojiKälla)) throw new Error(`okänd bricka ${nyckel}`);
     const dir = mapp();
     const fil = new File(dir, emojiBildFil(nyckel));
     if (fil.exists) return fil.uri;
-    const [kropp, emoji] = await Promise.all([läsDel(del.kropp, kroppKälla), läsDel(stor ? `2x:${del.id}` : del.id, emojiKälla)]);
+    const [kropp, emoji] = await Promise.all([
+        läsDel(del.kropp, kroppKälla),
+        läge2x ? läsArk(läge2x.ark).then(a => klipp(a, läge2x.ax, läge2x.ay, läge2x.w, läge2x.h)) : läsDel(del.id, emojiKälla!),
+    ]);
     const png = kodaPng(läggPå(kropp, emoji, läge.x, läge.y));
     // Skriv till en tillfällig fil och flytta: en avbruten skrivning får
     // aldrig lämna en halv PNG som nästa start tror är klar.

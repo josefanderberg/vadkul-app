@@ -101,11 +101,16 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   bricka. Lägg aldrig till ett npm-script för det: `scripts` i package.json
   ingår i OTA-avtrycket. **Den valda brickan är bakad i dubbel upplösning**
   (josefanderberg/VADKUL#340, 3/12 2026, Josef: "skitsvårt att se vilken man
-  är på nu på apparna" -> "Baka 2x först"): vald-varianterna, emojierna i
-  `assets/brickor/emoji2x/` och `antal-*-2x` bakas i DPR 5 och ritas med
-  vanliga `BRICKA_ICON_SIZE`, så den valda blir dubbelt så stor som webbens
+  är på nu på apparna" -> "Baka 2x först"): vald-varianterna, en 2x-uppsättning
+  av emojierna och `antal-*-2x` bakas i DPR 5 och ritas med vanliga
+  `BRICKA_ICON_SIZE`, så den valda blir dubbelt så stor som webbens
   (`VALD_SKALA` i lib/brickor, samma tal i bakskriptet) utan uppskalning.
-  Sammansättningen (lib/useEmojiBrickor) tar 2x-emojin för en vald kropp.
+  **2x-emojierna ligger i ARK** (`assets/brickor/emoji2x-<n>.png`, 36 per
+  ark, cellen i `EMOJI_LÄGE_2X`): EAS Update tar högst 1000 bilder per
+  uppdatering, och 357 enskilda 2x-filer gav 1146 (publiceringen nekades
+  3/12). Sammansättningen (lib/useEmojiBrickor) läser arket och klipper ut
+  cellen (`emojiBricka.klipp`) för en vald kropp. Kolla antalet bilder i
+  `eas update`-utskriften när nya emojier kommer in - taket är hårt.
   Skriptet kodar om PNG:erna förlustfritt med sharp ur huvudrepots
   node_modules (inte palett - appens PNG-läsare tar bara RGBA) och faller
   tillbaka på installerade Google Chrome när puppeteers egen saknas.

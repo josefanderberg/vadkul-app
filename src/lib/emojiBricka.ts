@@ -50,8 +50,9 @@ export function emojiBildDelar(nyckel: string): { kropp: string; id: string } | 
 }
 
 /** En vald kropp (kropp-*-vald) är bakad i dubbel upplösning (VADKUL#340) och
- *  sätts ihop med 2x-emojin (emoji2x/, EMOJI_LÄGE_2X) - den valda brickan
- *  ritas dubbelt så stor på kartan och ska vara lika skarp som de andra. */
+ *  sätts ihop med 2x-emojin (klippt ur arken EMOJI_ARK_2X på cellen i
+ *  EMOJI_LÄGE_2X) - den valda brickan ritas dubbelt så stor på kartan och ska
+ *  vara lika skarp som de andra. */
 export function ärValdKropp(kropp: string): boolean {
     return kropp.endsWith('-vald');
 }
@@ -210,6 +211,21 @@ export function kodaPng(bild: Rgba): Uint8Array {
         p += 12 + d.length;
     }
     return ut;
+}
+
+/** Rutan (x, y, w x h) ur en bild - cellen med en 2x-emoji ur ett ark
+ *  (VADKUL#340: EAS Update tar högst 1000 bilder, så 2x-emojierna ligger i
+ *  ark i stället för en fil var). Rutan måste ligga inom bilden. */
+export function klipp(bild: Rgba, x: number, y: number, w: number, h: number): Rgba {
+    if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > bild.bredd || y + h > bild.höjd) {
+        throw new Error(`rutan ${x},${y} ${w}x${h} ligger utanför bilden ${bild.bredd}x${bild.höjd}`);
+    }
+    const data = new Uint8Array(w * h * 4);
+    for (let rad = 0; rad < h; rad++) {
+        const från = ((y + rad) * bild.bredd + x) * 4;
+        data.set(bild.data.subarray(från, från + w * 4), rad * w * 4);
+    }
+    return { bredd: w, höjd: h, data };
 }
 
 /** `emoji` ovanpå `kropp` med övre vänstra hörnet i (x, y) - canvasens

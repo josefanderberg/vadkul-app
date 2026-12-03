@@ -39,10 +39,17 @@
  * SELECTED_MARKER_SCALE), och en 2,5x-PNG uppskalad till 2x blir mjuk. Därför
  * bakas vald-varianterna (bricka-*-vald, kropp-*-vald) i DPR 5 under SAMMA
  * namn - de ritas bara i kartans vald-lager, med vanliga BRICKA_ICON_SIZE, och
- * blir då dubbelt så stora - plus en 2x-uppsättning av emojierna
- * (emoji2x/<id>.png, EMOJI_LÄGE_2X) som sammansättningen tar för en vald
- * kropp, och siffrorna antal-*-2x för den valdas "+N". De vanliga brickorna
- * är orörda.
+ * blir då dubbelt så stora - plus en 2x-uppsättning av emojierna som
+ * sammansättningen tar för en vald kropp, och siffrorna antal-*-2x för den
+ * valdas "+N". De vanliga brickorna är orörda.
+ *
+ * 2x-EMOJIERNA LIGGER I ARK (emoji2x-<n>.png, EMOJI_ARK_2X + EMOJI_LÄGE_2X):
+ * EAS Update tar högst 1000 bilder per uppdatering (uppmätt 3/12: 357
+ * enskilda 2x-emojier gav 1146 och publiceringen nekades). Ett ark bär
+ * ARK_CELLER emojier i ett rutnät med fast cellstorlek; sammansättningen
+ * (lib/useEmojiBrickor) läser arket och klipper ut cellen (emojiBricka.klipp).
+ * De vanliga emojierna är kvar som enskilda filer - stadsheron ritar dem som
+ * vanliga RN-bilder.
  *
  * Kör från vadkul-app/ när webbens ritkod eller kategorifärgerna ändrats, och
  * då och då så nya emojier från flödet kommer med:
@@ -52,7 +59,7 @@
  */
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -101,6 +108,9 @@ const bundle = await esbuild.build({
 // Den valda (selected) bakas i dubbel upplösning (#340) - VALD_SKALA i
 // lib/brickor måste vara samma tal.
 const VALD_SKALA = 2;
+// Emojier per 2x-ark (6 x 6). Fler per ark = färre filer men mer minne när
+// appen läser ett ark (en 36-cell är ~3 MB avkodad).
+const ARK_CELLER = 36;
 const VARIANTER = {
     '': { selected: false, saved: false, gold: false, pop: false },
     pop: { selected: false, saved: false, gold: false, pop: true },
@@ -242,7 +252,7 @@ try {
     console.log(`${namn.length} brickor bakade till assets/brickor/ + src/lib/brickBilder.generated.ts`);
 
     // ── Delarna till eventets egen emoji (lib/emojiBricka) ─────────────────
-    const delar = await page.evaluate((varianter, par, valdSkala) => {
+    const delar = await page.evaluate((varianter, par, valdSkala, arkCeller) => {
         const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
         const tillUrl = (data) => {
             const c = document.createElement('canvas');
@@ -292,14 +302,38 @@ try {
                 c.width = x1 - x0 + 1;
                 c.height = y1 - y0 + 1;
                 c.getContext('2d').putImageData(data, -x0, -y0);
-                ut[id] = { emoji, x: x0, y: y0, url: c.toDataURL('image/png') };
+                ut[id] = { emoji, x: x0, y: y0, url: c.toDataURL('image/png'), canvas: c };
             }
         } finally {
             proto.fill = fill;
             proto.stroke = stroke;
         }
-        return { kroppar, emojier, emojier2x, ruta, ruta2x };
-    }, VARIANTER, [...emojier.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)), VALD_SKALA);
+        // 2x-emojierna i ark: fast cellstorlek (största glyfen), arkCeller
+        // per ark i ett kvadratiskt rutnät, i id-ordning.
+        const ids2x = Object.keys(emojier2x).sort();
+        const cellB = Math.max(...ids2x.map(id => emojier2x[id].canvas.width));
+        const cellH = Math.max(...ids2x.map(id => emojier2x[id].canvas.height));
+        const perRad = Math.ceil(Math.sqrt(arkCeller));
+        const rader = Math.ceil(arkCeller / perRad);
+        const ark = [];
+        ids2x.forEach((id, i) => {
+            const n = Math.floor(i / arkCeller);
+            const plats = i % arkCeller;
+            if (!ark[n]) {
+                const c = document.createElement('canvas');
+                c.width = cellB * perRad;
+                c.height = cellH * rader;
+                ark[n] = c;
+            }
+            const e = emojier2x[id];
+            const ax = (plats % perRad) * cellB;
+            const ay = Math.floor(plats / perRad) * cellH;
+            ark[n].getContext('2d').drawImage(e.canvas, ax, ay);
+            emojier2x[id] = { emoji: e.emoji, x: e.x, y: e.y, ark: n, ax, ay, w: e.canvas.width, h: e.canvas.height };
+        });
+        for (const id of Object.keys(emojier)) delete emojier[id].canvas;
+        return { kroppar, emojier, emojier2x, ruta, ruta2x, ark2x: ark.map(c => c.toDataURL('image/png')) };
+    }, VARIANTER, [...emojier.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)), VALD_SKALA, ARK_CELLER);
 
     const emojiMapp = join(mapp, 'emoji');
     mkdirSync(emojiMapp, { recursive: true });
@@ -318,13 +352,19 @@ try {
         writeFileSync(join(emojiMapp, `${id}.png`), bytes);
         hash.update(`${id}:${x},${y}`).update(bytes);
     }
-    const emoji2xMapp = join(mapp, 'emoji2x');
-    mkdirSync(emoji2xMapp, { recursive: true });
-    for (const id of emojiIds) {
-        const { x, y, url } = delar.emojier2x[id];
+    // 2x-arken: skriv de som behövs, ta bort gamla (färre emojier ger färre ark).
+    const arkNamn = delar.ark2x.map((_, n) => `emoji2x-${n}`);
+    for (const [n, url] of delar.ark2x.entries()) {
         const bytes = await png(url);
-        writeFileSync(join(emoji2xMapp, `${id}.png`), bytes);
-        hash.update(`2x:${id}:${x},${y}`).update(bytes);
+        writeFileSync(join(mapp, `${arkNamn[n]}.png`), bytes);
+        hash.update(arkNamn[n]).update(bytes);
+    }
+    for (const f of readdirSync(mapp)) {
+        if (/^emoji2x-\d+\.png$/.test(f) && !arkNamn.includes(f.replace(/\.png$/, ''))) unlinkSync(join(mapp, f));
+    }
+    for (const id of emojiIds) {
+        const e = delar.emojier2x[id];
+        hash.update(`2x:${id}:${e.x},${e.y},${e.ark},${e.ax},${e.ay},${e.w},${e.h}`);
     }
     writeFileSync(listfil, JSON.stringify(emojiIds.map(id => delar.emojier[id].emoji), null, 1) + '\n');
     writeFileSync(join(appRot, 'src/lib/emojiBilder.generated.ts'), [
@@ -341,15 +381,19 @@ try {
         ...emojiIds.map(id => `    '${id}': require('../../assets/brickor/emoji/${id}.png'),`),
         '};',
         '',
-        '/** Samma emojier i dubbel upplösning, för de valda kropparna (#340). */',
-        'export const EMOJI_KÄLLOR_2X: Record<string, ImageRequireSource> = {',
-        ...emojiIds.map(id => `    '${id}': require('../../assets/brickor/emoji2x/${id}.png'),`),
-        '};',
+        '/** Arken med emojierna i dubbel upplösning, för de valda kropparna (#340).',
+        ' *  Cellen per emoji står i EMOJI_LÄGE_2X (emojiNycklar.generated). */',
+        'export const EMOJI_ARK_2X: readonly ImageRequireSource[] = [',
+        ...arkNamn.map(n => `    require('../../assets/brickor/${n}.png'),`),
+        '];',
         '',
     ].join('\n'));
     // Utan require, så vitest kan läsa lägena och kropparnas namn.
     const lägen = Object.fromEntries(emojiIds.map(id => [id, { e: delar.emojier[id].emoji, x: delar.emojier[id].x, y: delar.emojier[id].y }]));
-    const lägen2x = Object.fromEntries(emojiIds.map(id => [id, { x: delar.emojier2x[id].x, y: delar.emojier2x[id].y }]));
+    const lägen2x = Object.fromEntries(emojiIds.map(id => {
+        const { x, y, ark, ax, ay, w, h } = delar.emojier2x[id];
+        return [id, { x, y, ark, ax, ay, w, h }];
+    }));
     writeFileSync(join(appRot, 'src/lib/emojiNycklar.generated.ts'), [
         '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
         '/** Brickans ruta i px (DPR 2,5) - kroppar och brickor har samma. */',
@@ -361,8 +405,9 @@ try {
         `export const KROPP_NYCKLAR: readonly string[] = ${JSON.stringify(kroppNamn, null, 4).replace(/"/g, "'")};`,
         '/** Emojins id → tecknet och övre vänstra hörnet i brickans ruta. */',
         `export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = ${JSON.stringify(lägen, null, 4)};`,
-        '/** Övre vänstra hörnet i den valda brickans 2x-ruta (emoji2x/). */',
-        `export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number }> = ${JSON.stringify(lägen2x, null, 4)};`,
+        '/** 2x-emojin: övre vänstra hörnet (x, y) i den valda brickans 2x-ruta, och',
+        ' *  dess cell i arket EMOJI_ARK_2X[ark]: (ax, ay) med måtten w x h. */',
+        `export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number; ax: number; ay: number; w: number; h: number }> = ${JSON.stringify(lägen2x, null, 4)};`,
         '',
     ].join('\n'));
     console.log(`${kroppNamn.length} kroppar + ${emojiIds.length} emojier bakade (av ${emojier.size} kända)`);

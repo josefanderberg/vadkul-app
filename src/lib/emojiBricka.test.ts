@@ -9,6 +9,7 @@ import {
     ärValdKropp,
     avkodaPng,
     emojiBild,
+    klipp,
     emojiBildDelar,
     emojiBildFil,
     emojiId,
@@ -56,7 +57,10 @@ describe('emojiBild', () => {
         expect(ärValdKropp('kropp-sport-guld-vald')).toBe(true);
         expect(ärValdKropp('kropp-sport')).toBe(false);
         expect(ärValdKropp('kropp-sport-sparad')).toBe(false);
-        // Varje emoji finns i båda upplösningarna, och 2x-rutan är dubbla.
+        // Varje emoji finns i båda upplösningarna, varje cell ligger i ett
+        // ark som finns, och 2x-rutan är dubbla.
+        const antalArk = Math.max(...Object.values(EMOJI_LÄGE_2X).map(l => l.ark)) + 1;
+        for (let n = 0; n < antalArk; n++) expect(png(`emoji2x-${n}`).bredd).toBeGreaterThan(0);
         expect(Object.keys(EMOJI_LÄGE_2X).sort()).toEqual(Object.keys(EMOJI_LÄGE).sort());
         // (Rutan avrundas per upplösning, så 2x kan vara en pixel mindre.)
         expect(Math.abs(BRICK_RUTA_2X.bredd - BRICK_RUTA.bredd * 2)).toBeLessThanOrEqual(1);
@@ -71,6 +75,19 @@ describe('emojiBild', () => {
             const ikon = brickaIkon({ category: cat, guld: true, vald: true });
             expect(emojiBildDelar(`${ikon}~1f93f`)!.kropp).toBe(`kropp-${cat}-guld-vald`);
         }
+    });
+});
+
+describe('klipp', () => {
+    const bild: Rgba = { bredd: 3, höjd: 2, data: new Uint8Array(Array.from({ length: 24 }, (_, i) => i)) };
+    it('klipper ut rutan rad för rad', () => {
+        const ut = klipp(bild, 1, 0, 2, 2);
+        expect([ut.bredd, ut.höjd]).toEqual([2, 2]);
+        expect(Array.from(ut.data)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23]);
+    });
+    it('vägrar en ruta utanför bilden', () => {
+        expect(() => klipp(bild, 2, 0, 2, 1)).toThrow();
+        expect(() => klipp(bild, 0, 1, 1, 2)).toThrow();
     });
 });
 
@@ -121,7 +138,8 @@ describe('PNG och sammansättning', () => {
             const id = emojiId(kategoriFor(cat).emoji);
             expect(EMOJI_LÄGE[id]).toBeDefined();
             const emojiVanlig = png(`emoji/${id}`);
-            const emoji2x = png(`emoji2x/${id}`);
+            const l2 = EMOJI_LÄGE_2X[id];
+            const emoji2x = klipp(png(`emoji2x-${l2.ark}`), l2.ax, l2.ay, l2.w, l2.h);
             for (const variant of ['', '-pop', '-vald', '-sparad', '-guld-vald', '-gron']) {
                 const kropp = png(`kropp-${cat}${variant}`);
                 // De valda kropparna är bakade i dubbel upplösning (VADKUL#340)
