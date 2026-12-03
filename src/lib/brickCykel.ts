@@ -193,7 +193,15 @@ export interface TonPost {
     grupp: 'ram' | 'fram';
     id: string;
     j: number;
+    /** Platsens "+N"-bild (lib/kartlager.antalIkon), tom för ensamma event.
+     *  Kopian får en egen siffra direkt ovanför sig (josefanderberg/VADKUL#337):
+     *  siffran ska ligga i samma ritordning som sin bricka, så den följer med
+     *  under när en annan bricka läggs överst i högen. */
+    antalIkon: string;
 }
+
+/** Tonlagrets egenskaper per kopia: nyckeln, brickbilden och platsens "+N". */
+export interface TonEgenskaper { k: string; ikon: string; antalIkon: string }
 
 /**
  * Tonlagrets kopior och lager, i ritordning (nedifrån). RAM-kopior för de
@@ -205,9 +213,9 @@ export function byggTonlager(
     fc: Brickor,
     högar: readonly ÖverlappsHög[],
     klara: ReadonlySet<string>,
-): { data: GeoJSON.FeatureCollection<GeoJSON.Point, { k: string; ikon: string }>; poster: TonPost[] } {
+): { data: GeoJSON.FeatureCollection<GeoJSON.Point, TonEgenskaper>; poster: TonPost[] } {
     const iHög = new Set(högar.flatMap(h => h.members));
-    const ram: { post: TonPost; f: GeoJSON.Feature<GeoJSON.Point, { k: string; ikon: string }> }[] = [];
+    const ram: { post: TonPost; f: GeoJSON.Feature<GeoJSON.Point, TonEgenskaper> }[] = [];
     const fram: typeof ram = [];
     for (const f of fc.features) {
         const p = f.properties;
@@ -216,7 +224,10 @@ export function byggTonlager(
             : [visadBild(p, new Map(), klara)];
         const lägg = (grupp: TonPost['grupp'], j: number, ut: typeof ram) => {
             const k = `${grupp}|${p.id}|${j}`;
-            ut.push({ post: { k, grupp, id: p.id, j }, f: { type: 'Feature', geometry: f.geometry, properties: { k, ikon: bilder[j] } } });
+            ut.push({
+                post: { k, grupp, id: p.id, j, antalIkon: p.antalIkon },
+                f: { type: 'Feature', geometry: f.geometry, properties: { k, ikon: bilder[j], antalIkon: p.antalIkon } },
+            });
         };
         for (let j = 1; j < bilder.length; j++) lägg('ram', j, ram);
         if (iHög.has(p.id)) for (let j = 0; j < bilder.length; j++) lägg('fram', j, fram);

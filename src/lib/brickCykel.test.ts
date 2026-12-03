@@ -123,13 +123,17 @@ describe('tonlagret', () => {
         const { data, poster } = byggTonlager(brickor, brickHögar(brickor, 13), INGA);
         expect(poster.map(p => p.k)).toEqual(['ram|a|1', 'fram|a|0', 'fram|a|1', 'fram|c|0']);
         expect(data.features.map(f => f.properties.ikon)).toEqual(['bricka-art', 'bricka-music', 'bricka-art', 'bricka-sport']);
+        // Varje kopia av en multiplats bär platsens "+N" (VADKUL#337) - den
+        // ensamma brickan c ingen.
+        expect(poster.map(p => p.antalIkon)).toEqual(['antal-2', 'antal-2', 'antal-2', '']);
+        expect(data.features.map(f => f.properties.antalIkon)).toEqual(['antal-2', 'antal-2', 'antal-2', '']);
         // Utan högar: bara ram-kopian.
         expect(byggTonlager(brickor, [], INGA).poster.map(p => p.k)).toEqual(['ram|a|1']);
     });
 
     const post = (k: string): TonPost => {
         const [grupp, id, j] = k.split('|');
-        return { k, grupp: grupp as TonPost['grupp'], id, j: Number(j) };
+        return { k, grupp: grupp as TonPost['grupp'], id, j: Number(j), antalIkon: '' };
     };
     const läge = (l: Partial<BläddrLäge>): BläddrLäge => ({ ...TOMT_LÄGE, ...l });
 

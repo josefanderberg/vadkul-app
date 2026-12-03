@@ -1,6 +1,10 @@
 /**
  * Kartans event-brickor: källan "events" med etiketterna, brickorna och
  * "+N"-badgarna, plus TONLAGRET där multibrickorna bläddrar (lib/brickCykel).
+ * Siffran sitter alltid uppe till höger på brickan (iconOffset, inte
+ * iconTranslate) och varje kopia i tonlagret bär sin egen siffra, så
+ * siffran följer brickan i ritordningen (VADKUL#337) - se ANTAL_STIL och
+ * TonLager.
  *
  * BRICKKÄLLAN RÖRS INTE AV BLÄDDRINGEN (Josef 6/11: "vid varje byte blinkar
  * ALLA eventbrickor till"): ny data i en GeoJSON-källa får MapLibre att lägga
@@ -66,7 +70,7 @@ import {
     type ÖverlappsHög,
     type TonPost,
 } from '@/lib/brickCykel';
-import { BADGE_X, BADGE_Y, BRICKA_ICON_SIZE } from '@/lib/brickor';
+import { BADGE_OFFSET, BRICKA_ICON_SIZE } from '@/lib/brickor';
 import { bySideExpression } from '@vadkul/kontrakt';
 import {
     ETIKETT_LÄGEN,
@@ -171,10 +175,16 @@ const BRICK_STIL: SymbolLayerStyle = {
     iconOpacity: ['case', ['get', 'past'], 0.45, 1] as unknown as Expression,
     symbolSortKey: ['get', 'sort'] as unknown as Expression,
 };
+// "+N"-SIFFRAN SITTER UPPE TILL HÖGER PÅ ALLA ZOOMAR (VADKUL#337, Josef 3/12:
+// "jag vill alltid att den ska vara uppe åt höger på den"): iconOffset räknas
+// i symbolens eget skärmriktade system och skalas med icon-size, så pillen
+// står på brickhörnet oavsett lutning. iconTranslate (det förra) räknas i
+// kartans pixlar och trycktes ihop av lutningen nära inpå (#296) - inzoomat
+// hamnade siffran nere till höger. Samma offset i tonlagrets siffror nedan.
 const ANTAL_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'antalIkon'] as unknown as Expression,
     iconSize: BRICKA_ICON_SIZE,
-    iconTranslate: [BADGE_X, -BADGE_Y],
+    iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
     iconOpacity: ['case', ['get', 'past'], 0.6, 1] as unknown as Expression,
@@ -192,7 +202,7 @@ const VALD_BRICK_STIL: SymbolLayerStyle = {
 const VALD_ANTAL_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'antalIkon'] as unknown as Expression,
     iconSize: BRICKA_ICON_SIZE,
-    iconTranslate: [BADGE_X, -BADGE_Y],
+    iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
 };
@@ -211,6 +221,16 @@ const VALD_TITEL_STIL = {
     textJustify: 'auto' as const,
     textAllowOverlap: true,
 };
+// TONLAGRETS TAK (VADKUL#337): ett tomt lager direkt ovanför brickorna och
+// deras "+N", som tonlagrets kopior läggs FÖRE (beforeId). Så hamnar varje
+// kopia och dess egen siffra ovanför platsens siffra men under hålet och den
+// valda - och i renderingsordning sinsemellan, även när uppsättningen
+// monteras om efter att hålet och den valda redan ligger i kartan. Förr låg
+// kopiorna under "event-antal", så platsens siffra låg alltid över ALLA
+// brickor, även den som bläddringen lagt bakom en annan.
+export const TON_TAK_ID = 'ton-tak';
+const TON_TAK_FILTER: FilterSpecification = ['==', ['get', 'antal'], -1];
+const TON_TAK_STIL: SymbolLayerStyle = { iconImage: 'etikett-sparr', iconSize: 1, iconOpacity: 0 };
 const INGEN_VALD = { type: 'FeatureCollection', features: [] } as Brickor;
 // Hålets titlar (VADKUL#315): gömda medan brickorna byts en och en, intonade
 // när bytet är klart. Bara textens opacitet byts - en målad egenskap, ingen
@@ -301,6 +321,9 @@ export function KartBrickor({
                     (antal-N), så en grannbadges siffra aldrig ritas
                     ovanpå en annan badges cirkel. */}
                 <Layer type="symbol" id="event-antal" filter={GRUPP_FILTER} style={ANTAL_STIL} />
+                {/* Tonlagrets tak (VADKUL#337): kopiorna läggs före det här
+                    tomma lagret, ovanför platsens siffra. */}
+                <Layer type="symbol" id={TON_TAK_ID} filter={TON_TAK_FILTER} style={TON_TAK_STIL} />
             </GeoJSONSource>
             <Bläddring brickor={brickor} högar={högar} klara={klara} />
             {/* MOLNHÅLET (VADKUL#233, webbens #195): brickorna trycket tänder
@@ -324,9 +347,9 @@ export function KartBrickor({
                 <HålPlats key={i} i={i} f={f} klara={klara} />
             ))}
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
-                är valt - så lagren ligger kvar ovanför brickorna, tonlagret
-                (som läggs under "+N") och badgarna. Brickan, dess "+N" och
-                titeln, som alltid syns. */}
+                är valt - så lagren ligger kvar ovanför brickorna, deras "+N"
+                och tonlagret (som läggs under taket ton-tak, #337). Brickan,
+                dess "+N" och titeln, som alltid syns. */}
             <GeoJSONSource id="events-vald" data={valdData}>
                 {/* Den valdas krockytor bland de andra (den kan ligga
                     utanför urvalet), så inga titlar hamnar under den. */}
@@ -497,11 +520,21 @@ function Bläddring({
 /**
  * Ett lager i tonlagret: EN kopia (filter på nyckeln) med opaciteten på
  * lagernivå, så ett byte bara är en målad egenskap som MapLibre tonar själv.
- * Ovanpå brickorna, under "+N"-badgarna. memo: bara lagren vars opacitet
- * ändras renderas om. `source` kommer från GeoJSONSource (cloneElement).
+ * Ovanpå brickorna och platsens "+N", under taket ton-tak. memo: bara lagren
+ * vars opacitet ändras renderas om. `source` kommer från GeoJSONSource
+ * (cloneElement).
+ *
+ * SIFFRAN HÄNGER IHOP MED SIN BRICKA (VADKUL#337, Josef 3/12: "de ska ju vara
+ * på samma nivå som den enskilde eventmarkören ... när de växlar i z-index
+ * för att alla ska synas, då ska ju även den siffran flyttas så den hamnar
+ * under"): en kopia av en multiplats får ett eget siffer-lager direkt
+ * ovanför sig, med samma opacitet och ton, så siffran ritas ovanpå sin egen
+ * kropp men under nästa kopia i högen. Webben har siffran inbakad i brick-
+ * bilden; här är den en egen bild, så varje kopia bär sin.
  */
 const TonLager = memo(function TonLager({ gen, post, op, ...rest }: { gen: string; post: TonPost; op: 0 | 1 }) {
     const filter = useMemo<FilterSpecification>(() => ['==', ['get', 'k'], post.k], [post.k]);
+    const ton = useMemo(() => ({ duration: post.grupp === 'fram' ? Z_TON_MS : CYKEL_TON_MS, delay: 0 }), [post.grupp]);
     const style = useMemo(() => ({
         iconImage: ['get', 'ikon'] as unknown as Expression,
         iconSize: BRICKA_ICON_SIZE,
@@ -509,7 +542,23 @@ const TonLager = memo(function TonLager({ gen, post, op, ...rest }: { gen: strin
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
         iconOpacity: op,
-        iconOpacityTransition: { duration: post.grupp === 'fram' ? Z_TON_MS : CYKEL_TON_MS, delay: 0 },
-    }), [op, post.grupp]);
-    return <Layer {...rest} type="symbol" id={`ton-${gen}:${post.k}`} beforeId="event-antal" filter={filter} style={style} />;
+        iconOpacityTransition: ton,
+    }), [op, ton]);
+    const antalStil = useMemo(() => ({
+        iconImage: post.antalIkon,
+        iconSize: BRICKA_ICON_SIZE,
+        iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+        iconOpacity: op,
+        iconOpacityTransition: ton,
+    }), [op, ton, post.antalIkon]);
+    return (
+        <>
+            <Layer {...rest} type="symbol" id={`ton-${gen}:${post.k}`} beforeId={TON_TAK_ID} filter={filter} style={style} />
+            {post.antalIkon ? (
+                <Layer {...rest} type="symbol" id={`ton-${gen}:${post.k}:antal`} beforeId={TON_TAK_ID} filter={filter} style={antalStil} />
+            ) : null}
+        </>
+    );
 });

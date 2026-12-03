@@ -26,6 +26,14 @@ export const BRICKA_ICON_SIZE = 1 / 2.5;
  *  vid icon-size 1) - kartans antal-lager och stadsherons brickor. */
 export const BADGE_X = 20 * Math.SQRT1_2 + 4;
 export const BADGE_Y = 7 + 20 * Math.SQRT2 + 20 * Math.SQRT1_2 + 5;
+/** Badgens icon-offset i antal-lagren (josefanderberg/VADKUL#337): offset
+ *  räknas i BILDENS pixlar och multipliceras med icon-size, så dela med
+ *  BRICKA_ICON_SIZE för att landa på BADGE_X/BADGE_Y pt. Offset ligger i
+ *  symbolens eget, skärmriktade system - siffran står uppe till höger på
+ *  alla zoomar och lutningar. iconTranslate (det förra) räknas i KARTANS
+ *  pixlar (icon-translate-anchor map) och trycktes ihop av lutningen nära
+ *  inpå (#296): inzoomat hamnade siffran nere till höger. */
+export const BADGE_OFFSET: readonly [number, number] = [BADGE_X / BRICKA_ICON_SIZE, -BADGE_Y / BRICKA_ICON_SIZE];
 
 export interface BrickTillstånd {
     category: string;
