@@ -33,6 +33,9 @@ export type Kandidat = {
     /** Spetsens skärmpunkt. */
     x: number;
     y: number;
+    /** Brickans skala runt spetsen (den valda är VALD_SKALA, VADKUL#340);
+     *  utelämnad = 1. Kroppen, badgen och fingermånen skalas med den. */
+    skala?: number;
 };
 
 /** Brickan trycket (tx, ty) träffade, eller null = tom karta. Flera träffar:
@@ -41,13 +44,14 @@ export type Kandidat = {
 export function träffadBricka(kandidater: readonly Kandidat[], tx: number, ty: number): string | null {
     let bäst: { id: string; sort: number; avstånd: number } | null = null;
     for (const k of kandidater) {
+        const s = k.skala ?? 1;
         const rx = tx - k.x;
         const ry = ty - k.y;
-        const iKropp = Math.abs(rx) <= KROPP_HALV_BREDD && ry >= -KROPP_HÖJD && ry <= KROPP_UNDER;
-        const iBadge = k.grupp && Math.hypot(rx - BADGE_X, ry + BADGE_Y) <= BADGE_RADIE;
+        const iKropp = Math.abs(rx) <= KROPP_HALV_BREDD * s && ry >= -KROPP_HÖJD * s && ry <= KROPP_UNDER;
+        const iBadge = k.grupp && Math.hypot(rx - BADGE_X * s, ry + BADGE_Y * s) <= BADGE_RADIE * s;
         if (!iKropp && !iBadge) continue;
         // Avståndet till kroppens mitt (cirkeln ~35 pt ovanför spetsen).
-        const avstånd = Math.hypot(rx, ry + 35);
+        const avstånd = Math.hypot(rx, ry + 35 * s);
         if (!bäst || k.sort > bäst.sort || (k.sort === bäst.sort && avstånd < bäst.avstånd)) {
             bäst = { id: k.id, sort: k.sort, avstånd };
         }

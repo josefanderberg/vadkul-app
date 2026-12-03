@@ -34,6 +34,14 @@ export const BADGE_Y = 7 + 20 * Math.SQRT2 + 20 * Math.SQRT1_2 + 5;
  *  pixlar (icon-translate-anchor map) och trycktes ihop av lutningen nära
  *  inpå (#296): inzoomat hamnade siffran nere till höger. */
 export const BADGE_OFFSET: readonly [number, number] = [BADGE_X / BRICKA_ICON_SIZE, -BADGE_Y / BRICKA_ICON_SIZE];
+/** DEN VALDA BRICKAN ÄR DUBBELT SÅ STOR (josefanderberg/VADKUL#340, Josef 3/12:
+ *  "skitsvårt att se vilken man är på nu på apparna") - webbens
+ *  SELECTED_MARKER_SCALE i apps/web/src/components/v2/v2MapBricka.ts (#270),
+ *  kopia här eftersom kontraktet inte bär den. Växer runt spetsen
+ *  (icon-anchor bottom); siffran följer med via BADGE_OFFSET (skalas med
+ *  icon-size), krockytorna och tryckytan skalas med samma tal. Ändras
+ *  webbens tal ska det här följa. */
+export const VALD_SKALA = 2;
 
 export interface BrickTillstånd {
     category: string;

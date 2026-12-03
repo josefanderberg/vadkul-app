@@ -31,6 +31,17 @@ describe('träffadBricka', () => {
         expect(träffadBricka(k, 192, 365)).toBe('vänster');
     });
 
+    it('en skalad bricka (den valda, VADKUL#340) träffas i hela den stora kroppen och badgen', () => {
+        const stor = { ...bricka('vald', 200, 400, 4, true), skala: 2 };
+        // Kroppens topp ligger på dubbla höjden; för en vanlig bricka är det tom karta.
+        expect(träffadBricka([stor], 200, 400 - 110)).toBe('vald');
+        expect(träffadBricka([bricka('vanlig', 200, 400, 1, true)], 200, 400 - 110)).toBeNull();
+        // Badgen sitter på dubbla avståndet från spetsen.
+        expect(träffadBricka([stor], 200 + BADGE_X * 2, 400 - BADGE_Y * 2)).toBe('vald');
+        // Under spetsen är fingermånen oförändrad.
+        expect(träffadBricka([stor], 200, 420)).toBeNull();
+    });
+
     it('"+N"-badgen träffar sin grupp', () => {
         const k = [bricka('grupp', 200, 400, 1, true)];
         expect(träffadBricka(k, 200 + BADGE_X, 400 - BADGE_Y)).toBe('grupp');

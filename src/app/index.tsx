@@ -59,7 +59,7 @@ import { synligVarjeDag } from '@/lib/boost';
 import { useBoostar } from '@/lib/useBoostar';
 import { BRICKA_IMAGES } from '@/lib/brickBilder.generated';
 import { HINDER_IMAGES } from '@/lib/hinderBilder';
-import { BRICKA_ICON_SIZE } from '@/lib/brickor';
+import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
@@ -726,7 +726,7 @@ export default function KartScreen() {
         const karta = mapRef.current;
         const z = zoom ?? 11;
         const kandidater = async (
-            fs: readonly GeoJSON.Feature<GeoJSON.Point, { id: string; sort?: number; antal?: number }>[],
+            fs: readonly GeoJSON.Feature<GeoJSON.Point, { id: string; sort?: number; antal?: number; skala?: number }>[],
             förfilter = FÖRFILTER_PT,
         ): Promise<Kandidat[]> => {
             if (!karta) return [];
@@ -737,7 +737,9 @@ export default function KartScreen() {
             const projicerade = await Promise.all(nära.map(async f => {
                 try {
                     const [x, y] = await karta.project(f.geometry.coordinates as LngLat);
-                    return { id: f.properties.id, sort: f.properties.sort ?? 0, grupp: (f.properties.antal ?? 1) > 1, x, y };
+                    const k: Kandidat = { id: f.properties.id, sort: f.properties.sort ?? 0, grupp: (f.properties.antal ?? 1) > 1, x, y };
+                    if (f.properties.skala) k.skala = f.properties.skala;
+                    return k;
                 } catch {
                     return null;
                 }
@@ -752,9 +754,12 @@ export default function KartScreen() {
         // Prickarna efter brickorna (en bricka ovanpå en prick vinner). Ett
         // tryck på en prick öppnar platsen - den blir vald och därmed bricka.
         // Förfiltret med marginal för lutad karta, som brickornas.
-        // Den valda brickan (sort 4) ritas överst och vinner trycket.
+        // Den valda brickan (sort 4) ritas överst och vinner trycket. Den är
+        // dubbelt så stor (VALD_SKALA, VADKUL#340): tryckytan och förfiltret
+        // skalas med den.
         const tända = [...brickor.features, ...hålPlatser.flatMap(f => f ?? [])];
-        const id = träffadBricka(await kandidater(vald ? [...tända, vald.bricka] : tända), tx, ty)
+        const valdStor = vald ? { ...vald.bricka, properties: { ...vald.bricka.properties, skala: VALD_SKALA } } : null;
+        const id = träffadBricka(await kandidater(valdStor ? [...tända, valdStor] : tända, FÖRFILTER_PT * (valdStor ? VALD_SKALA : 1)), tx, ty)
             ?? träffadPrick(await kandidater(prickar.features.filter(f => !brickIds.has(f.properties.id)), PRICK_RADIE * 2), tx, ty);
         if (id) {
             trycktBricka(id);

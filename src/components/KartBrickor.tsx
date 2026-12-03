@@ -70,7 +70,7 @@ import {
     type ÖverlappsHög,
     type TonPost,
 } from '@/lib/brickCykel';
-import { BADGE_OFFSET, BRICKA_ICON_SIZE } from '@/lib/brickor';
+import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { bySideExpression } from '@vadkul/kontrakt';
 import {
     ETIKETT_LÄGEN,
@@ -192,20 +192,30 @@ const ANTAL_STIL: SymbolLayerStyle = {
 };
 // Den valda: FULL opacitet även när eventet varit - en dimmad vald bricka
 // ovanpå platsens dimmade bricka hade blandat två kroppar.
+// DUBBELT SÅ STOR som webbens valda (VALD_SKALA, VADKUL#340): växer runt
+// spetsen, siffran följer med eftersom iconOffset skalas med icon-size, och
+// krockytorna nedan skalas lika så grannarnas titlar viker undan. Platsens
+// vanliga bricka ligger kvar under och täcks helt.
 const VALD_BRICK_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'ikon'] as unknown as Expression,
-    iconSize: BRICKA_ICON_SIZE,
+    iconSize: BRICKA_ICON_SIZE * VALD_SKALA,
     iconAnchor: 'bottom',
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
 };
 const VALD_ANTAL_STIL: SymbolLayerStyle = {
     iconImage: ['get', 'antalIkon'] as unknown as Expression,
-    iconSize: BRICKA_ICON_SIZE,
+    iconSize: BRICKA_ICON_SIZE * VALD_SKALA,
     iconOffset: [BADGE_OFFSET[0], BADGE_OFFSET[1]],
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
 };
+// Den valdas krockytor i den stora brickans mått: iconOffset (rutans hörn)
+// multipliceras med icon-size precis som bilden, så hela rutan skalas runt
+// spetsen. Webbens obstacleIconSizeExpr gör samma sak för den valda.
+const VALD_HINDER_VÄNSTER_STIL: SymbolLayerStyle = { ...HINDER_VÄNSTER_STIL, iconSize: VALD_SKALA };
+const VALD_HINDER_HÖGER_STIL: SymbolLayerStyle = { ...HINDER_HÖGER_STIL, iconSize: VALD_SKALA };
+const VALD_HINDER_BADGE_STIL: SymbolLayerStyle = { ...HINDER_BADGE_STIL, iconSize: VALD_SKALA };
 // textAllowOverlap utan textIgnorePlacement: titeln syns alltid OCH tar sin
 // plats i kollisionen - platsens vanliga etikett på samma ställe faller bort.
 // Den bär spärren (alltid placerad), så platsens titel inte dyker upp en gång
@@ -348,14 +358,15 @@ export function KartBrickor({
             ))}
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
                 är valt - så lagren ligger kvar ovanför brickorna, deras "+N"
-                och tonlagret (som läggs under taket ton-tak, #337). Brickan,
-                dess "+N" och titeln, som alltid syns. */}
+                och tonlagret (som läggs under taket ton-tak, #337). Brickan
+                (dubbelt så stor, VALD_SKALA #340), dess "+N" och titeln, som
+                alltid syns. */}
             <GeoJSONSource id="events-vald" data={valdData}>
                 {/* Den valdas krockytor bland de andra (den kan ligga
                     utanför urvalet), så inga titlar hamnar under den. */}
-                <Layer type="symbol" id="vald-hinder-vanster" beforeId="event-brickor" style={HINDER_VÄNSTER_STIL} />
-                <Layer type="symbol" id="vald-hinder-hoger" beforeId="event-brickor" style={HINDER_HÖGER_STIL} />
-                <Layer type="symbol" id="vald-hinder-badge" beforeId="event-brickor" filter={GRUPP_FILTER} style={HINDER_BADGE_STIL} />
+                <Layer type="symbol" id="vald-hinder-vanster" beforeId="event-brickor" style={VALD_HINDER_VÄNSTER_STIL} />
+                <Layer type="symbol" id="vald-hinder-hoger" beforeId="event-brickor" style={VALD_HINDER_HÖGER_STIL} />
+                <Layer type="symbol" id="vald-hinder-badge" beforeId="event-brickor" filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
                 <Layer type="symbol" id="vald-bricka" style={VALD_BRICK_STIL} />
                 <Layer type="symbol" id="vald-antal" filter={GRUPP_FILTER} style={VALD_ANTAL_STIL} />
                 <Layer type="symbol" id="etikett-vald" style={VALD_TITEL_STIL} />
