@@ -169,8 +169,8 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   installationer. Ta inte bort den.
 - **Vädret i stadsplattan är webbens** (josefanderberg/VADKUL#237, 15/11 2026;
   webbens #202 och #221). Dagchipet visar SMHI-vädret för ORTEN i plattan
-  på egen rad under dagen, större ("IDAG" och under det "⛅ 3°", VADKUL#342,
-  webbens #317) - aldrig användarens position, och inte i "Sverige" eller
+  på samma rad som dagen, i liten stil ("IDAG ⛅ 3°", VADKUL#344; stod på
+  egen rad under dagen 3/12, #342) - aldrig användarens position, och inte i "Sverige" eller
   veckovyn. Veckomärket "1v+" står upphöjt efter dagen i plattan och i
   dagväljaren från 7 dagar fram (`lib/veckorFram`, `components/VeckoMarke`,
   port av webbens utils/weeksAhead + WeeksAheadBadge, #311). Tolkningen av prognosen, valet av timme, vad som visas medan en ny
@@ -191,8 +191,11 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   när dagchipets väder säger det, solglöden tänds i klart väder dagtid, molnen
   blir tunnare i klart väder och tätare i mulet, utzoomat följer varje moln
   SMHI:s molnighet för sin trakt (webbens #314), och vid dagbyte spelas
-  dygnssvepet (kl 12 dagen före till kl 12) så plattans väder, molnen,
-  nederbörden och solen följer timme för timme. Vad symbolen betyder,
+  dygnssvepet (kl 12 dagen före till kl 12) så molnen, nederbörden och solen
+  följer timme för timme. Plattans väder sveper INTE med - det hoppar direkt
+  till den nya dagen (VADKUL#344, Josef 3/12: "tempen och den väderikonen kan
+  ju bara direkt hoppa till dagen efter, så rör det sig inte så mycket där
+  uppe"). Vad symbolen betyder,
   partiklarna, solstyrkan, molntjockleken, svepets ramar och rutnätets
   tolkning räknas av kontraktets `weatherPrecip`, `smhiWeather` och
   `cloudCover` - SAMMA kod som webben, så en ändring görs i huvudrepot och

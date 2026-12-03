@@ -137,9 +137,12 @@ export default function KartScreen() {
         () => (feed.data ?? []).filter(e => matcharFilter(e, filter)),
         [feed.data, filter],
     );
-    // Pillens bredd (SokPill mäter sig själv) - högerkolumnen i toppkromet
-    // är minst så bred, så stadsplattan aldrig hamnar under pillen.
+    // Pillens bredd (SokPill mäter sig själv) - toppkromets sidokolumner är
+    // minst så breda, så stadsplattan aldrig hamnar under pillen.
     const [pillBredd, setPillBredd] = useState(KNAPP);
+    // Toppkromets två sidokolumner är lika breda så plattan står mitt på
+    // skärmen (VADKUL#344): den bredaste av profilknappen och sökpillen.
+    const sidBredd = Math.max(KNAPP, pillBredd);
     // DYGNET SOM NYCKEL (PR #1:s dagbyte, 31/10): dagfiltren räknas mot
     // `idag` i stället för en egen new Date(), så "Idag" räknas om efter
     // midnatt och när appen väcks nästa dag (useNu) även om flödet, filtret
@@ -870,9 +873,10 @@ export default function KartScreen() {
     const plattStad = !hoppMål && kartOrt && kartMitt ? nearestCity(kartMitt.lat, kartMitt.lng).slug : city.slug;
     // VÄDRET I PLATTAN (VADKUL#237, webbens #202): SMHI:s prognos för ORTEN i
     // plattan (samma ort som namnet - aldrig användarens position), i
-    // dagchipet: "IDAG · ⛅ 3°". Bara när plattan visar en ort och en enskild
-    // dag - inte "Sverige" eller veckan. Medan en ny ort laddas står förra
-    // ortens väder kvar nedtonat (#221, components/PlattVader).
+    // dagchipet på samma rad som dagen: "IDAG ⛅ 3°" (VADKUL#344). Bara när
+    // plattan visar en ort och en enskild dag - inte "Sverige" eller veckan.
+    // Medan en ny ort laddas står förra ortens väder kvar nedtonat (#221,
+    // components/PlattVader).
     const plattDag = periodLabel(offset, längd);
     const plattVäder = useStadsVader(
         plattansVäderOrt({ hopp: hoppMål, kartKlar, kartOrt, start: city }),
@@ -881,15 +885,15 @@ export default function KartScreen() {
         nuMs,
     );
     // VÄDRET ÖVER KARTAN (VADKUL#308, som webben): dygnssvepet vid dagbyte
-    // (plattans väder, molnen, nederbörden och solen följer timme för timme)
-    // och sedan dagchipets eget väder. Molnen blir tunnare i klart väder och
-    // tätare i mulet (cloudThicknessForSymbol), snö och regn faller över
-    // kartan (components/KartVader), och utzoomat följer varje moln SMHI:s
-    // molnighet för sin trakt (lib/useMolnighet, webbens #314).
+    // (molnen, nederbörden och solen följer timme för timme) och sedan
+    // dagchipets eget väder. Plattans väder sveper INTE med (VADKUL#344, Josef
+    // 3/12: "tempen och den väderikonen kan ju bara direkt hoppa till dagen
+    // efter, så rör det sig inte så mycket där uppe") - det hoppar direkt.
+    // Molnen blir tunnare i klart väder och tätare i mulet
+    // (cloudThicknessForSymbol), snö och regn faller över kartan
+    // (components/KartVader), och utzoomat följer varje moln SMHI:s molnighet
+    // för sin trakt (lib/useMolnighet, webbens #314).
     const svep = useVaderSvep(plattVäder, offset);
-    const plattVisat = plattVäder && svep.emoji && svep.temp
-        ? { ...plattVäder, emoji: svep.emoji, temp: svep.temp }
-        : plattVäder;
     const molnighet = useMolnighet(zoom, längd === 1 && offset >= 0 ? offset : null, nuMs);
     // "1v+" vid dagen i plattan också (VADKUL#342, webbens #311: "så ser man
     // det även när eventkortet täcker datumväljaren där nere"). Bara när
@@ -1140,17 +1144,22 @@ export default function KartScreen() {
                 stod här är flyttade - + bor vid dagväljaren och pillen äger
                 hörnet.
 
-                Kolumnerna som webbens grid (minmax(52px,1fr) auto
-                minmax(pill+8,1fr)): sidorna delar luften lika så plattan står
-                mitt på skärmen, men blir aldrig smalare än profilknappen
-                resp. pillen. Räcker luften inte knuffas plattan åt vänster.
+                PLATTAN STÅR ALLTID MITT PÅ SKÄRMEN (VADKUL#344, Josef 3/12:
+                "nu när det står sök jämte den filter ikonen. Då är inte
+                stadsknappen där uppe i mitten av kartan centrerad i mitten
+                längre"; webbens grid har samma golv på båda sidor): båda
+                sidokolumnerna är exakt `sidBredd` breda, den bredaste av
+                profilknappen och sökpillen, och mitten tar resten. Förut hade
+                varje sida sitt eget golv, och den breda pillen knuffade
+                plattan åt vänster. Räcker luften inte kapas stadsnamnet (och
+                i sista hand dagen) med … i stället.
 
                 Plattan är EN KAPSEL: staden stort överst och dagen i ett
                 ljusare chip längst ner, med rundade hörn bara nedtill (raka
                 mot staden). Fasta fillets och den mätande varianten är
                 PRÖVADE OCH RIVNA på webben - bygg inte om dem. */}
             <View style={styles.topKrom} pointerEvents="box-none">
-                <View style={styles.vänsterKolumn}>
+                <View style={[styles.vänsterKolumn, { width: sidBredd }]}>
                     <Pressable style={styles.rundKnapp} onPress={() => router.push('/profil')} accessibilityLabel="Profil">
                         <Ikon namn="profil" storlek={20} färg="#0f172a" />
                     </Pressable>
@@ -1164,19 +1173,17 @@ export default function KartScreen() {
                         <View style={styles.stadRad}>
                             <Text style={styles.stadText} numberOfLines={1}>{plattNamn}</Text>
                         </View>
-                        {/* Luft på båda sidor med veckomärket (webbens px-7): det
-                            sitter absolut efter dagen, så dagen står kvar mitt
-                            över vädret och märket sticker aldrig ut över plattan. */}
-                        <View style={[styles.dagChip, plattVeckor && styles.dagChipMedMärke]}>
-                            <View style={styles.dagRad}>
-                                <Text style={[styles.dagText, styles.dagNamn]} numberOfLines={1}>{plattDag.toUpperCase()}</Text>
-                                {/* "1v+" upphöjt efter dagen, som i dagväljaren (VADKUL#342). */}
-                                {plattVeckor ? <VeckoMarke dagOffset={offset} aktiv={false} /> : null}
-                            </View>
-                            {/* VÄDRET PÅ EGEN RAD UNDER DAGEN, STÖRRE (VADKUL#342,
-                                webbens #317). Raden behåller sin plats medan en
-                                ny ort laddas (#221, components/PlattVader). */}
-                            {plattVisat ? <PlattVader väder={plattVisat} stil={styles.vaderText} /> : null}
+                        {/* DAGEN OCH VÄDRET PÅ EN RAD (VADKUL#344, Josef 3/12:
+                            "dag och tempratur är på samma rad igen. så tempratur
+                            behöver inte vara så stor"; som webben): dagen,
+                            "1v+" upphöjt efter den (#342) och vädret, som
+                            behåller sin plats medan en ny ort laddas (#221,
+                            components/PlattVader). Blir raden för lång kapas
+                            dagen, aldrig märket eller vädret. */}
+                        <View style={styles.dagChip}>
+                            <Text style={[styles.dagText, styles.dagNamn]} numberOfLines={1}>{plattDag.toUpperCase()}</Text>
+                            {plattVeckor ? <VeckoMarke dagOffset={offset} aktiv={false} iRaden /> : null}
+                            {plattVäder ? <PlattVader väder={plattVäder} stil={styles.vaderText} /> : null}
                         </View>
                     </Pressable>
                     <FilterBricka />
@@ -1194,7 +1201,7 @@ export default function KartScreen() {
                         </Pressable>
                     ) : null}
                 </View>
-                <View style={[styles.högerKolumn, { minWidth: pillBredd }]} pointerEvents="box-none">
+                <View style={[styles.högerKolumn, { width: sidBredd }]} pointerEvents="box-none">
                     {/* Sökpillen ("Sök" + filtersymbolen) öppnar sökskärmen -
                         appens motsvarighet till webbens sökark (sökfält +
                         kategorichips, eventlistan framme direkt, VADKUL#307).
@@ -1299,12 +1306,14 @@ const styles = StyleSheet.create({
         alignItems: 'flex-start',
         justifyContent: 'space-between',
     },
-    /** Sidokolumnerna delar luften lika (flexGrow 1 från noll) med
-     *  profilknappen resp. sökpillens bredd som golv - webbens
-     *  minmax(..., 1fr). Mitten tar sin egen bredd. */
-    vänsterKolumn: { flexGrow: 1, flexBasis: 0, minWidth: KNAPP, alignItems: 'flex-start', gap: 10 },
-    högerKolumn: { flexGrow: 1, flexBasis: 0, alignItems: 'flex-end' },
-    mittKolumn: { flexShrink: 1, alignItems: 'center', paddingHorizontal: 8 },
+    /** Sidokolumnerna är LIKA breda (`sidBredd`, VADKUL#344) så plattan står
+     *  mitt på skärmen; mitten tar resten och kapar plattan om den inte ryms.
+     *  Högerkolumnen är en rad med pillen i huvudaxeln: RN krymper inte barn
+     *  där (flexShrink 0), så pillen mäter alltid sin egen bredd även innan
+     *  kolumnen hunnit bli så bred - annars kunde den låsa sig på KNAPP. */
+    vänsterKolumn: { alignItems: 'flex-start', gap: 10 },
+    högerKolumn: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start' },
+    mittKolumn: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 8 },
     rundKnapp: {
         width: KNAPP,
         height: KNAPP,
@@ -1339,29 +1348,26 @@ const styles = StyleSheet.create({
     stadRad: { height: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },
     stadText: { fontSize: 22, fontWeight: '800', color: '#ffffff' },
     /** Dagchipet: ljusare yta, rundat BARA nedtill (22 - insatsen 6 = 16).
-     *  Två rader som webbens (#317): dagen i litet versalt överst, under
-     *  den vädret större (VADKUL#342; stod på EN rad t.o.m. 3/12, #237). */
+     *  EN rad som webbens (VADKUL#344): dagen, ev. "1v+" och vädret (två
+     *  rader med vädret större 3/12, #342; en rad före det, #237). */
     dagChip: {
         alignSelf: 'stretch',
+        flexDirection: 'row',
         backgroundColor: 'rgba(255,255,255,0.1)',
         borderBottomLeftRadius: 16,
         borderBottomRightRadius: 16,
-        paddingVertical: 6,
+        paddingVertical: 4,
         paddingHorizontal: 12,
-        gap: 4,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    /** Webbens px-7: plats för veckomärket på båda sidor om dagen. */
-    dagChipMedMärke: { paddingHorizontal: 28 },
-    /** Dagraden: texten med veckomärket absolut efter sig. */
-    dagRad: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
     dagText: { fontSize: 11, lineHeight: 14, fontWeight: '900', color: 'rgba(255,255,255,0.9)', letterSpacing: 1.4 },
-    /** Blir dagen för lång kapas den, aldrig vädret. */
+    /** Blir raden för lång kapas dagen, aldrig märket eller vädret. */
     dagNamn: { flexShrink: 1 },
-    /** Väderraden: webbens text-lg font-black vit, siffrorna i fast bredd
-     *  (tabular-nums) så svepets temperaturer inte darrar i sidled. */
-    vaderText: { fontSize: 18, lineHeight: 22, fontWeight: '900', color: '#ffffff', fontVariant: ['tabular-nums'] },
+    /** Vädret efter dagen: webbens text-xs font-black vit ml-1.5, siffrorna
+     *  i fast bredd (tabular-nums). Fast radhöjd: emojin är högre än
+     *  bokstäverna. */
+    vaderText: { marginLeft: 6, fontSize: 12, lineHeight: 16, fontWeight: '900', color: '#ffffff', fontVariant: ['tabular-nums'] },
     laddPill: {
         flexDirection: 'row',
         alignItems: 'center',
