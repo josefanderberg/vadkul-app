@@ -132,8 +132,6 @@ export function eventUrl(e: AppFeedEvent): string {
 const BILDREMSA = 110;
 /** Rader per sida i listorna - "Visa fler" laddar nästa sida. */
 const SIDA = 30;
-/** Så länge efter ett tryck i navraden ett eventbyte räknas som dess steg. */
-const NAV_STEG_MS = 1000;
 /** Inom så många punkter från taket räknas arket som PÅ taket - där och
  *  bara där scrollar innehållet (sheetSnaps tolerans). */
 const TAK_MARGINAL = 8;
@@ -327,29 +325,21 @@ export function EventKort({
     const stoppRef = useRef(stopp);
     stoppRef.current = stopp;
 
-    // Navraden (Nästa, Föregående, pagern) STEGAR mellan event och arket står
-    // kvar på höjden man valt (Josef 13/10: "om den är på halvhöjd med
-    // eventkortet och klickar nästa ... ska det inte hoppa ner", samma som
-    // webbens EventCard). Trycket stämplas här och eventbytet strax efter
-    // läser stämpeln - ett tryck som inte bytte event blir inaktuellt.
-    const navTryckRef = useRef(0);
-    const stega = (gör: () => void) => {
-        navTryckRef.current = Date.now();
-        gör();
-    };
-
-    // Nytt event eller ny grupp → default-höjd, innehållet överst. Ett steg
-    // i navraden behåller höjden; står arket på default följer det ändå
-    // nya huvudets default-stopp (effekten nedan).
+    // ETT BYTE I ETT ÖPPET KORT BEHÅLLER HÖJDEN, innehållet läggs överst -
+    // som webbens EventCard ("Höjden ska bara nollställas till default vid en
+    // ny öppning, inte vid byte"). Gäller allt som byter event eller grupp:
+    // listan under kortet, väljarlistan, navraden och en bricka på kartan
+    // (josefanderberg/VADKUL#345, Josef 3/12: "Om jag klickar på ett event och
+    // scrollar ner och klicka på ett nytt event. Då minskar eventkortet på
+    // höjden. Jag vill att när man klickar på en av dem så ska den öppnas hela
+    // precis som det gör på webben"; navraden har gjort så sedan 13/10). En
+    // NY öppning är en ny montering - kartskärmen avmonterar kortet när det
+    // stängs - och börjar på default-stoppet. Står arket på default följer
+    // det ändå nya huvudets default-stopp (effekten nedan).
     const nyckel = event?.id ?? `grupp:${grupp[0]?.id ?? ''}`;
     useEffect(() => {
-        const viaNav = Date.now() - navTryckRef.current < NAV_STEG_MS;
-        navTryckRef.current = 0;
         scrollRef.current?.scrollTo({ y: 0, animated: false });
         scrollYRef.current = 0;
-        if (!viaNav) gåTill(stoppRef.current[0]);
-        // gåTill är stabil nog
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [nyckel]);
     // Default-stoppet följer huvudets höjd (chipsen fälls ut/in, sökning
     // gömmer eventet) - men bara under mellanhöjden, och i sökläget är
@@ -444,7 +434,7 @@ export function EventKort({
     const pager = event && grupp.length > 1 && gruppIndex >= 0
         ? { text: `${gruppIndex + 1}/${grupp.length}`, nästa: grupp[(gruppIndex + 1) % grupp.length] }
         : null;
-    const tryckNästa = () => { if (nav) stega(nav.onNästa); };
+    const tryckNästa = () => { if (nav) nav.onNästa(); };
 
     return (
         <>
@@ -467,7 +457,7 @@ export function EventKort({
                             finns, dämpad pil annars. */}
                         {nav ? (
                             <Pressable
-                                onPress={nav.onBakåt ? () => stega(nav.onBakåt!) : undefined}
+                                onPress={nav.onBakåt ? () => nav.onBakåt?.() : undefined}
                                 disabled={!nav.onBakåt}
                                 hitSlop={6}
                                 accessibilityLabel={nav.bakåtEvent
@@ -507,7 +497,7 @@ export function EventKort({
                         ) : null}
                         {pager ? (
                             <Pressable
-                                onPress={() => stega(() => onVäljIGrupp?.(pager.nästa))}
+                                onPress={() => onVäljIGrupp?.(pager.nästa)}
                                 hitSlop={6}
                                 accessibilityLabel="Nästa event på samma plats"
                                 style={({ pressed }) => [styles.glasPill, pressed && styles.tryckt]}
