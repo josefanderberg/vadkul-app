@@ -1550,7 +1550,6 @@ function EventInnehåll({
                         valtId={event.id}
                         frånOffset={listaFrånOffset}
                         sök={sök}
-                        pill={!filtreradBort}
                         bildflödesLäge={!listLäge}
                         onVälj={onVälj}
                         zoomUt={zoomUt}
@@ -1603,7 +1602,6 @@ function FlerEvent({
     valtId,
     frånOffset,
     sök = '',
-    pill = true,
     bildflödesLäge = false,
     onVälj,
     zoomUt = null,
@@ -1612,8 +1610,6 @@ function FlerEvent({
     valtId: string;
     frånOffset: number;
     sök?: string;
-    /** false när listan redan ÄR innehållet (filtret valde bort eventet). */
-    pill?: boolean;
     bildflödesLäge?: boolean;
     onVälj: (e: AppFeedEvent) => void;
     zoomUt?: KortZoomUt | null;
@@ -1757,11 +1753,8 @@ function FlerEvent({
     const slutEtikett = slutText.replace(/\.$/, '').toUpperCase();
     return (
         <>
-            {!söker && pill ? (
-                <View style={styles.scrollaPill}>
-                    <Text style={styles.scrollaText}>Fler event nedanför ⌄</Text>
-                </View>
-            ) : null}
+            {/* Ingen "Fler event nedanför"-pill (#347, Josef 4/12: "det är ju
+                bokstavligen precis under"): listan börjar direkt. */}
             <View style={styles.listYta}>
             <View ref={flikradVy} onLayout={() => register?.mät()}>{flikrad}</View>
             {/* BOOSTADE HÖGST UPP (4/11): guldrubrik + raderna före dagarna,
@@ -2160,16 +2153,6 @@ const styles = StyleSheet.create({
     /** Klickbar länk i beskrivningen (webbens LinkedText: kartblå, fet, understruken). */
     länk: { color: BLÅ, fontWeight: '700', textDecorationLine: 'underline' },
     anmälda: { paddingHorizontal: 16, paddingTop: 4, fontSize: 12, fontWeight: '800', color: '#64748b' },
-    scrollaPill: {
-        alignSelf: 'center',
-        marginTop: 16,
-        borderRadius: 999,
-        borderWidth: 1.5,
-        borderColor: '#FECC02',
-        paddingHorizontal: 18,
-        paddingVertical: 8,
-    },
-    scrollaText: { color: '#0f172a', fontSize: 13, fontWeight: '700' },
     /** Flikarna i webbens grå kapsel (bg-slate-200/70, aktiv = vit pill). */
     /** Listans yta: webbens bg-slate-50 med kantlinje överst. */
     listYta: { marginTop: 16, backgroundColor: '#f8fafc', borderTopWidth: 1, borderTopColor: KANT },
