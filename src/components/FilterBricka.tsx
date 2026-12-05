@@ -2,18 +2,26 @@
  * Brickorna under dagplattan när ett filter är på (kart-ui 16/9 + 24/9):
  * "⚽ Sport ✕", "🔥 Populära ✕", "⛪ Svenska kyrkan ✕" - tryck släpper just
  * det valet. Syns ALLTID när filtret är på, så inget osynligt filter blir kvar.
+ *
+ * SÖKNINGEN står först (josefanderberg/VADKUL#349, webbens bricka under
+ * stadsplattan): sökikonen + ordet + ✕. Termen ligger kvar när sökskärmen
+ * stängs så man kan klicka runt bland träffarna på kartan; trycket släpper
+ * den.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ikon } from '@/components/Ikon';
 import { useFilter } from '@/lib/filterContext';
 import { KÄLLOR } from '@/lib/kartFilter';
 import { kategoriFor } from '@/lib/kategorier';
 
 export function FilterBricka() {
     const f = useFilter();
-    if (!f.aktivt) return null;
+    const sökord = f.sökord.trim();
+    if (!f.aktivt && !sökord) return null;
     const källa = f.källa ? KÄLLOR.find(k => k.key === f.källa) : null;
     return (
         <View style={styles.rad} pointerEvents="box-none">
+            {sökord ? <SökBricka ord={sökord} onPress={() => f.sättSökord('')} /> : null}
             {f.populärt ? <Bricka text="🔥 Populära" onPress={f.växlaPopulärt} /> : null}
             {/* EN bricka per vald kategori (flervalet 6/10) - varje ✕ släpper
                 sin. Sparade filter kräver alltid synliga brickor (15/9). */}
@@ -35,6 +43,17 @@ function Bricka({ text, onPress }: { text: string; onPress: () => void }) {
     );
 }
 
+function SökBricka({ ord, onPress }: { ord: string; onPress: () => void }) {
+    return (
+        <Pressable onPress={onPress} style={({ pressed }) => [styles.bricka, styles.sökBricka, pressed && styles.tryckt]}
+            accessibilityLabel={`Släpp sökningen ${ord}`}>
+            <Ikon namn="sok" storlek={13} färg="#006AA7" />
+            <Text style={[styles.text, styles.sökText]} numberOfLines={1}>{ord}</Text>
+            <Text style={styles.text}>✕</Text>
+        </Pressable>
+    );
+}
+
 const styles = StyleSheet.create({
     rad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 8 },
     bricka: {
@@ -48,6 +67,8 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         elevation: 4,
     },
+    sökBricka: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 240 },
+    sökText: { flexShrink: 1 },
     tryckt: { opacity: 0.75 },
     text: { fontSize: 13, fontWeight: '800', color: '#0f172a' },
 });

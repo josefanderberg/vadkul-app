@@ -19,6 +19,8 @@ const SYMBOLER = {
     pris: { ios: 'ticket', android: 'confirmation_number' },
     /** Hitta hit - vägbeskrivning i kartappen (josefanderberg/VADKUL#306). */
     vag: { ios: 'location.fill', android: 'directions' },
+    /** Sökningen som kartfilter - brickan under plattan (josefanderberg/VADKUL#349). */
+    sok: { ios: 'magnifyingglass', android: 'search' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;

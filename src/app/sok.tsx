@@ -27,8 +27,15 @@
  *  - En träff öppnas PÅ KARTAN (lib/kartHopp, webbens listval "som ett
  *    kartklick"): panelen stängs, kortet får Nästa + listan under kortet och
  *    ← ☰ tar en tillbaka hit med samma sökord (webbens searchReturn).
+ *  - SÖKORDET FÖLJER MED TILL KARTAN (josefanderberg/VADKUL#349, Josef 6/12:
+ *    "om jag tar ner sökrutan för att klicka runt på de olika eventen med
+ *    lucia, då försvinner ju sökningen"): när skärmen stängs - ✕, svep ner
+ *    eller en öppnad träff - lämnas termen till filterkontexten. Kartan visar
+ *    då bara träffarna och brickan "🔍 lucia ✕" står under plattan tills man
+ *    trycker bort den. Skärmen öppnar med den kvarliggande termen. Ett
+ *    stadsval tömmer den (webbens handlePickSearchCity).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
@@ -65,7 +72,13 @@ export default function SokScreen() {
     // ?q= = tillbaka från kortet (← ☰ "Tillbaka till sökningen"); ?dag= =
     // kartans dag (0 = idag) - filterlistan börjar där.
     const { q: frånKortet, dag } = useLocalSearchParams<{ q?: string; dag?: string }>();
-    const [fråga, setFråga] = useState(frånKortet ?? '');
+    const [fråga, setFråga] = useState(frånKortet ?? filter.sökord);
+    // Termen som lämnas till kartan när skärmen stängs (#349). Hålls i en ref
+    // så stängningen - vilken väg den än tar - läser den senaste.
+    const tillKartanRef = useRef(fråga);
+    useEffect(() => { tillKartanRef.current = fråga; }, [fråga]);
+    const { sättSökord } = filter;
+    useEffect(() => () => sättSökord(tillKartanRef.current), [sättSökord]);
     const frånDag = Math.max(0, Number(dag) || 0);
 
     const q = normalizeSearchQuery(fråga);
@@ -124,6 +137,8 @@ export default function SokScreen() {
     const visaStad = (slug: string) => {
         const c = städer.find(s => s.slug === slug);
         if (!c) return;
+        // Ortsnamnet var sökningen - kartan flyger dit utan sökfilter.
+        tillKartanRef.current = '';
         väljStad(c);
         router.back();
     };

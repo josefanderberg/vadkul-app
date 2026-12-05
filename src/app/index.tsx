@@ -68,6 +68,7 @@ import { bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
 import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan } from '@/lib/kartFilter';
+import { kartansSökträffar } from '@/lib/kartSok';
 import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kartBanner';
 import { hoppDag, hoppPanorering, hoppStad, prenumereraKartHopp, taKartHopp, type HoppRetur, type KartHopp } from '@/lib/kartHopp';
 import { kartPrompt, type PromptÅtgärd } from '@/lib/kartPrompt';
@@ -133,9 +134,21 @@ export default function KartScreen() {
     }, [introKlar]);
 
     // ── Underlaget: filter → period → ruta ────────────────────────────────
-    const filtrerade = useMemo(
-        () => (feed.data ?? []).filter(e => matcharFilter(e, filter)),
+    // SÖKNINGEN SOM KARTFILTER (josefanderberg/VADKUL#349, webbens
+    // searchFilteredEvents, lib/kartSok): termen från sökskärmen ligger kvar
+    // när skärmen stängs - då ÄR underlaget träffarna, och brickan under
+    // plattan (FilterBricka) släpper dem. Som på webben gäller sökningen ALLA
+    // dagar från idag: dagen styr inte kartan, Nästa stegar bara bland
+    // träffarna i bild, och prompten, bannrarna och auto-hoppet till Imorgon
+    // tiger (webbens promptContextQuiet/autoDayBump under en sökning).
+    const sökträffar = useMemo(
+        () => kartansSökträffar(feed.data ?? [], filter.sökord, filter),
         [feed.data, filter],
+    );
+    const sökAktiv = sökträffar !== null;
+    const filtrerade = useMemo(
+        () => sökträffar ?? (feed.data ?? []).filter(e => matcharFilter(e, filter)),
+        [sökträffar, feed.data, filter],
     );
     // Pillens bredd (SokPill mäter sig själv) - toppkromets sidokolumner är
     // minst så breda, så stadsplattan aldrig hamnar under pillen.
@@ -156,8 +169,10 @@ export default function KartScreen() {
     // lördagsevent står på kartan redan i dag.
     const boostar = useBoostar();
     const visasIPerioden = useCallback(
-        (e: AppFeedEvent) => eventIPeriod(e.time, offset, längd, idag) || synligVarjeDag(e, boostar, nuMs, idagMs),
-        [offset, längd, idag, boostar, nuMs, idagMs],
+        (e: AppFeedEvent) => (sökAktiv
+            ? new Date(e.time).getTime() >= idagMs
+            : eventIPeriod(e.time, offset, längd, idag) || synligVarjeDag(e, boostar, nuMs, idagMs)),
+        [sökAktiv, offset, längd, idag, boostar, nuMs, idagMs],
     );
     const iPeriod = useMemo(() => filtrerade.filter(visasIPerioden), [filtrerade, visasIPerioden]);
     // KYRKAN, PRO OCH KORPEN INZOOMAT (VADKUL#253, webbens #240, lib/
@@ -170,9 +185,13 @@ export default function KartScreen() {
     // varje zoomsteg - så brickorna byggs om en gång när gränsen passeras.
     const inzoom = optInPåKartan(zoom);
     const inzoomFilter = useMemo(() => medInzoomKällor(filter), [filter]);
+    // Under en sökning tar inzoom-källorna samma sökning (webbens
+    // mapEventsFor på searchFilteredEvents) - kyrkan visar bara sina träffar.
     const kartUnderlag = useMemo(
-        () => kartansUrval(inzoom, filtrerade, feed.data ?? [], e => matcharFilter(e, inzoomFilter)),
-        [inzoom, filtrerade, feed.data, inzoomFilter],
+        () => (sökAktiv && inzoom
+            ? kartansSökträffar(feed.data ?? [], filter.sökord, inzoomFilter) ?? filtrerade
+            : kartansUrval(inzoom, filtrerade, feed.data ?? [], e => matcharFilter(e, inzoomFilter))),
+        [sökAktiv, inzoom, filtrerade, feed.data, filter.sökord, inzoomFilter],
     );
     const kartPeriod = useMemo(
         () => (kartUnderlag === filtrerade ? iPeriod : kartUnderlag.filter(visasIPerioden)),
@@ -190,7 +209,7 @@ export default function KartScreen() {
     const antalVecka = ruta && feed.data ? räkna(offset, 7).length : null;
     const idagIRutan = useMemo(() => iRutan.filter(e => eventIPeriod(e.time, 0, 1, idag)), [iRutan, idag]);
     const imorgonIRutan = useMemo(() => iRutan.filter(e => eventIPeriod(e.time, 1, 1, idag)), [iRutan, idag]);
-    const hemmadag = shouldAutoBumpDay(idagIRutan, imorgonIRutan, nuMs) ? 1 : 0;
+    const hemmadag = !sökAktiv && shouldAutoBumpDay(idagIRutan, imorgonIRutan, nuMs) ? 1 : 0;
 
     // ── Stilen: bootstrap-plattan tills nöjesfältet hämtats, Voyager vid fel.
     // Den här kartan laddar skyltbilderna (kartBilder nedan) och ber därför
@@ -450,12 +469,14 @@ export default function KartScreen() {
         ? nästaIBild(ankareRef.current ?? aktuellt, aktuellt, poolIBild, besökta).nästa
         : null;
     const nästaDag = useMemo(() => {
-        if (!ruta) return null;
+        // Under en sökning finns inga dagar att stega i (webbens
+        // nextTourDayOffset) - träffarna i bild är hela poolen.
+        if (!ruta || sökAktiv) return null;
         const dagar = filtrerade
             .filter(e => iBild(e.lat, e.lng, ruta, KORT_TÄCKER) && !isEventPast(e, nuMs))
             .map(e => dagOffset(e.time));
         return nästaPeriodMedEvent(dagar, offset, längd);
-    }, [filtrerade, ruta, nuMs, offset, längd]);
+    }, [filtrerade, ruta, nuMs, offset, längd, sökAktiv]);
 
     const push = () => { if (kort) setHistorik(h => [...h, { kort, offset }]); };
 
@@ -531,7 +552,9 @@ export default function KartScreen() {
             return;
         }
         // Ett boostat event står på kartan alla dagar (synligVarjeDag) - kortet
-        // ska då inte stängas av dagbytet heller.
+        // ska då inte stängas av dagbytet heller. Under en sökning står alla
+        // träffar på kartan oavsett dag (#349).
+        if (sökAktiv) return;
         if (kort?.event && !eventIPeriod(kort.event.time, offset, längd) && !synligVarjeDag(kort.event, boostar, nuMs, idagMs)) stängKort();
         // bara vid periodbyte
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -822,7 +845,7 @@ export default function KartScreen() {
         : filter.kategorier.size > 0
             ? [...filter.kategorier].map(k => kategoriFor(k).label).join(' eller ')
             : filter.populärt ? 'Populära' : null;
-    const prompt = !kort && feed.data
+    const prompt = !kort && !sökAktiv && feed.data
         ? kartPrompt({
             antal: ruta ? iPeriodIRutan.length : null,
             levande: iPeriodIRutan.filter(e => !isEventPast(e, nuMs)).length,
@@ -848,7 +871,7 @@ export default function KartScreen() {
         () => iRutan.filter(e => eventIPeriod(e.time, offset, 7, idag) && matcharFilter(e, { ...filter, populärt: true })),
         [iRutan, offset, filter, idag],
     );
-    const banner = !kort && !prompt && feed.data
+    const banner = !kort && !prompt && !sökAktiv && feed.data
         ? kartBanner({
             populäraKommande: veckaMedPopulärt.filter(e => e.pop === true && !isEventPast(e, nuMs)).length,
             populäraIVeckan: veckaMedPopulärt.length,
@@ -1273,7 +1296,9 @@ export default function KartScreen() {
                             : null}
                     tillbakaEtikett={kort.frånLista && kort.grupp.length > 1 ? undefined : kort.retur?.etikett}
                     lista={iRutan}
-                    listaFrånOffset={offset}
+                    // Under en sökning börjar listan idag - träffarna gäller
+                    // alla dagar, inte kartans (#349).
+                    listaFrånOffset={sökAktiv ? 0 : offset}
                     flöde={filtrerade}
                     stad={{ slug: city.slug, name: city.name }}
                     onVälj={väljUrLista}

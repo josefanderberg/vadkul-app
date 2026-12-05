@@ -14,6 +14,12 @@
  *
  * Växlingsreglerna är webbens: källval släpper kategorierna och 🔥, 🔥 på
  * släpper källvalet, kategorival släpper källvalet men kombineras med 🔥.
+ *
+ *  - SÖKORDET (josefanderberg/VADKUL#349, webbens searchQuery) är termen från
+ *    sökskärmen. Det ligger kvar när skärmen stängs och filtrerar kartan
+ *    (lib/kartSok) tills brickan under plattan trycks bort - "som när man har
+ *    valt en kategori" (Josef 6/12). Gäller besöket och sparas aldrig, och
+ *    räknas inte in i `aktivt` (det är chipsens filter).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { EventCategoryType } from '@vadkul/kontrakt';
@@ -36,6 +42,9 @@ export interface FilterState extends KartFilter {
     sättUrval: (k: ReadonlySet<EventCategoryType>) => void;
     /** Något av kategorier/🔥/källa är på. */
     aktivt: boolean;
+    /** Sökskärmens term som kartfilter (#349) - tom = ingen sökning. */
+    sökord: string;
+    sättSökord: (q: string) => void;
 }
 
 const FilterContext = createContext<FilterState | null>(null);
@@ -45,6 +54,7 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     const [sparat, setSparat] = useLagrad<SparatFilter | null>(NYCKEL.kartfilter, null);
     const [populärt, setPopulärt] = useState(false);
     const [källa, setKälla] = useState<KällNyckel | null>(null);
+    const [sökord, setSökord] = useState('');
     const [optInLista, setOptInLista] = useLagrad<KällNyckel[]>(NYCKEL.optIn, []);
 
     const kategorier = useMemo(
@@ -122,7 +132,9 @@ export function FilterProvider({ children }: { children: ReactNode }) {
         rensa,
         sättUrval,
         aktivt: kategorier.size > 0 || populärt || källa !== null,
-    }), [kategorier, populärt, källa, optIn, växlaKategori, växlaPopulärt, växlaKälla, växlaOptIn, rensa, sättUrval]);
+        sökord,
+        sättSökord: setSökord,
+    }), [kategorier, populärt, källa, optIn, växlaKategori, växlaPopulärt, växlaKälla, växlaOptIn, rensa, sättUrval, sökord]);
 
     return <FilterContext.Provider value={value}>{children}</FilterContext.Provider>;
 }
