@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import type { Önskan } from './onskningar';
 import {
-    antalIkon, bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, kapaEtikett, kvarAttBläddra, kvarIkon, valdPlats,
+    antalIkon, bläddraTill, BRICK_SORT_STEG, brickSort, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, kapaEtikett, kvarAttBläddra,
+    kvarIkon, valdPlats,
     type Bläddring,
 } from './kartlager';
 
@@ -122,6 +123,35 @@ describe('byggBrickor', () => {
         const prio = (id: string) => fc.features.find(f => f.properties.id === id)!.properties.etikettPrio;
         expect(prio('pop')).toBeLessThan(prio('g1'));
         expect(prio('g1')).toBeLessThan(prio('ensam'));
+    });
+});
+
+// Kartan har ett brick- och "+N"-lager per steg (components/KartBrickor): med
+// flera sort-värden i samma lager blinkar brickorna när kartan stannat
+// (maplibre-native#5194). En bricka vars sort saknar steg ritas inte alls.
+describe('ett lager per sort-steg (VADKUL#351)', () => {
+    const sanningar = [false, true];
+    it('varje sort som brickkällan kan få har ett steg', () => {
+        for (const past of sanningar) for (const stjärna of sanningar) for (const framhävd of sanningar) {
+            expect(BRICK_SORT_STEG).toContain(brickSort({ vald: false, past, stjärna, framhävd }));
+        }
+    });
+    it('brickkällans brickor (utan valet) hamnar alla i ett steg', () => {
+        const fc = byggBrickor([
+            ev('förbi', 10),
+            ev('vanlig', 17, { lat: 59.1 }),
+            ev('pop', 17, { lat: 59.2, pop: true }),
+            ev('https://www.ticketmaster.se/event/1', 17, { lat: 59.3 }),
+            ev('stjärnan', 17, { lat: 59.4 }),
+        ], { nowMs: NU, stjärnor: new Set(['stjärnan']) });
+        expect(fc.features.map(f => f.properties.sort).sort()).toEqual([0, 1, 2, 2, 3]);
+        for (const f of fc.features) expect(BRICK_SORT_STEG).toContain(f.properties.sort);
+    });
+    it('den valda har inget steg - den ritas i en egen källa', () => {
+        expect(BRICK_SORT_STEG).not.toContain(brickSort({ vald: true, past: false, stjärna: false, framhävd: false }));
+    });
+    it('stegen står i ritordning, nerifrån, utan dubbletter', () => {
+        expect([...BRICK_SORT_STEG]).toEqual([...new Set(BRICK_SORT_STEG)].sort((a, b) => a - b));
     });
 });
 

@@ -30,6 +30,24 @@ import { platsNyckel } from './vy';
 /** Webbens LABEL_MAX_CHARS: en rad under en 40 px-bricka - längre läses inte. */
 export const ETIKETT_MAX_TECKEN = 18;
 
+/**
+ * Brickans ritordning (`sort`): vald överst, sedan BOOSTADE/stjärnmärkta
+ * (Josef 4/11: "den ska alltid ha högst z-index"), guld/grön/pop, vanliga,
+ * har varit sist.
+ */
+export function brickSort(b: { vald: boolean; past: boolean; stjärna: boolean; framhävd: boolean }): number {
+    return b.vald ? 4 : b.past ? 0 : b.stjärna ? 3 : b.framhävd ? 2 : 1;
+}
+
+/**
+ * Ritordningens steg i brickkällan, nerifrån: har varit, vanlig,
+ * guld/grön/pop, stjärnmärkt/boostad. Den valda (4) ritas i en egen källa.
+ * Kartan har ETT brick- och ett "+N"-lager per steg (components/KartBrickor,
+ * VADKUL#351): ett nytt `sort`-värde behöver ett eget steg här, annars ritas
+ * de brickorna inte alls.
+ */
+export const BRICK_SORT_STEG = [0, 1, 2, 3] as const;
+
 /** En ram i en växlande multibricka (lib/brickCykel): ett av gruppens
  *  kommande event, en per synlig bild. */
 export interface BrickRam {
@@ -183,10 +201,7 @@ export function byggBrickor(
                 antalIkon: antalIkon(grupp.length),
                 past,
                 vald: !!vald,
-                // Ritordning: vald överst, sedan BOOSTADE/stjärnmärkta (Josef
-                // 4/11: "den ska alltid ha högst z-index"), guld/grön/pop,
-                // vanliga, har varit sist.
-                sort: vald ? 4 : past ? 0 : stjärna ? 3 : guld || grön || pop ? 2 : 1,
+                sort: brickSort({ vald: !!vald, past, stjärna, framhävd: guld || grön || pop }),
                 etikettPrio: nivå * 1000 - Math.min(grupp.length, 999),
                 fast,
                 pop: pop || guld || stjärna,

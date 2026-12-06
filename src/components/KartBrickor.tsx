@@ -41,6 +41,26 @@
  * bakom en bricka, och en spärr i kroppens mitt så varje bricka får sin titel
  * högst en gång. Hela resonemanget i lib/etikettLagen.
  *
+ * ETT BRICKLAGER PER RITORDNING (VADKUL#351, Josef 6/12: "efter jag stannar
+ * [...] Först syns eventmarkörerna men sen blinkar de till när titeln ska
+ * visas"): brickorna och deras "+N" ligger i ett lager per `sort`-steg
+ * (lib/kartlager.BRICK_SORT_STEG), inte i ett gemensamt. Orsaken är en bugg i
+ * MapLibre Native (maplibre/maplibre-native#5194): ett symbollager med
+ * symbol-sort-key placeras en gång per sorteringsvärde, men flaggan som låter
+ * nyss omladdade symboler slippa intoningen nollställs efter det första. När
+ * kartan stannat och urvalet skickas om visades därför alla brickor direkt,
+ * men de med högre `sort` än det lägsta i rutan göms vid nästa placering
+ * (~0,3 s, samtidigt som titlarna kommer) och tonas in igen. Med ett värde
+ * per lager placeras varje lager i ett svep och brickorna står kvar.
+ * Ritordningen är densamma: lagren ligger nerifrån i sort-ordning, alla
+ * "+N" ovanför alla brickor som förut, och sort-nyckeln står kvar i stilen
+ * (konstant inom lagret) så MapLibre ordnar brickorna inom ett steg precis
+ * som tidigare - utan nyckel ritar den efter skärmens y-led. Slå inte ihop
+ * lagren igen förrän buggen är rättad i den MapLibre appen kör.
+ * Titellagren har kvar etikettPrio som nyckel (den avgör vem som får plats):
+ * de visas inte före placeringen och blinkar alltså inte, men vissa tonas in
+ * och andra syns direkt.
+ *
  * Takten är webbens: en multibricka i taget byter ram var 0,5 s (tona 0,2 s),
  * men varje ram står minst 4 s (webbens 3-8 s per bricka), och en hög av
  * överlappande brickor får en ny överst var 1,6 s (tona 0,22 s).
@@ -83,9 +103,19 @@ import {
     titelLagerId,
     type Ruta,
 } from '@/lib/etikettLagen';
-import type { BrickProps } from '@/lib/kartlager';
+import { BRICK_SORT_STEG, type BrickProps } from '@/lib/kartlager';
 
 const GRUPP_FILTER: FilterSpecification = ['>', ['get', 'antal'], 1];
+// Brickorna och "+N" ett lager per sort-steg (VADKUL#351, se ovan). Fasta
+// filter - ett nytt filter på ett symbollager lägger ut hela lagret igen.
+const BRICK_LAGER = BRICK_SORT_STEG.map(s => ({
+    brickId: `event-brickor-${s}`,
+    antalId: `event-antal-${s}`,
+    brickFilter: ['==', ['get', 'sort'], s] as FilterSpecification,
+    antalFilter: ['all', ['>', ['get', 'antal'], 1], ['==', ['get', 'sort'], s]] as FilterSpecification,
+}));
+/** Brickornas understa lager: hålets och den valdas krockytor läggs före det. */
+const FÖRSTA_BRICKLAGRET = BRICK_LAGER[0].brickId;
 /** Passerade grupper får ingen text (en etikett över en släckt bricka svävar). */
 const ETIKETT_FILTER: FilterSpecification = ['!', ['get', 'past']];
 /** "+N"-pillens krockyta: bara tända grupper. */
@@ -173,6 +203,8 @@ const BRICK_STIL: SymbolLayerStyle = {
     iconAllowOverlap: true,
     iconIgnorePlacement: true,
     iconOpacity: ['case', ['get', 'past'], 0.45, 1] as unknown as Expression,
+    // Samma värde i hela lagret (ett lager per sort-steg, VADKUL#351) - står
+    // kvar för ordningen inom steget. Utan nyckel ritar MapLibre efter y-led.
     symbolSortKey: ['get', 'sort'] as unknown as Expression,
 };
 // "+N"-SIFFRAN SITTER UPPE TILL HÖGER PÅ ALLA ZOOMAR (VADKUL#337, Josef 3/12:
@@ -331,11 +363,18 @@ export function KartBrickor({
                 <Layer type="symbol" id="hinder-vanster" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="hinder-hoger" filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />
                 <Layer type="symbol" id="hinder-badge" filter={HINDER_BADGE_FILTER} style={HINDER_BADGE_STIL} />
-                <Layer type="symbol" id="event-brickor" style={BRICK_STIL} />
+                {/* Brickorna, ett lager per sort-steg nerifrån (VADKUL#351 -
+                    i ett gemensamt lager blinkar de när kartan stannat). */}
+                {BRICK_LAGER.map(l => (
+                    <Layer key={l.brickId} type="symbol" id={l.brickId} filter={l.brickFilter} style={BRICK_STIL} />
+                ))}
                 {/* "+N" på grupper: vit pill + siffra som EN bakad bild
                     (antal-N), så en grannbadges siffra aldrig ritas
-                    ovanpå en annan badges cirkel. */}
-                <Layer type="symbol" id="event-antal" filter={GRUPP_FILTER} style={ANTAL_STIL} />
+                    ovanpå en annan badges cirkel. Ovanför alla brickor,
+                    också de ett lager per sort-steg. */}
+                {BRICK_LAGER.map(l => (
+                    <Layer key={l.antalId} type="symbol" id={l.antalId} filter={l.antalFilter} style={ANTAL_STIL} />
+                ))}
                 {/* Tonlagrets tak (VADKUL#337): kopiorna läggs före det här
                     tomma lagret, ovanför platsens siffra. */}
                 <Layer type="symbol" id={TON_TAK_ID} filter={TON_TAK_FILTER} style={TON_TAK_STIL} />
@@ -351,9 +390,9 @@ export function KartBrickor({
                 {(hålTitlar ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_DOLDA).map((stil, i) => (
                     <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={ETIKETT_FILTER} style={stil} />
                 ))}
-                <Layer type="symbol" id="hal-hinder-vanster" beforeId="event-brickor" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
-                <Layer type="symbol" id="hal-hinder-hoger" beforeId="event-brickor" filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />
-                <Layer type="symbol" id="hal-hinder-badge" beforeId="event-brickor" filter={HINDER_BADGE_FILTER} style={HINDER_BADGE_STIL} />
+                <Layer type="symbol" id="hal-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
+                <Layer type="symbol" id="hal-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />
+                <Layer type="symbol" id="hal-hinder-badge" beforeId={FÖRSTA_BRICKLAGRET} filter={HINDER_BADGE_FILTER} style={HINDER_BADGE_STIL} />
             </GeoJSONSource>
             {/* Hålets brickor, en per småkälla (VADKUL#315). Alltid
                 monterade - tomma när platsen är ledig - så lagren ligger
@@ -369,9 +408,9 @@ export function KartBrickor({
             <GeoJSONSource id="events-vald" data={valdData}>
                 {/* Den valdas krockytor bland de andra (den kan ligga
                     utanför urvalet), så inga titlar hamnar under den. */}
-                <Layer type="symbol" id="vald-hinder-vanster" beforeId="event-brickor" style={VALD_HINDER_VÄNSTER_STIL} />
-                <Layer type="symbol" id="vald-hinder-hoger" beforeId="event-brickor" style={VALD_HINDER_HÖGER_STIL} />
-                <Layer type="symbol" id="vald-hinder-badge" beforeId="event-brickor" filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
+                <Layer type="symbol" id="vald-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_VÄNSTER_STIL} />
+                <Layer type="symbol" id="vald-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_HÖGER_STIL} />
+                <Layer type="symbol" id="vald-hinder-badge" beforeId={FÖRSTA_BRICKLAGRET} filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
                 <Layer type="symbol" id="vald-bricka" style={VALD_BRICK_STIL} />
                 <Layer type="symbol" id="vald-antal" filter={GRUPP_FILTER} style={VALD_ANTAL_STIL} />
                 <Layer type="symbol" id="etikett-vald" style={VALD_TITEL_STIL} />

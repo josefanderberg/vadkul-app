@@ -91,6 +91,17 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   `KARTANS_RAM` längs kanterna (kontraktets brickmått + appens krom - ändras
   kromet i src/app/index.tsx ska `KROM_RAM` följa), och titlarna är Open Sans
   Bold som på webben.
+- **Brickorna och "+N" ligger i ett lager per `sort`-steg**
+  (josefanderberg/VADKUL#351, 6/12 2026, Josef: "efter jag stannar [...]
+  blinkar de till när titeln ska visas"). MapLibre Native har en bugg
+  (maplibre/maplibre-native#5194): ett symbollager med symbol-sort-key
+  placeras en gång per sorteringsvärde, och nyss omladdade symboler slipper
+  intoningen bara i det första. Med alla brickor i ett lager visades de
+  direkt när kartan stannat, gömdes ~0,3 s senare och tonades in igen. Stegen
+  är `BRICK_SORT_STEG` i lib/kartlager (ett nytt `sort`-värde måste få ett
+  steg där, annars ritas brickan inte - testat). Slå inte ihop lagren och ta
+  inte bort sort-nyckeln ur brickornas stil (utan den ritar MapLibre efter
+  skärmens y-led) förrän buggen är rättad i den MapLibre appen kör.
 - **Brickorna bakas med WEBBENS ritkod**: `node scripts/baka-brickor.mjs`
   (headless Chrome ur huvudrepots node_modules) skriver assets/brickor/ +
   src/lib/brick*.generated.ts och emoji*.generated.ts. Redigera aldrig de
