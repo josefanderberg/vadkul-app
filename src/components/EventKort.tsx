@@ -38,6 +38,12 @@
  *    över, klistrad överst i scrollytan (webbens EventRsvpTopBar) - bara
  *    knapparna, titeln står kvar i huvudet. Huvudet krymper INTE när
  *    toppraden tänds (28/10: då ryckte hela innehållet upp).
+ *  - HUVUDET FÄLLS IHOP NERE I LISTAN (josefanderberg/VADKUL#382, 8/12):
+ *    när listans topp når toppraden göms härkomsten, tid/plats och
+ *    VÄRD/PRIS och titeln blir en rad med symbolen, som webbens topprad.
+ *    En lika hög distans läggs överst i innehållet i samma rendering, så
+ *    innehållet står still (lib/hopfalltHuvud). Arkets stopp räknas på det
+ *    utfällda huvudet.
  *  - KORTSÖKET som riktigt fält i knappraden (6/10 + 7/10): fält +
  *    kategorichipsen (samma KategoriRad som sökpanelen - ett val smalnar
  *    listan OCH kartan bakom via det delade filtret). Första tecknet visar
@@ -62,7 +68,7 @@
  * HÅRD REGEL (CLAUDE.md): appen säljer ingenting - ingen boost, inga priser.
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     Alert,
     Animated,
@@ -117,6 +123,7 @@ import { useRegionVal } from '@/lib/regionContext';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { klistradDag, type DagPlats } from '@/lib/klistradDag';
 import { höjdEfterHuvudbyte, landning, sheetStops } from '@/lib/sheetSnap';
+import { fällDistans, HOPFÄLLD_TITEL_H, huvudHopfällt, utfälldY } from '@/lib/hopfalltHuvud';
 import { useSparade } from '@/lib/sparadeContext';
 import { anmäldaRad } from '@/lib/anmalan';
 import { useAnmälan } from '@/lib/useAnmalan';
@@ -1263,18 +1270,71 @@ function EventInnehåll({
     arkHöjdRef.current = arkHöjd;
     const listLägeRef = useRef(listLäge);
     listLägeRef.current = listLäge;
+
+    // HUVUDET FÄLLS IHOP I LISTAN (josefanderberg/VADKUL#382, Josef 8/12:
+    // "foldar in det eventet man är inne på ... när man scrollat ner till
+    // alla eventen i listan längst ner"): härkomsten, tid/plats och
+    // VÄRD/PRIS göms och titeln blir en rad, som webbens topprad. Regeln och
+    // varför inget hoppar: lib/hopfalltHuvud. Ihopfällningen gäller bara
+    // eventet den gjordes i - ett nytt event öppnar alltid utfällt.
+    const [hopfälltFör, setHopfälltFör] = useState<string | null>(null);
+    const hopfälld = hopfälltFör === event.id && !listLäge;
+    // Det som göms, mätt medan det syns (härkomstraden räknas bara när den
+    // finns i det här eventet).
+    const [gömdaMått, setGömdaMått] = useState({ härkomst: 0, detalj: 0 });
+    const härkomstSyns = !!(härkomst || boostad);
+    const distans = fällDistans({ härkomst: härkomstSyns ? gömdaMått.härkomst : 0, detalj: gömdaMått.detalj });
+    const mätGömt = (del: 'härkomst' | 'detalj', h: number) => {
+        setGömdaMått(m => (m[del] === h ? m : { ...m, [del]: h }));
+    };
+    /** Distansen som ligger överst i innehållet i den här renderingen. */
+    const innehållsDistans = hopfälld ? distans : 0;
+    const harLista = !!onVälj && lista.length > 0;
+    const hopfälldRef = useRef(hopfälld);
+    const distansRef = useRef(distans);
+    const innehållsDistansRef = useRef(innehållsDistans);
+    const eventIdRef = useRef(event.id);
+    /** Listans topp i utfällda koordinater (null = ingen lista i kortet). */
+    const listYRef = useRef<number | null>(null);
+    /** Toppradens senast mätta höjd - står kvar när raden släcks, så
+     *  fällgränsen inte flyttar sig och fladdrar. */
+    const toppradHRef = useRef(0);
+    // Refsen följer renderingen innan något hinner mätas eller scrolla:
+    // layout- och scrollhändelserna kommer efter commit.
+    useLayoutEffect(() => {
+        hopfälldRef.current = hopfälld;
+        distansRef.current = distans;
+        innehållsDistansRef.current = innehållsDistans;
+        eventIdRef.current = event.id;
+        if (!harLista) listYRef.current = null;
+    });
+
     const räknaFäste = () => {
         const slot = slotRef.current;
         if (listLägeRef.current || !slot) {
             // Sökläget gömmer eventet - raden står pinnad som förut.
             setFäst(true);
             setToppRad(false);
+            if (listLägeRef.current) setHopfälltFör(null);
             return;
         }
         const synligt = Math.max(0, arkHöjdRef.current - huvudHRef.current);
         const y = grepp.scrollYRef.current;
         setFäst(slot.y + (fotHRef.current ?? slot.h) > y + synligt + 1);
         setToppRad(y > slot.y);
+    };
+    // Fällningen räknas bara när innehållet scrollar: vid eventbyte står
+    // förra eventets scrolläge kvar tills arket nollat det.
+    const räknaFällning = (y: number) => {
+        if (listLägeRef.current) return;
+        const nästa = huvudHopfällt({
+            scrollY: y,
+            listY: listYRef.current,
+            överkant: toppradHRef.current,
+            distans: distansRef.current,
+            nu: hopfälldRef.current,
+        });
+        if (nästa !== hopfälldRef.current) setHopfälltFör(nästa ? eventIdRef.current : null);
     };
     // Nytt stopp, nytt event eller vyväxling flyttar fästet utan scroll.
     useEffect(räknaFäste, [arkHöjd, listLäge, event.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1285,7 +1345,8 @@ function EventInnehåll({
     // hela innehållet ryckte upp lika mycket (Josef 28/10: "innehållet på
     // eventkortet hoppar också upp. så det blir för mycket som rör på sig").
     // Nu står huvudet still och toppraden bär bara knapparna - titeln står
-    // ändå en gång, i huvudet.
+    // ändå en gång, i huvudet. Nere i listan fälls huvudet ihop i stället
+    // (#382, `hopfälld` ovan) - utan ryck, se lib/hopfalltHuvud.
     const huvudGömt = listLäge;
 
     return (
@@ -1294,7 +1355,9 @@ function EventInnehåll({
                 {...panHandlers}
                 onLayout={ev => {
                     huvudHRef.current = ev.nativeEvent.layout.height;
-                    onHuvudHöjd(ev.nativeEvent.layout.height);
+                    // Arkets stopp räknas på det UTFÄLLDA huvudet (ihopfällt +
+                    // distansen): ihopfällningen ska inte flytta arket.
+                    onHuvudHöjd(ev.nativeEvent.layout.height + (hopfälldRef.current ? distansRef.current : 0));
                     räknaFäste();
                 }}
             >
@@ -1308,8 +1371,8 @@ function EventInnehåll({
                     stängas av vyskiftet). */}
                 {/* Boost-stjärnan FÖRST i raden (4/11) - raden renderas då
                     även för skrapade event, som annars saknar härkomst. */}
-                {!huvudGömt && (härkomst || boostad) ? (
-                    <View style={styles.härkomstRad}>
+                {!huvudGömt && !hopfälld && härkomstSyns ? (
+                    <View style={styles.härkomstRad} onLayout={ev => mätGömt('härkomst', ev.nativeEvent.layout.height)}>
                         {boostad ? <BoostStjärna pill /> : null}
                         {härkomst ? (
                             <View style={[styles.härkomstBadge, event.isTip ? styles.tipsBadge : styles.egetBadge]}>
@@ -1395,8 +1458,20 @@ function EventInnehåll({
                     sökpanelen, delat filter: ett val smalnar listan i kortet
                     OCH kartan bakom. */}
                 {sökÖppen ? <KategoriRad events={lista} /> : null}
-                {!huvudGömt ? (
-                <>
+                {!huvudGömt && hopfälld ? (
+                    /* IHOPFÄLLT (#382): symbolen + titeln på EN rad, som
+                       webbens topprad - svarsknapparna står under i
+                       toppraden. Fast höjd (HOPFÄLLD_TITEL_H): distansen i
+                       innehållet räknas på den. */
+                    <View style={styles.hopfälldRad}>
+                        <SymbolIkon emoji={emoji} category={String(event.category)} storlek={18} textStyle={styles.hopfälldEmoji} />
+                        <Text style={[styles.hopfälldTitel, harVarit && styles.titelVarit]} numberOfLines={1}>{event.title}</Text>
+                    </View>
+                ) : null}
+                {!huvudGömt && !hopfälld ? (
+                // Omslaget mäter titel + tid/plats + VÄRD/PRIS (med
+                // marginalerna) - det är det ihopfällningen tar bort.
+                <View onLayout={ev => mätGömt('detalj', ev.nativeEvent.layout.height)}>
                 {/* Titelraden - stor emoji + svart fet titel på egen rad, med
                     FAST tvåradshöjd som webben (h-[2.8rem]): enradstitlar
                     centreras så huvudets höjd inte hoppar mellan event. */}
@@ -1491,7 +1566,7 @@ function EventInnehåll({
                         </View>
                     ) : null}
                 </View>
-                </>
+                </View>
                 ) : null}
             </View>
             {/* automaticallyAdjustKeyboardInsets (iOS): chattens skrivfält bor
@@ -1500,9 +1575,20 @@ function EventInnehåll({
                 grepp={grepp}
                 contentContainerStyle={styles.innehållMedFooter}
                 tangentbordsInsets
-                topp={toppRad && !listLäge ? <RsvpToppRad event={event} cta={cta} anmälan={anmälan} /> : null}
-                onScrollY={räknaFäste}
+                topp={toppRad && !listLäge ? (
+                    <View onLayout={ev => { toppradHRef.current = ev.nativeEvent.layout.height; }}>
+                        <RsvpToppRad event={event} cta={cta} anmälan={anmälan} />
+                    </View>
+                ) : null}
+                onScrollY={y => {
+                    räknaFäste();
+                    räknaFällning(y);
+                }}
             >
+                {/* DISTANSEN (#382): lika hög som det huvudet tappade när det
+                    fälldes ihop, i samma rendering - innehållet står still.
+                    Ligger alltid ovanför det synliga (lib/hopfalltHuvud). */}
+                {innehållsDistans > 0 ? <View style={{ height: innehållsDistans }} /> : null}
                 {/* Under sökning - och när filtret valt bort eventet - visas
                     listan direkt (webbens listvy-växling). */}
                 {!listLäge ? (
@@ -1546,15 +1632,19 @@ function EventInnehåll({
                     </>
                 ) : null}
                 {onVälj && lista.length > 0 ? (
-                    <FlerEvent
-                        lista={lista}
-                        valtId={event.id}
-                        frånOffset={listaFrånOffset}
-                        sök={sök}
-                        bildflödesLäge={!listLäge}
-                        onVälj={onVälj}
-                        zoomUt={zoomUt}
-                    />
+                    // Listans topp - där huvudet fälls ihop (#382). Mätt i
+                    // utfällda koordinater, utan distansen ovanför.
+                    <View onLayout={ev => { listYRef.current = utfälldY(ev.nativeEvent.layout.y, innehållsDistansRef.current); }}>
+                        <FlerEvent
+                            lista={lista}
+                            valtId={event.id}
+                            frånOffset={listaFrånOffset}
+                            sök={sök}
+                            bildflödesLäge={!listLäge}
+                            onVälj={onVälj}
+                            zoomUt={zoomUt}
+                        />
+                    </View>
                 ) : null}
             </ArkScroll>
             {/* Footerns PINNADE kopia mot skärmens botten: arket är tak-högt
@@ -1988,6 +2078,11 @@ const styles = StyleSheet.create({
     titelEmoji: { fontSize: 24 },
     titelVarit: { color: '#94a3b8' },
     titelYta: { minHeight: 54, alignItems: 'center' },
+    /** Ihopfällda titelraden (#382): webbens topprad, text-sm font-black
+     *  truncate. FAST höjd utan marginaler - distansen räknas på den. */
+    hopfälldRad: { height: HOPFÄLLD_TITEL_H, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+    hopfälldEmoji: { fontSize: 18 },
+    hopfälldTitel: { flex: 1, fontSize: 15, fontWeight: '900', color: '#0f172a' },
     metaYta: { paddingTop: 6, gap: 4 },
     metaRad: { flexDirection: 'row', gap: 14, paddingHorizontal: 16 },
     meta: { fontSize: 13, fontWeight: '700', color: '#475569' },
