@@ -165,7 +165,7 @@ export function synligaKällor(counts: ReadonlyMap<KällNyckel, number>, vald: K
 /*
  * Spegel av webbens utils/optInZoom (#240, ägarbeslut 15/11, Josef: visa dem
  * inzoomat, inte i listan, eftersom de inte är intressanta för andra än de
- * närboende). Den som zoomat in till sitt kvarter (OPT_IN_KARTA_MIN_ZOOM) ser
+ * närboende). Den som zoomat in till sin stadsdel (OPT_IN_KARTA_MIN_ZOOM) ser
  * källornas brickor på kartan utan något kryss, som om källorna vore
  * ikryssade: kategori- och 🔥-filtret gäller dem precis som när de är
  * ikryssade, och de går att öppna. Listan i kortet, plattans siffror, prompten,
@@ -175,10 +175,12 @@ export function synligaKällor(counts: ReadonlyMap<KällNyckel, number>, vald: K
  * på alla zoomnivåer och i listan.
  */
 
-/** Zoomen där källorna tänds på kartan (webbens OPT_IN_MAP_MIN_ZOOM): samma
- *  kvartersnivå som webbens nära skyltlager. Ticketen lät 15 eller 16 stå
- *  öppet; 16 är ett steg till om 15 visar sig för tätt. */
-export const OPT_IN_KARTA_MIN_ZOOM = 15;
+/** Zoomen där källorna tänds på kartan (webbens OPT_IN_MAP_MIN_ZOOM, samma
+ *  tal). 15 var för snävt: mobilen visar då bara ca 500 m och man hittade
+ *  nästan aldrig några. Sedan VADKUL#386 (ägarbeslut 8/12, Josef: "Ja, zoom
+ *  13") tänds de på 13, där mobilen visar ca 2 km. Sänk inte till stadsnivå
+ *  (12 och under) utan att fråga. */
+export const OPT_IN_KARTA_MIN_ZOOM = 13;
 
 /** Källorna som tänds inzoomat (webbens INZOOM_SOURCE_KEYS). */
 export const INZOOM_KÄLLOR: readonly KällNyckel[] = ['svenskakyrkan', 'pro', 'korpen'];

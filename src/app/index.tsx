@@ -10,7 +10,7 @@
  *  - allt som räknas "här" mäter KARTANS RUTA: plattans siffror, tom-prompten,
  *    auto-hoppet till Imorgon och ↺-hemmadagen (lib/vy, lib/harVarit).
  *  - kyrkan/PRO/Korpen göms tills de väljs (lib/kartFilter) - utom på
- *    kartan från kvartersnivån (VADKUL#253, webbens #240): där ritas de som
+ *    kartan från zoom 13 (VADKUL#253 och #386, webbens #240): där ritas de som
  *    om de vore ikryssade, men listan och siffrorna visar dem inte.
  *  - en bricka per plats med antal; tryck på en grupp öppnar väljarlistan i
  *    kortet.
@@ -177,7 +177,7 @@ export default function KartScreen() {
     );
     const iPeriod = useMemo(() => filtrerade.filter(visasIPerioden), [filtrerade, visasIPerioden]);
     // KYRKAN, PRO OCH KORPEN INZOOMAT (VADKUL#253, webbens #240, lib/
-    // kartFilter): från kvartersnivån ritar kartan även de tre källorna, som
+    // kartFilter): från zoom 13 (VADKUL#386) ritar kartan även de tre källorna, som
     // om de vore ikryssade. Bara kartans brickor och prickar, molnen och
     // platsens grupp (väljarlistan, +N) läser kartUnderlag/kartPeriod. Listan
     // i kortet, plattans siffror, prompten, bannrarna och Nästa går genom

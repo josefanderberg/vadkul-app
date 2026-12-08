@@ -162,7 +162,7 @@ describe('synligaKällor', () => {
 // Samma fall som webbens utils/optInZoom.test.ts (#240), plus hur inzoom-
 // filtret beter sig genom matcharFilter (VADKUL#253).
 describe('optInPåKartan', () => {
-    it('tänds från kvartersnivån och uppåt', () => {
+    it('tänds från gränsen och uppåt', () => {
         expect(optInPåKartan(OPT_IN_KARTA_MIN_ZOOM)).toBe(true);
         expect(optInPåKartan(OPT_IN_KARTA_MIN_ZOOM + 2.3)).toBe(true);
     });
@@ -171,8 +171,9 @@ describe('optInPåKartan', () => {
         expect(optInPåKartan(11)).toBe(false);
         expect(optInPåKartan(null)).toBe(false);
     });
-    it('gränsen är webbens, 15 eller 16 som ticketen sa', () => {
-        expect([15, 16]).toContain(OPT_IN_KARTA_MIN_ZOOM);
+    it('gränsen är webbens, 13 sedan VADKUL#386, och aldrig stadsnivå', () => {
+        expect(OPT_IN_KARTA_MIN_ZOOM).toBe(13);
+        expect(optInPåKartan(12)).toBe(false);
     });
 });
 
