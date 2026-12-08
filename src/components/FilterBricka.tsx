@@ -8,7 +8,7 @@
  * stängs så man kan klicka runt bland träffarna på kartan; trycket släpper
  * den.
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ikon } from '@/components/Ikon';
 import { useFilter } from '@/lib/filterContext';
@@ -40,7 +40,7 @@ function Bricka({ text, onPress, symbol }: { text: string; onPress: () => void; 
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.bricka, symbol && styles.symbolBricka, pressed && styles.tryckt]}
             accessibilityLabel={`Släpp filtret ${text}`}>
-            {symbol ? <Symbol emoji={symbol.emoji} category={symbol.category} storlek={15} färg={symbol.category ? undefined : '#0f172a'} textStyle={styles.text} /> : null}
+            {symbol ? <SymbolIkon emoji={symbol.emoji} category={symbol.category} storlek={15} färg={symbol.category ? undefined : '#0f172a'} textStyle={styles.text} /> : null}
             <Text style={styles.text}>{text} ✕</Text>
         </Pressable>
     );

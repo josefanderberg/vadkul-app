@@ -27,7 +27,7 @@
  * `boostad` (Josef 4/11): guldstjärnan uppe till vänster - på bilden, eller
  * i bildkolumnen i den kompakta raden (webbens BoostStar i NearbyRow).
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -147,7 +147,7 @@ export function ListRad({
                             vitbakgrund på den, så ser man den tydligare. kanske
                             lite opacity") - på bildens mörka toning försvann den. */}
                         <View style={styles.bildEmojiPlatta}>
-                            <Symbol emoji={emoji} category={String(e.category)} storlek={18} textStyle={styles.bildEmoji} />
+                            <SymbolIkon emoji={emoji} category={String(e.category)} storlek={18} textStyle={styles.bildEmoji} />
                         </View>
                         <Text style={styles.bildTitel} numberOfLines={1}>{e.title}</Text>
                         {brickor(true)}
@@ -180,7 +180,7 @@ export function ListRad({
                         }}
                     />
                 ) : (
-                    <Symbol emoji={emoji} category={String(e.category)} storlek={26} textStyle={styles.kolumnEmoji} />
+                    <SymbolIkon emoji={emoji} category={String(e.category)} storlek={26} textStyle={styles.kolumnEmoji} />
                 )}
                 {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
             </View>

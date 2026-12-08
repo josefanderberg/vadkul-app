@@ -137,11 +137,18 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   `apps/web/src/utils/brickaIcons.ts` till `src/lib/ikonNycklar.generated.ts`
   - ändra aldrig tabellerna här, ändra på webben och baka om. `lib/symbol`
   är porten av uppslaget (emojins egen ikon, annars kategorins, annars emojin).
-  I listor, kort och kategorirader ritar `components/Symbol` den lösa ikonen
+  I listor, kort och kategorirader ritar `components/SymbolIkon` den lösa ikonen
   (`assets/ikoner/<namn>.png`, vit, färgad med tintColor): appen har ingen
   SVG-modul, och en ny native-modul går inte ut som OTA. Lägg inte tillbaka
   emojin på brickor, i kategorirader eller framför titlar. Guldtestet i
   `emojiBricka.test` (kropp + ikon = webbens bricka) håller ihop kedjan.
+- **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
+  Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
+  memoiserad komponent. En import eller funktion som heter `Symbol` skuggar
+  den globala, och då kraschar varje komponent i filen med "undefined is not
+  a function" (eventkortet visade "Något gick fel" efter #371-OTA:n). tsc och
+  vitest ser det inte - `src/lib/globalaNamn.test.ts` läser källkoden och
+  vaktar. Ikonkomponenten heter därför `SymbolIkon`.
 - **Molnen är webbens molnlager** (josefanderberg/VADKUL#233, ägarbeslut 14/11
   2026, Josef: "ta hela moln designen. alltså den för webb. alltså exakt så
   likt som möjligt"). Var molnen står, zoomkurvan, knuffen och skuggan räknas

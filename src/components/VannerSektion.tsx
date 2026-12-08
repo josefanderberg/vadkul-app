@@ -19,7 +19,7 @@
  * vänskapen/förfrågan och döljer personens chattmeddelanden; de blockerade
  * listas sist med "Häv". Blockeringslistan hämtas först när mappen fälls ut.
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -327,7 +327,7 @@ export function VannerSektion({ uid, onVälj }: {
                                                         onPress={() => onVälj(evt)}
                                                         style={({ pressed }) => [styles.eventRad, pressed && styles.tryckt]}
                                                     >
-                                                        <Symbol emoji={evt.emoji || kategoriFor(String(evt.category)).emoji} category={String(evt.category)} storlek={17} textStyle={styles.eventEmoji} />
+                                                        <SymbolIkon emoji={evt.emoji || kategoriFor(String(evt.category)).emoji} category={String(evt.category)} storlek={17} textStyle={styles.eventEmoji} />
                                                         <View style={styles.vänText}>
                                                             <Text style={styles.eventTitel} numberOfLines={1}>{evt.title}</Text>
                                                             <Text style={styles.vänUnder}>

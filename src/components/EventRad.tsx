@@ -12,7 +12,7 @@
  * `boostad` (Josef 4/11): guldstjärnan i bildrutans övre vänstra hörn -
  * webbens BoostStar i väljarlistan (EventCardGroupList) och EventListRow.
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
@@ -67,13 +67,13 @@ export function EventRad({
                 <Image source={{ uri: e.img }} style={bas.bild} contentFit="cover" transition={100} recyclingKey={e.id} />
             ) : (
                 <View style={[bas.bild, s.bildTom]}>
-                    <Symbol emoji={emoji} category={String(e.category)} storlek={26} textStyle={bas.bildEmoji} />
+                    <SymbolIkon emoji={emoji} category={String(e.category)} storlek={26} textStyle={bas.bildEmoji} />
                 </View>
             )}
             {boostad ? <BoostStjärna liten style={bas.stjärna} /> : null}
             <View style={bas.text}>
                 <Text style={s.titel} numberOfLines={2}>
-                    <Symbol emoji={emoji} category={String(e.category)} storlek={15} />{' '}
+                    <SymbolIkon emoji={emoji} category={String(e.category)} storlek={15} />{' '}
                     {fråga
                         ? highlightSegments(e.title, fråga).map((seg, i) => (
                             <Text key={i} style={seg.hit ? bas.träff : undefined}>{seg.text}</Text>

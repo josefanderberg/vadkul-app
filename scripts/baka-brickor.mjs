@@ -62,7 +62,7 @@
  *     uppmätt ur webbens ritning per kropp).
  *   - ikonark-2x.png: masken i dubbel upplösning för de valda kropparna.
  *   - assets/ikoner/<namn>.png: ikonen ensam i vitt, för listor, kort och
- *     kategorirader (components/Symbol färgar den med tintColor - appen har
+ *     kategorirader (components/SymbolIkon färgar den med tintColor - appen har
  *     ingen SVG-modul, och en ny native-modul går inte ut som OTA).
  * Vilken emoji som får vilken ikon (EMOJI_IKON, KATEGORI_IKON) skrivs av ur
  * webbens tabeller till src/lib/ikonNycklar.generated.ts. Kropparna och
@@ -538,7 +538,7 @@ try {
         '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
         "import type { ImageRequireSource } from 'react-native';",
         '',
-        '/** Ikonerna ensamma i vitt (96 x 96 px) - components/Symbol färgar dem. */',
+        '/** Ikonerna ensamma i vitt (96 x 96 px) - components/SymbolIkon färgar dem. */',
         'export const IKON_KÄLLOR: Record<string, ImageRequireSource> = {',
         ...ikonDelar.namn.map(n => `    '${n}': require('../../assets/ikoner/${n}.png'),`),
         '};',

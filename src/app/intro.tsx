@@ -27,7 +27,7 @@
  * skärmbilder, platspulsen) bor i components/IntroScen (Josef 30/10: introt
  * var "bara blå bakgrund och jätte tråkigt").
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { useRef, useState } from 'react';
 import {
     Animated,
@@ -320,7 +320,7 @@ function ValChip({ text, vald, onPress, symbol }: { text: string; vald: boolean;
             style={({ pressed }) => [styles.valChip, symbol && styles.valChipMedSymbol, vald && styles.valChipVald, pressed && styles.tryckt]}
         >
             {symbol ? (
-                <Symbol
+                <SymbolIkon
                     emoji={symbol.emoji}
                     category={symbol.category}
                     storlek={16}

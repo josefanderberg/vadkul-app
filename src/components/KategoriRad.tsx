@@ -5,7 +5,7 @@
  * höger som fäller ut Svenska kyrkan/PRO/Korpen. Raden rullar i sidled.
  * Siffrorna = "vad visas om jag trycker här" (lib/kartFilter).
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { EVENT_CATEGORY_KEYS, type AppFeedEvent, type EventCategoryType } from '@vadkul/kontrakt';
@@ -72,7 +72,7 @@ function Chip({ text, vald, onPress, symbol }: { text: string; vald: boolean; on
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, vald && styles.chipVald, pressed && styles.tryckt]}>
             {symbol ? (
-                <Symbol
+                <SymbolIkon
                     emoji={symbol.emoji}
                     category={symbol.category}
                     storlek={15}

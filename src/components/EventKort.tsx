@@ -61,7 +61,7 @@
  *
  * HÅRD REGEL (CLAUDE.md): appen säljer ingenting - ingen boost, inga priser.
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     Alert,
@@ -468,7 +468,7 @@ export function EventKort({
                             >
                                 {nav.onBakåt && nav.bakåtEvent ? (
                                     <View style={styles.navEmojiYta}>
-                                        <Symbol emoji={navEmoji(nav.bakåtEvent)} category={String(nav.bakåtEvent.category)} storlek={20} textStyle={styles.navEmojiText} />
+                                        <SymbolIkon emoji={navEmoji(nav.bakåtEvent)} category={String(nav.bakåtEvent.category)} storlek={20} textStyle={styles.navEmojiText} />
                                         <View style={[styles.pilBadge, styles.pilBadgeVänster]}>
                                             <Text style={styles.pilBadgeText}>←</Text>
                                         </View>
@@ -528,7 +528,7 @@ export function EventKort({
                                     <Text style={styles.nästaText}>{nav.nästaEtikett ?? 'NÄSTA'}</Text>
                                     {nav.nästaEvent ? (
                                         <View style={styles.navEmojiYta}>
-                                            <Symbol emoji={navEmoji(nav.nästaEvent)} category={String(nav.nästaEvent.category)} storlek={20} färg="#ffffff" textStyle={styles.navEmojiText} />
+                                            <SymbolIkon emoji={navEmoji(nav.nästaEvent)} category={String(nav.nästaEvent.category)} storlek={20} färg="#ffffff" textStyle={styles.navEmojiText} />
                                             <View style={[styles.pilBadge, styles.pilBadgeHöger]}>
                                                 <Text style={styles.pilBadgeText}>→</Text>
                                             </View>
@@ -1402,7 +1402,7 @@ function EventInnehåll({
                     centreras så huvudets höjd inte hoppar mellan event. */}
                 <View style={[styles.rad, styles.titelYta]}>
                     <Text style={[styles.titel, harVarit && styles.titelVarit]} numberOfLines={2}>
-                        <Symbol emoji={emoji} category={String(event.category)} storlek={24} textStyle={styles.titelEmoji} />  {event.title}
+                        <SymbolIkon emoji={emoji} category={String(event.category)} storlek={24} textStyle={styles.titelEmoji} />  {event.title}
                     </Text>
                 </View>
                 {/* Tid + avstånd/plats på EN sidledsrullande rad (webbens

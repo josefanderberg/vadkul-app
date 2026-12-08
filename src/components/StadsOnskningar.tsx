@@ -10,7 +10,7 @@
  * önskebrickans "Arrangera det här" på kartan (webben skickar bara
  * &skapa=1 utan förifyllning).
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { kategoriFor } from '@/lib/kategorier';
 import { ÖNSKE_LIVSLÄNGD_DAGAR, önskansÅlder, type Önskan } from '@/lib/onskningar';
@@ -56,7 +56,7 @@ export function StadsOnskningar({
                     <View style={styles.lista}>
                         {önskningar.map(w => (
                             <View key={w.id} style={styles.rad}>
-                                <Symbol emoji={kategoriFor(w.category).emoji} category={w.category} storlek={22} style={styles.ikon} textStyle={styles.emoji} />
+                                <SymbolIkon emoji={kategoriFor(w.category).emoji} category={w.category} storlek={22} style={styles.ikon} textStyle={styles.emoji} />
                                 <View style={styles.radText}>
                                     <Text style={styles.titel}>{w.title}</Text>
                                     {w.description ? (

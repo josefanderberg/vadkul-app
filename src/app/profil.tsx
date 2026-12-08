@@ -15,7 +15,7 @@
  *
  * HÅRD REGEL (CLAUDE.md): appen säljer ingenting - ingen boost, inga priser.
  */
-import { Symbol } from '@/components/Symbol';
+import { SymbolIkon } from '@/components/SymbolIkon';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -301,7 +301,7 @@ export default function ProfilScreen() {
                     {KÄLLOR.filter(k => k.optIn).map(k => (
                         <View key={k.key} style={styles.växelRad}>
                             <View style={styles.växelSymbolRad}>
-                                <Symbol emoji={k.emoji} storlek={17} färg="#0f172a" textStyle={styles.växelText} />
+                                <SymbolIkon emoji={k.emoji} storlek={17} färg="#0f172a" textStyle={styles.växelText} />
                                 <Text style={styles.växelText}>{k.label}</Text>
                             </View>
                             <Switch value={filter.optIn.has(k.key)} onValueChange={() => filter.växlaOptIn(k.key)} />

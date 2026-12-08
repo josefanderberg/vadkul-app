@@ -21,7 +21,7 @@ import { IKON_KÄLLOR } from '@/lib/ikonBilder.generated';
 import { kategoriFor } from '@/lib/kategorier';
 import { symbolIkon } from '@/lib/symbol';
 
-export function Symbol({
+export function SymbolIkon({
     emoji,
     category,
     storlek = 18,

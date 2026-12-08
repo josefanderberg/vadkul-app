@@ -1,7 +1,7 @@
 // GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.
 import type { ImageRequireSource } from 'react-native';
 
-/** Ikonerna ensamma i vitt (96 x 96 px) - components/Symbol färgar dem. */
+/** Ikonerna ensamma i vitt (96 x 96 px) - components/SymbolIkon färgar dem. */
 export const IKON_KÄLLOR: Record<string, ImageRequireSource> = {
     'baby': require('../../assets/ikoner/baby.png'),
     'backpack': require('../../assets/ikoner/backpack.png'),
