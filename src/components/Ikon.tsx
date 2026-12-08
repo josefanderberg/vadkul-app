@@ -24,6 +24,10 @@ const SYMBOLER = {
     sok: { ios: 'magnifyingglass', android: 'search' },
     /** Tillbaka till där du är - knappen vid plattan (josefanderberg/VADKUL#380). */
     minPlats: { ios: 'location.fill', android: 'my_location' },
+    /** Guiden (josefanderberg/VADKUL#384): knappen som visar den igen och rösten av/på. */
+    fråga: { ios: 'questionmark', android: 'question_mark' },
+    ljudPå: { ios: 'speaker.wave.2.fill', android: 'volume_up' },
+    ljudAv: { ios: 'speaker.slash.fill', android: 'volume_off' },
     // ── INGA EMOJIS KVAR (josefanderberg/VADKUL#439, Josef 9/12: "jag vill
     //    inte ha några emoji ikoner kvar någonstans, på varken webb eller
     //    app"). Webbens lucide-ikoner i samma roller (#387).

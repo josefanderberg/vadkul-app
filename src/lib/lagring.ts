@@ -26,6 +26,8 @@ export const NYCKEL = {
     flödesKontroll: 'vadkul.flodesKontroll',
     /** Räknarna bakom betygsrutan (lib/betyg, lib/betygsFraga). */
     betyg: 'vadkul.betyg',
+    /** Guidens röst på/av (components/Guide, VADKUL#384). */
+    guideRöst: 'vadkul.guideRost',
 } as const;
 
 export async function läs<T>(key: string, fallback: T): Promise<T> {

@@ -20,6 +20,8 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { VeckoMarke } from '@/components/VeckoMarke';
 import { dagStart, offsetFörDatum, periodLabel } from '@/lib/dagar';
+import { DAG_BOTTEN, DAG_INSATS, DAG_KNAPP, DAG_KNAPP_LUFT, DAG_RAD_BREDD } from '@/lib/dagValjareMatt';
+import { guideMål } from '@/lib/guideMal';
 import { NYCKEL, useLagrad } from '@/lib/lagring';
 
 export function DagValjare({
@@ -98,10 +100,10 @@ export function DagValjare({
                 {/* + på motsvarande sida som ↺ (ägarbeslut 7/10 kväll:
                     "ovanför åt höger om dagsväljaren"). Blå med gul kant,
                     still - skapa-knappen pulserar inte (29/9). */}
-                <Pressable style={styles.skapaKnapp} onPress={onSkapa} accessibilityLabel="Skapa event">
+                <Pressable ref={guideMål('skapa')} style={styles.skapaKnapp} onPress={onSkapa} accessibilityLabel="Skapa event">
                     <Text style={styles.skapaText}>＋</Text>
                 </Pressable>
-                <View style={styles.platta}>
+                <View ref={guideMål('dagväljaren')} collapsable={false} style={styles.platta}>
                     {offset === 0 ? (
                         <Pressable
                             onPress={öppnaKalender}
@@ -207,18 +209,14 @@ const ikon = StyleSheet.create({
 });
 
 const MÖRK = 'rgba(36,42,51,0.92)';
-/** Sidoknapparna = webbens h-14 w-14-cirklar (56 px). Josef 29/10: "den ska
- *  vara mer rund på sidorna ... sidoknapparna ska vara lite större som på
- *  webben", och + och ↺ "följdaktligen lika stora". */
-const KNAPP = 56;
-/** Plattans insats runt pilarna. Plattan är KNAPP + 2 * INSATS hög och helt
- *  rund, så pilcirklarna blir koncentriska med plattans ändar. */
-const INSATS = 4;
-/** Luft mellan + / ↺ och plattan under. */
-const KNAPP_LUFT = 10;
+/** Måtten bor i lib/dagValjareMatt, så guideknappen (VADKUL#384) vet var
+ *  plattan och + står. */
+const KNAPP = DAG_KNAPP;
+const INSATS = DAG_INSATS;
+const KNAPP_LUFT = DAG_KNAPP_LUFT;
 
 const styles = StyleSheet.create({
-    yta: { position: 'absolute', left: 0, right: 0, bottom: 72, alignItems: 'center', gap: 6 },
+    yta: { position: 'absolute', left: 0, right: 0, bottom: DAG_BOTTEN, alignItems: 'center', gap: 6 },
     växlaPill: { backgroundColor: MÖRK, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
     växlaText: { fontSize: 10, fontWeight: '700', color: '#e2e8f0', letterSpacing: 1.2 },
     rad: { flexDirection: 'row', alignItems: 'center' },
@@ -309,7 +307,7 @@ const styles = StyleSheet.create({
     kalenderStäng: { alignSelf: 'center', marginTop: 4, paddingHorizontal: 20, paddingVertical: 10 },
     kalenderStängText: { fontSize: 15, fontWeight: '800', color: '#006AA7' },
     pilText: { fontSize: 30, fontWeight: '700', color: '#ffffff', marginTop: -3 },
-    radKolumn: { minWidth: 210, gap: 2 },
+    radKolumn: { minWidth: DAG_RAD_BREDD, gap: 2 },
     periodRad: {
         flexDirection: 'row',
         alignItems: 'center',

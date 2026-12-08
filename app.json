@@ -110,6 +110,14 @@
       "@react-native-firebase/messaging",
       "@react-native-community/datetimepicker",
       [
+        "expo-audio",
+        {
+          "microphonePermission": "VADKUL spelar aldrig in ljud. Ljudet i appen är guidens röst.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "VADKUL använder dina bilder när du lägger till en omslagsbild på ett event du skapar.",

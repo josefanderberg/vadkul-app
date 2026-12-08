@@ -257,6 +257,28 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   gradientpaket vore en native-modul. Ingen dygnsklocka under plattan (webbens
   #317) och ingen testknapp i appen (webbens är bara i dev). Med minskad
   rörelse döljs nederbörden och svepet hoppar till slutet, som på webben.
+- **Guiden efter introt och ?-knappen** (josefanderberg/VADKUL#384, Josef 8/12
+  2026: "ett annat typ av intro för första gången användare ... där vi visar
+  var användaren ska klicka för att hitta allt ... med text men också med
+  ljud. typ som vi har i herotagz" och "den knappen längst ner åt höger över
+  den andra infoknappen om kartan"). `components/Guide` tonar ner kartskärmen
+  utom knappen som förklaras, stegen och texterna bor i `lib/guide` och
+  knapparna märks med `ref={guideMål(id)}` (`lib/guideMal`). Den startar själv
+  bara för den som gjorde introt i samma körning; ?-knappen
+  (`components/GuideKnapp`, läget i `lib/guideKnapp`) visar den igen. Ändras
+  dagväljarens mått: `lib/dagValjareMatt`, så knappen inte krockar.
+  **Rösten är expo-audio, en native-modul som kom med guiden.** Importera
+  ALDRIG `expo-audio` överst i en fil: äldre byggen får guiden via OTA utan
+  modulen, och importen kastar då när filen laddas. `lib/guideRost` frågar
+  `requireOptionalNativeModule('ExpoAudio')` först och läser paketet bara om
+  den finns - annars är guiden tyst. Repliken spelas in med
+  `node scripts/guiderost.mjs --rost <röst-id>` (ElevenLabs, som herotagz) och
+  heter efter textens avtryck, så en ändrad text är tyst tills den spelats in
+  igen. Inget npm-script (OTA-avtrycket). expo-audios plugin i app.json står
+  FÖRE expo-image-picker: pluginens ändringar körs baklänges, och bildväljarens
+  `microphonePermission: false` raderade annars mikrofontexten. Apple kan
+  neka uppladdningen (ITMS-90683) när en modul med inspelnings-API finns i
+  bygget utan den.
 - **EAS dev build, aldrig Expo Go** — kartan/push är native-moduler.
 - Inga tokens i AsyncStorage (lib/lagring är bara för inställningar) — RN
   Firebase håller sessionen i nyckelringen/Keystore själv.

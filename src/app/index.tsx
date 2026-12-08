@@ -34,7 +34,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
@@ -45,6 +45,8 @@ import { fetchEventSomFlöde } from '@/api/eventDetalj';
 import { DagValjare } from '@/components/DagValjare';
 import { EventKort, type KortNav } from '@/components/EventKort';
 import { FilterBricka } from '@/components/FilterBricka';
+import { Guide } from '@/components/Guide';
+import { GuideKnapp } from '@/components/GuideKnapp';
 import { SokPill } from '@/components/SokPill';
 import { ETIKETT_STIL, KartBrickor } from '@/components/KartBrickor';
 import { KartMoln, type KartMolnRef } from '@/components/KartMoln';
@@ -63,6 +65,7 @@ import { HINDER_IMAGES } from '@/lib/hinderBilder';
 import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
+import { guideMål } from '@/lib/guideMal';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
 import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
@@ -135,8 +138,20 @@ export default function KartScreen() {
     const [zoom, setZoom] = useState<number | null>(null);
 
     // Första starten: introt ovanpå den stilla kartan (en gång per enhet).
+    // GUIDEN (VADKUL#384) följer direkt efter: den som såg introt NU får
+    // guiden en gång när kartan är framme igen. Den som gjort introt i en
+    // tidigare version får den inte av sig själv, bara via ?-knappen.
+    const efterIntroRef = useRef(false);
+    const [guideVäntar, setGuideVäntar] = useState(false);
+    const [guide, setGuide] = useState<'intro' | 'knapp' | null>(null);
     useEffect(() => {
-        if (introKlar === false) router.push('/intro');
+        if (introKlar === false) {
+            efterIntroRef.current = true;
+            router.push('/intro');
+        } else if (introKlar && efterIntroRef.current) {
+            efterIntroRef.current = false;
+            setGuideVäntar(true);
+        }
     }, [introKlar]);
 
     // ── Underlaget: filter → period → ruta ────────────────────────────────
@@ -357,6 +372,27 @@ export default function KartScreen() {
         setHistorik([]);
         ankareRef.current = null;
     };
+
+    // ── Guiden (VADKUL#384): efter introt startar den själv när kartskärmen
+    // är framme (introt kan ha gått vidare till kontot) och inget kort är
+    // öppet, med en kort paus så att introt hunnit tona bort. ?-knappen
+    // startar den när som helst och stänger då kortet, som annars täcker
+    // dagväljaren.
+    const kartanFramme = useIsFocused();
+    useEffect(() => {
+        if (!guideVäntar || !kartanFramme || kort) return;
+        const t = setTimeout(() => {
+            setGuideVäntar(false);
+            setGuide('intro');
+        }, GUIDE_PAUS_MS);
+        return () => clearTimeout(t);
+    }, [guideVäntar, kartanFramme, kort]);
+    const visaGuide = () => {
+        if (kort) stängKort();
+        setGuideVäntar(false);
+        setGuide('knapp');
+    };
+    const stängGuide = useCallback(() => setGuide(null), []);
 
     // ── Djuplänken ?event= (webbens djuplänk; universella länkar /e/<slug>
     // och notiserna landar här via src/app/e). Eventet öppnas DIREKT, på sin
@@ -1253,7 +1289,7 @@ export default function KartScreen() {
                 PRÖVADE OCH RIVNA på webben - bygg inte om dem. */}
             <View style={styles.topKrom} pointerEvents="box-none">
                 <View style={[styles.vänsterKolumn, { width: kromSida }]}>
-                    <Pressable style={styles.rundKnapp} onPress={() => router.push('/profil')} accessibilityLabel="Profil">
+                    <Pressable ref={guideMål('profil')} style={styles.rundKnapp} onPress={() => router.push('/profil')} accessibilityLabel="Profil">
                         <Ikon namn="profil" storlek={20} färg="#0f172a" />
                     </Pressable>
                 </View>
@@ -1274,6 +1310,7 @@ export default function KartScreen() {
                         </Pressable>
                     ) : null}
                     <Pressable
+                        ref={guideMål('plattan')}
                         style={styles.periodPlatta}
                         onPress={() => router.push(`/stad/${plattStad}`)}
                         accessibilityLabel={plattansLästext(plattNamn, plattDag, plattVäder)}
@@ -1364,6 +1401,10 @@ export default function KartScreen() {
                 </View>
             ) : null}
 
+            {/* ?-knappen (VADKUL#384) ovanför kartans ⓘ. Före dagväljaren och
+                kortet i trädet, så de ritas över den. */}
+            <GuideKnapp onPress={visaGuide} />
+
             <DagValjare
                 offset={offset}
                 längd={längd}
@@ -1403,11 +1444,16 @@ export default function KartScreen() {
                     onClose={stängKort}
                 />
             ) : null}
+
+            {/* Guiden överst av allt, bara medan den är öppen. */}
+            {guide ? <Guide källa={guide} onStäng={stängGuide} /> : null}
         </View>
     );
 }
 
 const KNAPP = 46;
+/** Guiden väntar så här länge efter introt, så det hunnit tona bort (fade). */
+const GUIDE_PAUS_MS = 900;
 const MÖRK = 'rgba(36,42,51,0.92)';
 /** Populäras eldfärg: bannerns text och lågan (VADKUL#439). */
 const ELD = '#ea580c';

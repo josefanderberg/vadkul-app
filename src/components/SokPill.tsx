@@ -13,6 +13,7 @@
  */
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { FilterIkon } from './FilterIkon';
+import { guideMål } from '@/lib/guideMal';
 
 const TEXT = '#334155';
 
@@ -30,6 +31,7 @@ export function SokPill({
 }) {
     return (
         <Pressable
+            ref={guideMål('sök')}
             onPress={onPress}
             onLayout={(e: LayoutChangeEvent) => onBredd?.(Math.ceil(e.nativeEvent.layout.width))}
             style={({ pressed }) => [styles.pill, { height: höjd, borderRadius: höjd / 2 }, pressed && styles.tryckt]}
