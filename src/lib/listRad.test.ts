@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
-import { bildflöde, delaVäljarlista, eventStatus, harBild, markeraTrasigBild, tidsHint, väljarRäknare } from './listRad';
+import { bildflöde, delaVäljarlista, eventStatus, harBild, markeraTrasigBild, sökArrangör, sökTid, tidsHint, väljarRäknare } from './listRad';
 
 const NU = new Date(2026, 9, 11, 14, 0); // sön 11 okt 2026 14:00, lokal tid
 const nuMs = NU.getTime();
@@ -41,6 +41,43 @@ describe('tidsHint (webbens formatTimeHint)', () => {
     });
     it('trasig tid ger ingen hint', () => {
         expect(tidsHint(ev('a', 'x'), nuMs)).toBe('');
+    });
+});
+
+describe('sökTid (webbens searchRowTime, #400)', () => {
+    it('idag och under en dagrubrik: bara klockslaget', () => {
+        expect(sökTid(ev('a', kl(11, 19, 5)), nuMs)).toBe('19:05');
+        expect(sökTid(ev('a', kl(11, 19, 5)), nuMs, true)).toBe('19:05');
+        expect(sökTid(ev('a', kl(15, 6, 0)), nuMs)).toBe('06:00');
+    });
+    it('rubriklösa listan: imorgon och datum en annan dag', () => {
+        expect(sökTid(ev('a', kl(12, 6, 0)), nuMs, true)).toBe('imorgon 06:00');
+        expect(sökTid(ev('a', kl(15, 19, 0)), nuMs, true)).toBe('tors 15 okt 19:00');
+    });
+    it('utan klockslag: dagen bara i rubriklösa listan, Idag efter kl 20', () => {
+        const heldag = ev('b', kl(11, 0), { hasSpecificTime: false });
+        expect(sökTid(heldag, nuMs)).toBe('');
+        expect(sökTid(heldag, new Date(2026, 9, 11, 21, 0).getTime())).toBe('Idag');
+        expect(sökTid(ev('b', kl(17, 0), { hasSpecificTime: false }), nuMs)).toBe('');
+        expect(sökTid(ev('b', kl(17, 0), { hasSpecificTime: false }), nuMs, true)).toBe('lör 17 okt');
+    });
+    it('trasig tid ger ingen tid', () => {
+        expect(sökTid(ev('a', 'x'), nuMs, true)).toBe('');
+    });
+});
+
+describe('sökArrangör (webbens searchRowHost, #400)', () => {
+    it('arrangörsnamnet vinner', () => {
+        expect(sökArrangör({ id: 'https://www.example.se/e/1', hostName: ' Kulturhuset ' })).toBe('Kulturhuset');
+    });
+    it('annars källans domän utan www, url före id', () => {
+        expect(sökArrangör({ id: 'https://www.svenskakyrkan.se/kalender?event=1' })).toBe('svenskakyrkan.se');
+        expect(sökArrangör({ id: 'https://a.se/1', url: 'https://m.facebook.com/events/2' })).toBe('Facebook');
+        expect(sökArrangör({ id: 'https://www.instagram.com/p/x' })).toBe('Instagram');
+    });
+    it('null utan länk', () => {
+        expect(sökArrangör({ id: 'abc123' })).toBeNull();
+        expect(sökArrangör({ id: '' })).toBeNull();
     });
 });
 

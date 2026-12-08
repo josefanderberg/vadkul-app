@@ -219,6 +219,7 @@ export default function SokScreen() {
                 // SYMBOL, inte bilden, och klockslaget står som etikett där
                 // kategoriordet stod (VADKUL#395, Josef 8/12: "så att man kan
                 // se vilken symbol eventen i listan har") - som webbens sökrad.
+                // Inforaden är "06:00 · arrangör · avstånd" (#400, Josef 9/12).
                 renderItem={({ item }) => (
                     <ListRad
                         event={item}
@@ -227,6 +228,8 @@ export default function SokScreen() {
                         nuMs={nuMs}
                         visaBild={false}
                         symbolKolumn
+                        // Textsöket har ingen dagrubrik - tiden bär dagen (#400).
+                        daterad={!filterLista}
                         onPress={() => öppna(item)}
                     />
                 )}

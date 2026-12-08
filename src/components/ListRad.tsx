@@ -30,9 +30,12 @@
  * `symbolKolumn` (sökskärmen, josefanderberg/VADKUL#395, Josef 8/12: "sök kan
  * ju ha symbolen där ... så slipper det stå. sen klockan kan ju vara som en
  * sån chip"): kolumnen visar ALLTID eventets symbol, aldrig bilden, så man ser
- * vilken symbol varje event har. Kategoriordet behövs då inte i inforaden -
- * klockslaget står i stället som etikett på samma plats. Som webbens sökrad
- * (EventListRow): symbolen i cirkeln, ingen kategoritext.
+ * vilken symbol varje event har. Kategoriordet behövs då inte i inforaden.
+ * Inforaden är sedan #400 (Josef 9/12: "Det räcker att bara 06:00 står man
+ * fattar om det är tid. sen arrangör och sen hur långt det är dit") bara
+ * "06:00 · arrangör · 2,3 km" - utan ikoner, som webbens sökrad (NearbyRow
+ * med searchRow, utils/searchRow). `daterad` = textsökets rubriklösa lista,
+ * där tiden bär dagen ("imorgon 06:00").
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
 import { useState } from 'react';
@@ -44,7 +47,7 @@ import { Ikon } from '@/components/Ikon';
 import { ärEgetVadkulEvent, type AppEvent } from '@/lib/appEvent';
 import { formatKm } from '@/lib/flerEvent';
 import { kategoriFor } from '@/lib/kategorier';
-import { eventStatus, harBild, markeraTrasigBild, STATUS_BRICKA, tidsHint } from '@/lib/listRad';
+import { eventStatus, harBild, markeraTrasigBild, STATUS_BRICKA, sökArrangör, sökTid, tidsHint } from '@/lib/listRad';
 import { highlightSegments } from '@/lib/sok';
 
 export function ListRad({
@@ -56,6 +59,7 @@ export function ListRad({
     boostad = false,
     fråga,
     symbolKolumn = false,
+    daterad = false,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -69,9 +73,12 @@ export function ListRad({
     boostad?: boolean;
     /** Normaliserad söktext (sökskärmen) - träffen i titeln i fetstil. */
     fråga?: string;
-    /** Sökskärmen (#395): symbolen i kolumnen i stället för bilden, ingen
-     *  kategorietikett och klockslaget som etikett. Bara kompakta raden. */
+    /** Sökskärmen (#395, #400): symbolen i kolumnen i stället för bilden,
+     *  ingen kategorietikett och inforaden "06:00 · arrangör · avstånd".
+     *  Bara kompakta raden. */
     symbolKolumn?: boolean;
+    /** Sökraden utan dagrubrik ovanför (textsöket): tiden bär dagen. */
+    daterad?: boolean;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -91,17 +98,12 @@ export function ListRad({
     // 1/12: "gärna vilken kategori det är åt vänster om hur långt det är till
     // eventet") - kortformen, samma ord som under markörerna. Bildlayouten har
     // den redan på bilden. Sökskärmen (#395) visar symbolen i kolumnen i
-    // stället, och då står klockslaget i etiketten där kategorin stod.
-    const info = (medKategori: boolean, tidSomEtikett = false) => (
+    // stället och har en egen inforad (sökInfo nedan).
+    const info = (medKategori: boolean) => (
         <View style={styles.infoRad}>
             {medKategori ? (
                 <View style={styles.etikett}>
                     <Text style={styles.etikettText}>{k.kort.toUpperCase()}</Text>
-                </View>
-            ) : null}
-            {tidSomEtikett && hint ? (
-                <View style={styles.etikett}>
-                    <Text style={styles.etikettText} numberOfLines={1}>{hint.toUpperCase()}</Text>
                 </View>
             ) : null}
             <View style={styles.infoPost}>
@@ -111,7 +113,7 @@ export function ListRad({
                     <Text style={styles.infoPlats}>{e.locationName ?? ''}</Text>
                 </Text>
             </View>
-            {hint && !tidSomEtikett ? (
+            {hint ? (
                 <View style={[styles.infoPost, styles.infoTidPost]}>
                     <Ikon namn="tid" storlek={10} färg="#64748b" />
                     <Text style={styles.infoTid} numberOfLines={1}>{hint}</Text>
@@ -119,6 +121,28 @@ export function ListRad({
             ) : null}
         </View>
     );
+    // SÖKETS INFORAD (#400, Josef 9/12): "06:00 · arrangör · 2,3 km", utan
+    // ikoner och kategorietikett - symbolen i kolumnen säger redan vad det
+    // är. Arrangören är det enda som kortas när det blir trångt, så tiden och
+    // avståndet alltid syns. Port av webbens NearbyRow searchRow.
+    const sökInfo = () => {
+        const tid = sökTid(e, nuMs, daterad);
+        const arrangör = sökArrangör(e);
+        const delar: { nyckel: string; text: string; kortas: boolean }[] = [];
+        if (tid) delar.push({ nyckel: 't', text: tid, kortas: false });
+        if (arrangör) delar.push({ nyckel: 'a', text: arrangör, kortas: true });
+        if (km != null) delar.push({ nyckel: 'k', text: formatKm(km), kortas: false });
+        return (
+            <View style={styles.sökRad}>
+                {delar.map((d, i) => (
+                    <View key={d.nyckel} style={[styles.sökDel, d.kortas && styles.sökDelKortas]}>
+                        {i > 0 ? <Text style={styles.sökPrick}>·</Text> : null}
+                        <Text style={[styles.info, d.kortas && styles.sökKortas]} numberOfLines={1}>{d.text}</Text>
+                    </View>
+                ))}
+            </View>
+        );
+    };
     const brickor = (påBild: boolean) => (
         <>
             {vadkul ? (
@@ -213,7 +237,7 @@ export function ListRad({
                         </Text>
                         {brickor(false)}
                     </View>
-                    {info(!symbolKolumn, symbolKolumn)}
+                    {symbolKolumn ? sökInfo() : info(true)}
                 </View>
                 <Text style={styles.chevron}>›</Text>
             </View>
@@ -291,8 +315,7 @@ const styles = StyleSheet.create({
     glasBricka: { backgroundColor: 'rgba(255,255,255,0.25)' },
     glasText: { color: '#ffffff' },
     infoRad: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt).
-     *  Bär klockslaget i stället på sökskärmen (#395). */
+    /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt). */
     etikett: { flexShrink: 0, borderRadius: 999, backgroundColor: 'rgba(226,232,240,0.8)', paddingHorizontal: 6, paddingVertical: 1 },
     etikettText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6, color: '#475569' },
     /** Symbol + text (components/Ikon - inga emojier för tid/plats, 28/10). */
@@ -301,5 +324,11 @@ const styles = StyleSheet.create({
     info: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#64748b' },
     infoPlats: { fontWeight: '700' },
     infoTid: { fontSize: 11, fontWeight: '700', color: '#64748b' },
+    /** Sökets inforad (#400): delarna med en prick emellan, bara arrangören krymper. */
+    sökRad: { flexDirection: 'row', alignItems: 'center', minWidth: 0 },
+    sökDel: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+    sökDelKortas: { flexShrink: 1, minWidth: 0 },
+    sökKortas: { flexShrink: 1 },
+    sökPrick: { fontSize: 11, fontWeight: '700', color: '#cbd5e1', marginHorizontal: 5 },
     chevron: { fontSize: 20, color: '#94a3b8', marginTop: -2 },
 });

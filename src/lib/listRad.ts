@@ -79,6 +79,52 @@ export function tidsHint(e: Tidsatt, nuMs: number): string {
     return sammaDag ? `kl ${klocka(t)}` : `${VECKODAGAR[t.getDay()]} ${klocka(t)}`;
 }
 
+/**
+ * Sökradens tid (josefanderberg/VADKUL#400, Josef 9/12: "Det räcker att bara
+ * 06:00 står man fattar om det är tid") - port av webbens
+ * apps/web/src/utils/searchRow.ts searchRowTime. Under en dagrubrik bara
+ * klockslaget ("06:00"); i textsökets rubriklösa lista (`daterad`) dagen
+ * när den inte är idag ("imorgon 06:00", "ons 10 dec 06:00"). Utan klockslag:
+ * dagen bara i rubriklösa listan, och "Idag" idag efter kl 20.
+ */
+export function sökTid(e: Tidsatt, nuMs: number, daterad = false): string {
+    const t = new Date(e.time);
+    if (Number.isNaN(t.getTime())) return '';
+    const sammaDag = t.toDateString() === new Date(nuMs).toDateString();
+    const datum = `${VECKODAGAR[t.getDay()]} ${t.getDate()} ${MANADER[t.getMonth()]}`;
+    if (e.hasSpecificTime === false) {
+        if (sammaDag) {
+            const gräns = new Date(t);
+            gräns.setHours(NO_TIME_PAST_HOUR, 0, 0, 0);
+            return nuMs >= gräns.getTime() ? 'Idag' : '';
+        }
+        return daterad ? datum : '';
+    }
+    if (sammaDag || !daterad) return klocka(t);
+    const imorgon = new Date(nuMs);
+    imorgon.setDate(imorgon.getDate() + 1);
+    if (t.toDateString() === imorgon.toDateString()) return `imorgon ${klocka(t)}`;
+    return `${datum} ${klocka(t)}`;
+}
+
+/**
+ * Sökradens arrangör (#400) - port av webbens searchRow.searchRowHost /
+ * utils/hostLabel: arrangörsnamnet, annars källans domän utan www
+ * ("svenskakyrkan.se", "Facebook"). null när inget finns. Domänen läses med
+ * ett mönster, inte `new URL` - React Natives URL saknar hostname.
+ */
+export function sökArrangör(e: Pick<AppFeedEvent, 'id' | 'url' | 'hostName'>): string | null {
+    const namn = (e.hostName ?? '').trim();
+    if (namn) return namn;
+    const m = /^https?:\/\/([^/?#:@\s]+)/i.exec((e.url ?? e.id ?? '').trim());
+    if (!m) return null;
+    const värd = m[1].toLowerCase().replace(/^(?:www|m|mobile)\./, '');
+    if (!värd) return null;
+    if (/(^|\.)facebook\.com$/.test(värd)) return 'Facebook';
+    if (/(^|\.)instagram\.com$/.test(värd)) return 'Instagram';
+    return värd;
+}
+
 // Trasiga bildlänkar (webbens failedCoverImages - bl.a. biblioteksevent med
 // https://…:80/-bilder som aldrig laddar). En rad vars bild redan är känd
 // som trasig renderas bildlös direkt (eller inte alls i bildflödet); felar
