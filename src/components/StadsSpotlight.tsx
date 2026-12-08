@@ -13,6 +13,7 @@
  *
  * Ingen guldnivå och ingen boost-text: appen visar ingen boost (CLAUDE.md).
  */
+import { Symbol } from '@/components/Symbol';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { ärEgetVadkulEvent } from '@/lib/appEvent';
@@ -92,7 +93,7 @@ function Rad({ rad, stadsnamn, onPress }: { rad: SpotRad; stadsnamn: string; onP
                     <Image source={{ uri: e.img }} style={styles.bild} contentFit="cover" transition={100} recyclingKey={e.id} />
                     <View style={styles.märkeHörn}>{märke}</View>
                     <View style={styles.bildFot}>
-                        <Text style={styles.bildEmoji}>{emoji}</Text>
+                        <Symbol emoji={emoji} category={String(e.category)} storlek={18} färg="#ffffff" textStyle={styles.bildEmoji} />
                         <Text style={styles.bildTitel} numberOfLines={1}>{e.title}</Text>
                         {spann ? <Text style={[styles.chip, styles.chipPåBild]}>{spann.toUpperCase()}</Text> : null}
                     </View>
@@ -105,7 +106,7 @@ function Rad({ rad, stadsnamn, onPress }: { rad: SpotRad; stadsnamn: string; onP
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.kort, styles.kompakt, ram, pressed && styles.tryckt]}>
             <View style={[styles.bubbla, värdat ? styles.bubblaVärdat : styles.bubblaTips]}>
-                <Text style={styles.bubblaEmoji}>{emoji}</Text>
+                <Symbol emoji={emoji} category={String(e.category)} storlek={20} textStyle={styles.bubblaEmoji} />
             </View>
             <View style={styles.kompaktText}>
                 <Text style={styles.titel} numberOfLines={2}>{e.title}</Text>

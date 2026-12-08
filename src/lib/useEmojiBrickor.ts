@@ -19,8 +19,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import type { ImageRequireSource } from 'react-native';
 import { EMOJI_ARK_2X, EMOJI_KÄLLOR, KROPP_KÄLLOR } from './emojiBilder.generated';
-import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, klipp, kodaPng, läggPå, type Rgba } from './emojiBricka';
+import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, ikonLager, ikonNamnUr, klipp, kodaPng, läggPå, type Rgba } from './emojiBricka';
 import { BAKNING, EMOJI_LÄGE, EMOJI_LÄGE_2X } from './emojiNycklar.generated';
+import { IKON_ARK, IKON_ARK_2X } from './ikonBilder.generated';
 
 const MAPP = 'brickor-';
 /** Hur ofta färdiga bilder lämnas till kartan (en omritning per omgång). */
@@ -46,7 +47,12 @@ function läsDel(nyckel: string, källa: ImageRequireSource): Promise<Rgba> {
 /** 2x-emojiernas ark (VADKUL#340): ett avkodat ark är ~5 MB (1614 x 810),
  *  så bara det senast lästa hålls i minnet - kön tar en bild i taget och
  *  förladdningen går i id-ordning, så grannarna i samma ark kommer tätt. */
-const ARK_I_MINNE = 1;
+const ARK_I_MINNE = 2;
+/** Nyckeln för ikonernas 2x-ark (VADKUL#371) bland 2x-arken - emojiarken har
+ *  sitt nummer. Två ark i minnet sedan dess: förladdningen av de valda
+ *  varianterna växlar mellan ett emojiark och ikonarket, och med ett ark
+ *  hade vartannat byte avkodat ~5 MB på nytt. */
+const IKON_ARK_NYCKEL = -1;
 const ark = new Map<number, Promise<Rgba>>();
 function läsArk(n: number): Promise<Rgba> {
     const finns = ark.get(n);
@@ -57,7 +63,7 @@ function läsArk(n: number): Promise<Rgba> {
         return finns;
     }
     const p = (async () => {
-        const källa = EMOJI_ARK_2X[n];
+        const källa = n === IKON_ARK_NYCKEL ? IKON_ARK_2X : EMOJI_ARK_2X[n];
         if (källa == null) throw new Error(`inget 2x-ark ${n}`);
         const asset = await Asset.fromModule(källa).downloadAsync();
         if (!asset.localUri) throw new Error(`ingen lokal fil för 2x-ark ${n}`);
@@ -93,6 +99,26 @@ function mapp(): Directory {
 /** Den sammansatta bilden som file://-uri - skapas om den inte redan finns. */
 async function skapa(nyckel: string): Promise<string> {
     const del = emojiBildDelar(nyckel);
+    const ikonNamn = del ? ikonNamnUr(del.id) : null;
+    if (del && ikonNamn) {
+        const källa = KROPP_KÄLLOR[del.kropp];
+        if (!källa) throw new Error(`okänd bricka ${nyckel}`);
+        const dir = mapp();
+        const fil = new File(dir, emojiBildFil(nyckel));
+        if (fil.exists) return fil.uri;
+        // Ikonen sätts ihop som emojin (VADKUL#371): den valda kroppen får
+        // 2x-arket, de andra det vanliga (lib/emojiBricka.ikonLager).
+        const [kropp, arket] = await Promise.all([
+            läsDel(del.kropp, källa),
+            ärValdKropp(del.kropp) ? läsArk(IKON_ARK_NYCKEL) : läsDel('ikonark', IKON_ARK),
+        ]);
+        const lager = ikonLager(arket, del.kropp, ikonNamn);
+        const tmp = new File(dir, `${emojiBildFil(nyckel)}.tmp`);
+        if (tmp.exists) tmp.delete();
+        tmp.write(kodaPng(läggPå(kropp, lager.bild, lager.x, lager.y)));
+        await tmp.move(fil);
+        return fil.uri;
+    }
     const kroppKälla = del && KROPP_KÄLLOR[del.kropp];
     // Den valda kroppen är bakad i dubbel upplösning (VADKUL#340) och får
     // 2x-emojin, klippt ur sitt ark, på 2x-läget; de vanliga sätts ihop som

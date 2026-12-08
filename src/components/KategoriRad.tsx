@@ -5,6 +5,7 @@
  * höger som fäller ut Svenska kyrkan/PRO/Korpen. Raden rullar i sidled.
  * Siffrorna = "vad visas om jag trycker här" (lib/kartFilter).
  */
+import { Symbol } from '@/components/Symbol';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { EVENT_CATEGORY_KEYS, type AppFeedEvent, type EventCategoryType } from '@vadkul/kontrakt';
@@ -42,7 +43,8 @@ export function KategoriRad({ events }: { events: readonly AppFeedEvent[] }) {
                         key={c.key}
                         vald={f.kategorier.has(c.key as EventCategoryType)}
                         onPress={() => f.växlaKategori(c.key as EventCategoryType)}
-                        text={`${k.emoji} ${k.label} · ${c.count}`}
+                        symbol={{ emoji: k.emoji, category: c.key }}
+                        text={`${k.label} · ${c.count}`}
                     />
                 );
             })}
@@ -55,7 +57,8 @@ export function KategoriRad({ events }: { events: readonly AppFeedEvent[] }) {
                         key={k.key}
                         vald={f.källa === k.key}
                         onPress={() => f.växlaKälla(k.key)}
-                        text={`${k.emoji} ${k.label} · ${källAntal.get(k.key) ?? 0}`}
+                        symbol={{ emoji: k.emoji }}
+                        text={`${k.label} · ${källAntal.get(k.key) ?? 0}`}
                     />
                 ))
                 : null}
@@ -63,9 +66,20 @@ export function KategoriRad({ events }: { events: readonly AppFeedEvent[] }) {
     );
 }
 
-function Chip({ text, vald, onPress }: { text: string; vald: boolean; onPress: () => void }) {
+/** `symbol`: kategorins eller källans ikon före texten (VADKUL#371) - i
+ *  kategorins färg, vit i ett valt chip. Utan ikon skrivs emojin. */
+function Chip({ text, vald, onPress, symbol }: { text: string; vald: boolean; onPress: () => void; symbol?: { emoji: string; category?: string } }) {
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, vald && styles.chipVald, pressed && styles.tryckt]}>
+            {symbol ? (
+                <Symbol
+                    emoji={symbol.emoji}
+                    category={symbol.category}
+                    storlek={15}
+                    färg={vald ? '#ffffff' : symbol.category ? undefined : '#0f172a'}
+                    textStyle={[styles.chipText, vald && styles.chipTextVald]}
+                />
+            ) : null}
             <Text style={[styles.chipText, vald && styles.chipTextVald]}>{text}</Text>
         </Pressable>
     );
@@ -74,6 +88,9 @@ function Chip({ text, vald, onPress }: { text: string; vald: boolean; onPress: (
 const styles = StyleSheet.create({
     rad: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
     chip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
         borderRadius: 999,
         backgroundColor: '#ffffff',
         borderWidth: 1,

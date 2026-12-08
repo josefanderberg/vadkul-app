@@ -27,6 +27,7 @@
  * skärmbilder, platspulsen) bor i components/IntroScen (Josef 30/10: introt
  * var "bara blå bakgrund och jätte tråkigt").
  */
+import { Symbol } from '@/components/Symbol';
 import { useRef, useState } from 'react';
 import {
     Animated,
@@ -233,7 +234,8 @@ export default function IntroScreen() {
                         {INTRO_KATEGORIER.map(k => (
                             <ValChip
                                 key={k}
-                                text={`${KATEGORIER[k].emoji} ${KATEGORIER[k].label}`}
+                                symbol={{ emoji: KATEGORIER[k].emoji, category: k }}
+                                text={KATEGORIER[k].label}
                                 vald={filter.kategorier.has(k as EventCategoryType)}
                                 onPress={() => filter.växlaKategori(k as EventCategoryType)}
                             />
@@ -310,12 +312,22 @@ function Sida({ width, topp, children }: { width: number; topp?: boolean; childr
 }
 
 /** Valbart chip på den blå botten (orter, kategorier, källor). */
-function ValChip({ text, vald, onPress }: { text: string; vald: boolean; onPress: () => void }) {
+/** `symbol`: kategorins ikon före texten (VADKUL#371), i textens färg. */
+function ValChip({ text, vald, onPress, symbol }: { text: string; vald: boolean; onPress: () => void; symbol?: { emoji: string; category?: string } }) {
     return (
         <Pressable
             onPress={onPress}
-            style={({ pressed }) => [styles.valChip, vald && styles.valChipVald, pressed && styles.tryckt]}
+            style={({ pressed }) => [styles.valChip, symbol && styles.valChipMedSymbol, vald && styles.valChipVald, pressed && styles.tryckt]}
         >
+            {symbol ? (
+                <Symbol
+                    emoji={symbol.emoji}
+                    category={symbol.category}
+                    storlek={16}
+                    färg={vald ? BLÅ : '#ffffff'}
+                    textStyle={[styles.valChipText, vald && styles.valChipTextVald]}
+                />
+            ) : null}
             <Text style={[styles.valChipText, vald && styles.valChipTextVald]}>{text}</Text>
         </Pressable>
     );
@@ -365,6 +377,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 13,
         paddingVertical: 8,
     },
+    valChipMedSymbol: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     valChipVald: { backgroundColor: '#ffffff' },
     valChipText: { fontSize: 14, fontWeight: '800', color: '#ffffff' },
     valChipTextVald: { color: BLÅ },

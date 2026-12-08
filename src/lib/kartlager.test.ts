@@ -68,15 +68,19 @@ describe('byggBrickor', () => {
         const sparad = byggBrickor([ev('s', 17)], { nowMs: NU, ärSparad: id => id === 's' });
         expect(sparad.features[0].properties.ikon).toBe('bricka-music-sparad');
     });
-    it('eventets egen emoji ger en egen bild, även för den valda varianten (Josef 1/11: ⚽ på kartan, 🤿 i kortet)', () => {
-        const fc = byggBrickor([ev('dyk', 17, { category: 'sport', emoji: '🤿' })], { nowMs: NU });
+    // Sedan VADKUL#371 är symbolen en egen ikon: hockeyklubban har sin egen,
+    // dykmasken (Josef 1/11: ⚽ på kartan, 🤿 i kortet) får sportens reservikon.
+    it('eventets egen emoji ger en egen bild med dess ikon, även för den valda varianten', () => {
+        const fc = byggBrickor([ev('h', 17, { category: 'sport', emoji: '🏒' })], { nowMs: NU });
         expect(fc.features[0].properties).toMatchObject({
             ikon: 'bricka-sport',
-            emojiBild: 'bricka-sport~1f93f',
-            valdEmojiBild: 'bricka-sport-vald~1f93f',
+            emojiBild: 'bricka-sport~i-hockey',
+            valdEmojiBild: 'bricka-sport-vald~i-hockey',
         });
+        const dyk = byggBrickor([ev('dyk', 17, { category: 'sport', emoji: '🤿' })], { nowMs: NU });
+        expect(dyk.features[0].properties).toMatchObject({ emojiBild: 'bricka-sport~i-trophy', valdEmojiBild: 'bricka-sport-vald~i-trophy' });
         const vald = byggBrickor([ev('dyk', 17, { category: 'sport', emoji: '🤿', pop: true })], { nowMs: NU, valtId: 'dyk' });
-        expect(vald.features[0].properties).toMatchObject({ ikon: 'bricka-sport-vald', emojiBild: 'bricka-sport-vald~1f93f', valdEmojiBild: '' });
+        expect(vald.features[0].properties).toMatchObject({ ikon: 'bricka-sport-vald', emojiBild: 'bricka-sport-vald~i-trophy', valdEmojiBild: '' });
     });
     it('ingen egen bild när brickan redan visar kortets emoji', () => {
         for (const extra of [{ category: 'sport', emoji: '⚽' }, { category: 'sport' }, { category: 'sport', emoji: '' }]) {
@@ -86,7 +90,7 @@ describe('byggBrickor', () => {
     });
     it('kyrkan och PRO har Övrigts bricka men sin egen emoji i kortet - samma på kartan', () => {
         const fc = byggBrickor([ev('k', 17, { category: 'svenskakyrkan' })], { nowMs: NU });
-        expect(fc.features[0].properties).toMatchObject({ ikon: 'bricka-other', emojiBild: 'bricka-other~26ea' });
+        expect(fc.features[0].properties).toMatchObject({ ikon: 'bricka-other', emojiBild: 'bricka-other~i-church' });
     });
     it('badgen är en bakad bild per antal, ingen för ensamma event', () => {
         expect(antalIkon(1)).toBe('');

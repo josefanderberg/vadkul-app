@@ -27,8 +27,10 @@ import { ärEgetVadkulEvent, type AppEvent } from '@/lib/appEvent';
 import { BRICKA_IMAGES } from '@/lib/brickBilder.generated';
 import { BADGE_X, BADGE_Y, BRICKA_ICON_SIZE, brickaIkon, brickansKategori } from '@/lib/brickor';
 import { EMOJI_KÄLLOR, KROPP_KÄLLOR } from '@/lib/emojiBilder.generated';
-import { emojiBild, emojiBildDelar } from '@/lib/emojiBricka';
+import { emojiBild, emojiBildDelar, ikonNamnUr } from '@/lib/emojiBricka';
 import { EMOJI_LÄGE } from '@/lib/emojiNycklar.generated';
+import { IKON_KÄLLOR } from '@/lib/ikonBilder.generated';
+import { IKON_RUTA, KROPP_BLÄCK } from '@/lib/ikonNycklar.generated';
 import { antalIkon } from '@/lib/kartlager';
 import { eventEmoji, kategoriFor } from '@/lib/kategorier';
 import { HERO_STÄDER, heroBildUrl, väljHeroMarkörer } from '@/lib/stadsHero';
@@ -50,17 +52,33 @@ function mått(nyckel: string): { width: number; height: number } | null {
     return { width: width * BRICKA_ICON_SIZE * SKALA, height: height * BRICKA_ICON_SIZE * SKALA };
 }
 
-/** Kropp + eventets egen emoji (på webbens plats, i heron-storlek), eller
- *  null när den förbakade brickan redan visar kortets emoji. */
+/** Kropp + eventets egen symbol (på webbens plats, i heron-storlek), eller
+ *  null när den förbakade brickan redan visar kortets symbol. Symbolen är
+ *  sedan VADKUL#371 en egen ikon: den lösa ikonen (IKON_KÄLLOR) i ikonens
+ *  ruta, färgad med kroppens bläck (vit på en färgad kropp). Först när ingen
+ *  ikon finns läggs emojin dit som förut. */
 function egenEmoji(ikon: string, e: AppEvent) {
     const delar = emojiBildDelar(emojiBild(ikon, eventEmoji(e), kategoriFor(brickansKategori(String(e.category))).emoji));
     const kropp = delar && KROPP_KÄLLOR[delar.kropp];
-    const emoji = delar && EMOJI_KÄLLOR[delar.id];
-    const läge = delar && EMOJI_LÄGE[delar.id];
-    if (!kropp || !emoji || !läge) return null;
+    if (!delar || !kropp) return null;
     const f = BRICKA_ICON_SIZE * SKALA;
+    const ikonNamn = ikonNamnUr(delar.id);
+    if (ikonNamn) {
+        const källa = IKON_KÄLLOR[ikonNamn];
+        if (!källa) return null;
+        const bläck = KROPP_BLÄCK[delar.kropp];
+        return {
+            kropp,
+            emoji: källa,
+            färg: bläck ? `rgb(${bläck[0]},${bläck[1]},${bläck[2]})` : '#ffffff',
+            stil: { left: IKON_RUTA.x * f, top: IKON_RUTA.y * f, width: IKON_RUTA.sida * f, height: IKON_RUTA.sida * f },
+        };
+    }
+    const emoji = EMOJI_KÄLLOR[delar.id];
+    const läge = EMOJI_LÄGE[delar.id];
+    if (!emoji || !läge) return null;
     const { width, height } = RNImage.resolveAssetSource(emoji);
-    return { kropp, emoji, stil: { left: läge.x * f, top: läge.y * f, width: width * f, height: height * f } };
+    return { kropp, emoji, färg: undefined, stil: { left: läge.x * f, top: läge.y * f, width: width * f, height: height * f } };
 }
 
 export function StadsHero({
@@ -151,7 +169,7 @@ export function StadsHero({
                             {egen ? (
                                 <>
                                     <Image source={egen.kropp} style={m} contentFit="contain" />
-                                    <Image source={egen.emoji} style={[styles.emoji, egen.stil]} contentFit="contain" />
+                                    <Image source={egen.emoji} style={[styles.emoji, egen.stil]} contentFit="contain" tintColor={egen.färg} />
                                 </>
                             ) : (
                                 <Image source={BRICKA_IMAGES[ikon]} style={m} contentFit="contain" />

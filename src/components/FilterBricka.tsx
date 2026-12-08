@@ -8,6 +8,7 @@
  * stängs så man kan klicka runt bland träffarna på kartan; trycket släpper
  * den.
  */
+import { Symbol } from '@/components/Symbol';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ikon } from '@/components/Ikon';
 import { useFilter } from '@/lib/filterContext';
@@ -27,17 +28,19 @@ export function FilterBricka() {
                 sin. Sparade filter kräver alltid synliga brickor (15/9). */}
             {[...f.kategorier].map(k => {
                 const kat = kategoriFor(k);
-                return <Bricka key={k} text={`${kat.emoji} ${kat.label}`} onPress={() => f.växlaKategori(k)} />;
+                return <Bricka key={k} symbol={{ emoji: kat.emoji, category: k }} text={kat.label} onPress={() => f.växlaKategori(k)} />;
             })}
-            {källa ? <Bricka text={`${källa.emoji} ${källa.label}`} onPress={() => f.växlaKälla(källa.key)} /> : null}
+            {källa ? <Bricka symbol={{ emoji: källa.emoji }} text={källa.label} onPress={() => f.växlaKälla(källa.key)} /> : null}
         </View>
     );
 }
 
-function Bricka({ text, onPress }: { text: string; onPress: () => void }) {
+/** `symbol`: kategorins eller källans ikon före texten (VADKUL#371). */
+function Bricka({ text, onPress, symbol }: { text: string; onPress: () => void; symbol?: { emoji: string; category?: string } }) {
     return (
-        <Pressable onPress={onPress} style={({ pressed }) => [styles.bricka, pressed && styles.tryckt]}
+        <Pressable onPress={onPress} style={({ pressed }) => [styles.bricka, symbol && styles.symbolBricka, pressed && styles.tryckt]}
             accessibilityLabel={`Släpp filtret ${text}`}>
+            {symbol ? <Symbol emoji={symbol.emoji} category={symbol.category} storlek={15} färg={symbol.category ? undefined : '#0f172a'} textStyle={styles.text} /> : null}
             <Text style={styles.text}>{text} ✕</Text>
         </Pressable>
     );
@@ -68,6 +71,7 @@ const styles = StyleSheet.create({
         elevation: 4,
     },
     sökBricka: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 240 },
+    symbolBricka: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     sökText: { flexShrink: 1 },
     tryckt: { opacity: 0.75 },
     text: { fontSize: 13, fontWeight: '800', color: '#0f172a' },

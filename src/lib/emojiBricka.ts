@@ -17,6 +17,8 @@
  */
 import { unzlibSync, zlibSync } from 'fflate';
 import { EMOJI_LÄGE } from './emojiNycklar.generated';
+import { IKON_LÄGE, KROPP_BLÄCK } from './ikonNycklar.generated';
+import { brickIkon } from './symbol';
 
 /** Emojins id: kodpunkterna utan VS16 (U+FE0F), hex med bindestreck - så
  *  "🍽" och "🍽️" blir samma. Samma regel som baka-brickor.mjs. */
@@ -28,21 +30,44 @@ export function emojiId(emoji: string): string {
         .join('-');
 }
 
-/** Avskiljaren i en sammansatt bilds nyckel: `<brickans ikon>~<emojins id>`. */
+/** Avskiljaren i en sammansatt bilds nyckel: `<brickans ikon>~<symbolens id>`. */
 const SKILJE = '~';
+/** Symbolens id när den är en egen IKON (VADKUL#371): `i-<ikonens namn>`.
+ *  Emojiernas id är hex-kodpunkter och börjar aldrig så. */
+const IKON_PRE = 'i-';
+
+/** Kategorin och om kroppen är de egna eventens gröna, ur `bricka-<kategori>[-variant]`. */
+function brickansKropp(ikon: string): { kategori: string; grön: boolean } {
+    const [kategori, ...variant] = ikon.slice('bricka-'.length).split('-');
+    return { kategori, grön: variant[0] === 'gron' };
+}
 
 /**
- * Bilden en bricka ska ha för att visa `emoji`, eller '' när den förbakade
- * brickan (`ikon`, som bär `brickansEmoji`) redan visar rätt - eller när
- * emojin inte är bakad (då får kategorins bricka stå kvar).
+ * Bilden en bricka ska ha för att visa `emoji`s symbol, eller '' när den
+ * förbakade brickan (`ikon`, bakad med `brickansEmoji`) redan visar rätt.
+ *
+ * SEDAN VADKUL#371 ÄR SYMBOLEN EN EGEN IKON (webbens brickor): emojins egen
+ * ikon, annars kategorins (lib/symbol.brickIkon). Den förbakade brickan bär
+ * ikonen för kategorins emoji, så en egen bild behövs bara när eventets ikon
+ * är en annan. Först när ingen ikon finns ritas emojin som förut - och är
+ * den inte bakad får kategorins bricka stå kvar.
  */
 export function emojiBild(ikon: string, emoji: string, brickansEmoji: string): string {
+    const { kategori, grön } = brickansKropp(ikon);
+    const visar = brickIkon(brickansEmoji, kategori, grön);
+    const vill = brickIkon(emoji, kategori, grön);
+    if (vill) return vill === visar ? '' : `${ikon}${SKILJE}${IKON_PRE}${vill}`;
     const id = emojiId(emoji);
-    if (!id || id === emojiId(brickansEmoji) || !EMOJI_LÄGE[id]) return '';
+    if (!id || (!visar && id === emojiId(brickansEmoji)) || !EMOJI_LÄGE[id]) return '';
     return `${ikon}${SKILJE}${id}`;
 }
 
-/** Delarna i en sammansatt bild: kroppen (kropp-<kategori>[-variant]) och emojins id. */
+/** Ikonens namn ur en symbols id (`i-<namn>`), eller null när symbolen är en emoji. */
+export function ikonNamnUr(id: string): string | null {
+    return id.startsWith(IKON_PRE) ? id.slice(IKON_PRE.length) : null;
+}
+
+/** Delarna i en sammansatt bild: kroppen (kropp-<kategori>[-variant]) och symbolens id. */
 export function emojiBildDelar(nyckel: string): { kropp: string; id: string } | null {
     const i = nyckel.indexOf(SKILJE);
     if (i < 0 || !nyckel.startsWith('bricka-')) return null;
@@ -226,6 +251,39 @@ export function klipp(bild: Rgba, x: number, y: number, w: number, h: number): R
         data.set(bild.data.subarray(från, från + w * 4), rad * w * 4);
     }
     return { bredd: w, höjd: h, data };
+}
+
+/** Masken i en färg: samma täckning (alfa), alla pixlar i `rgb`. Ikonerna är
+ *  bakade som enfärgade masker och får kroppens bläck här (VADKUL#371) - så
+ *  som webben ritar ikonen i brickans färg på en ljus kropp. Ny bild. */
+export function färga(mask: Rgba, rgb: readonly [number, number, number]): Rgba {
+    const data = new Uint8Array(mask.data);
+    for (let i = 0; i < data.length; i += 4) {
+        data[i] = rgb[0];
+        data[i + 1] = rgb[1];
+        data[i + 2] = rgb[2];
+    }
+    return { bredd: mask.bredd, höjd: mask.höjd, data };
+}
+
+/**
+ * Ikonens lager för en kropp (VADKUL#371), klippt ur sitt ark och i kroppens
+ * bläck, med läget i kroppens ruta - så som webben ritar ikonen:
+ *   vald kropp (dubbel upplösning) → 2x-masken i kroppens bläck
+ *   ljus kropp (sparad, guld, stjärna) → masken i kroppens bläck
+ *   färgad kropp → den vita ikonen med skugga, som den är
+ * `ark` ska vara arket ikonArk(kropp) pekar ut.
+ */
+export function ikonLager(ark: Rgba, kropp: string, namn: string): { bild: Rgba; x: number; y: number } {
+    const läge = IKON_LÄGE[namn];
+    if (!läge) throw new Error(`okänd ikon ${namn}`);
+    const bläck = KROPP_BLÄCK[kropp] ?? null;
+    const stor = ärValdKropp(kropp);
+    const cell = stor ? läge.mask2x : bläck ? läge.mask : läge.vit;
+    const klippt = klipp(ark, cell.ax, cell.ay, cell.w, cell.h);
+    // En vald kropp utan uppmätt bläck (ska inte finnas) får masken i vitt.
+    const bild = stor || bläck ? färga(klippt, bläck ?? [255, 255, 255]) : klippt;
+    return { bild, x: cell.x, y: cell.y };
 }
 
 /** `emoji` ovanpå `kropp` med övre vänstra hörnet i (x, y) - canvasens

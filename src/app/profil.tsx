@@ -15,6 +15,7 @@
  *
  * HÅRD REGEL (CLAUDE.md): appen säljer ingenting - ingen boost, inga priser.
  */
+import { Symbol } from '@/components/Symbol';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -299,7 +300,10 @@ export default function ProfilScreen() {
                 <View style={styles.kort}>
                     {KÄLLOR.filter(k => k.optIn).map(k => (
                         <View key={k.key} style={styles.växelRad}>
-                            <Text style={styles.växelText}>{k.emoji} {k.label}</Text>
+                            <View style={styles.växelSymbolRad}>
+                                <Symbol emoji={k.emoji} storlek={17} färg="#0f172a" textStyle={styles.växelText} />
+                                <Text style={styles.växelText}>{k.label}</Text>
+                            </View>
                             <Switch value={filter.optIn.has(k.key)} onValueChange={() => filter.växlaOptIn(k.key)} />
                         </View>
                     ))}
@@ -377,6 +381,7 @@ const styles = StyleSheet.create({
     stadRad: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
     stadText: { marginTop: 0 },
     växelRad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
+    växelSymbolRad: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     växelText: { fontSize: 15, fontWeight: '600', color: '#0f172a' },
     växelEtikett: { flex: 1, paddingRight: 12 },
     växelRadLuft: { marginTop: 10 },

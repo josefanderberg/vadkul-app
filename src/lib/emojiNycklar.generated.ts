@@ -4,7 +4,7 @@ export const BRICK_RUTA = { bredd: 208, höjd: 178 } as const;
 /** Den valda brickans ruta i px (DPR 5, #340) - vald-kropparna och 2x-emojierna. */
 export const BRICK_RUTA_2X = { bredd: 415, höjd: 355 } as const;
 /** Ändras när någon kropp eller emoji bakats om - appens diskcache byter mapp. */
-export const BAKNING = '9078c3ece5';
+export const BAKNING = 'b7685496c0';
 export const KROPP_NYCKLAR: readonly string[] = [
     'kropp-art',
     'kropp-art-gron',
@@ -140,6 +140,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 70,
         "y": 46
     },
+    "2668": {
+        "e": "♨️",
+        "x": 73,
+        "y": 49
+    },
     "2696": {
         "e": "⚖️",
         "x": 70,
@@ -195,6 +200,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 70,
         "y": 47
     },
+    "1f306": {
+        "e": "🌆",
+        "x": 70,
+        "y": 46
+    },
     "1f308": {
         "e": "🌈",
         "x": 70,
@@ -232,6 +242,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
     },
     "1f315": {
         "e": "🌕",
+        "x": 70,
+        "y": 46
+    },
+    "1f31e": {
+        "e": "🌞",
         "x": 70,
         "y": 46
     },
@@ -760,6 +775,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 82,
         "y": 46
     },
+    "1f40a": {
+        "e": "🐊",
+        "x": 70,
+        "y": 46
+    },
     "1f411": {
         "e": "🐑",
         "x": 71,
@@ -934,6 +954,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "e": "💡",
         "x": 84,
         "y": 47
+    },
+    "1f4a7": {
+        "e": "💧",
+        "x": 84,
+        "y": 48
     },
     "1f4ac": {
         "e": "💬",
@@ -1220,6 +1245,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 70,
         "y": 46
     },
+    "1f60a": {
+        "e": "😊",
+        "x": 70,
+        "y": 46
+    },
     "1f60e": {
         "e": "😎",
         "x": 70,
@@ -1295,10 +1325,20 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 70,
         "y": 46
     },
+    "1f6aa": {
+        "e": "🚪",
+        "x": 70,
+        "y": 46
+    },
     "1f6ab": {
         "e": "🚫",
         "x": 73,
         "y": 48
+    },
+    "1f6b0": {
+        "e": "🚰",
+        "x": 61,
+        "y": 46
     },
     "1f6b4": {
         "e": "🚴",
@@ -1524,6 +1564,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "e": "🥿",
         "x": 70,
         "y": 86
+    },
+    "1f981": {
+        "e": "🦁",
+        "x": 71,
+        "y": 46
     },
     "1f984": {
         "e": "🦄",
@@ -1815,6 +1860,11 @@ export const EMOJI_LÄGE: Record<string, { e: string; x: number; y: number }> = 
         "x": 80,
         "y": 46
     },
+    "1fa94": {
+        "e": "🪔",
+        "x": 70,
+        "y": 47
+    },
     "1faa9": {
         "e": "🪩",
         "x": 71,
@@ -1923,8 +1973,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 9,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 269,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -1932,17 +1982,26 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 9,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 538,
+        "ay": 405,
         "w": 134,
         "h": 121
+    },
+    "2668": {
+        "x": 146,
+        "y": 101,
+        "ark": 9,
+        "ax": 1345,
+        "ay": 405,
+        "w": 123,
+        "h": 115
     },
     "2696": {
         "x": 140,
         "y": 94,
         "ark": 9,
-        "ax": 807,
-        "ay": 270,
+        "ax": 269,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -1950,35 +2009,35 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 9,
-        "ax": 269,
-        "ay": 540,
+        "ax": 1345,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
     "2708": {
         "x": 140,
         "y": 94,
-        "ark": 9,
-        "ax": 538,
-        "ay": 540,
+        "ark": 10,
+        "ax": 0,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "2728": {
         "x": 142,
         "y": 99,
-        "ark": 9,
-        "ax": 0,
-        "ay": 675,
+        "ark": 10,
+        "ax": 1076,
+        "ay": 0,
         "w": 133,
         "h": 128
     },
     "2764": {
         "x": 143,
         "y": 99,
-        "ark": 9,
-        "ax": 269,
-        "ay": 675,
+        "ark": 10,
+        "ax": 1345,
+        "ay": 0,
         "w": 128,
         "h": 127
     },
@@ -2036,11 +2095,20 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "w": 133,
         "h": 133
     },
+    "1f306": {
+        "x": 140,
+        "y": 94,
+        "ark": 0,
+        "ax": 0,
+        "ay": 135,
+        "w": 135,
+        "h": 135
+    },
     "1f308": {
         "x": 140,
         "y": 95,
         "ark": 0,
-        "ax": 0,
+        "ax": 269,
         "ay": 135,
         "w": 134,
         "h": 133
@@ -2049,7 +2117,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 115,
         "ark": 0,
-        "ax": 269,
+        "ax": 538,
         "ay": 135,
         "w": 135,
         "h": 114
@@ -2058,7 +2126,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 0,
-        "ax": 538,
+        "ax": 807,
         "ay": 135,
         "w": 135,
         "h": 135
@@ -2067,7 +2135,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 0,
-        "ax": 807,
+        "ax": 1076,
         "ay": 135,
         "w": 134,
         "h": 134
@@ -2076,7 +2144,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 0,
-        "ax": 1076,
+        "ax": 1345,
         "ay": 135,
         "w": 134,
         "h": 134
@@ -2085,8 +2153,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 0,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 134,
         "h": 134
     },
@@ -2094,7 +2162,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 0,
-        "ax": 0,
+        "ax": 269,
         "ay": 270,
         "w": 133,
         "h": 133
@@ -2103,7 +2171,16 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 0,
-        "ax": 269,
+        "ax": 538,
+        "ay": 270,
+        "w": 135,
+        "h": 135
+    },
+    "1f31e": {
+        "x": 140,
+        "y": 94,
+        "ark": 0,
+        "ax": 807,
         "ay": 270,
         "w": 135,
         "h": 135
@@ -2112,7 +2189,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 97,
         "ark": 0,
-        "ax": 538,
+        "ax": 1076,
         "ay": 270,
         "w": 133,
         "h": 131
@@ -2121,7 +2198,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 103,
         "ark": 0,
-        "ax": 807,
+        "ax": 1345,
         "ay": 270,
         "w": 135,
         "h": 121
@@ -2130,8 +2207,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 106,
         "ark": 0,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 135,
         "h": 123
     },
@@ -2139,8 +2216,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 151,
         "y": 94,
         "ark": 0,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 114,
         "h": 135
     },
@@ -2148,7 +2225,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 95,
         "ark": 0,
-        "ax": 0,
+        "ax": 538,
         "ay": 405,
         "w": 126,
         "h": 134
@@ -2157,7 +2234,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 146,
         "y": 96,
         "ark": 0,
-        "ax": 269,
+        "ax": 807,
         "ay": 405,
         "w": 121,
         "h": 133
@@ -2166,7 +2243,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 0,
-        "ax": 538,
+        "ax": 1076,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -2175,7 +2252,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 95,
         "ark": 0,
-        "ax": 807,
+        "ax": 1345,
         "ay": 405,
         "w": 135,
         "h": 134
@@ -2184,8 +2261,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 0,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -2193,8 +2270,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 96,
         "ark": 0,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 131,
         "h": 133
     },
@@ -2202,7 +2279,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 147,
         "y": 94,
         "ark": 0,
-        "ax": 0,
+        "ax": 538,
         "ay": 540,
         "w": 123,
         "h": 134
@@ -2211,7 +2288,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 0,
-        "ax": 269,
+        "ax": 807,
         "ay": 540,
         "w": 125,
         "h": 135
@@ -2220,7 +2297,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 100,
         "ark": 0,
-        "ax": 538,
+        "ax": 1076,
         "ay": 540,
         "w": 130,
         "h": 125
@@ -2229,7 +2306,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 99,
         "ark": 0,
-        "ax": 807,
+        "ax": 1345,
         "ay": 540,
         "w": 128,
         "h": 125
@@ -2238,8 +2315,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 95,
         "ark": 0,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 0,
+        "ay": 675,
         "w": 130,
         "h": 133
     },
@@ -2247,8 +2324,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 95,
         "ark": 0,
-        "ax": 1345,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 126,
         "h": 129
     },
@@ -2256,7 +2333,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 153,
         "y": 96,
         "ark": 0,
-        "ax": 0,
+        "ax": 538,
         "ay": 675,
         "w": 109,
         "h": 133
@@ -2265,7 +2342,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 0,
-        "ax": 269,
+        "ax": 807,
         "ay": 675,
         "w": 135,
         "h": 135
@@ -2274,7 +2351,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 99,
         "ark": 0,
-        "ax": 538,
+        "ax": 1076,
         "ay": 675,
         "w": 131,
         "h": 125
@@ -2283,7 +2360,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 105,
         "ark": 0,
-        "ax": 807,
+        "ax": 1345,
         "ay": 675,
         "w": 127,
         "h": 110
@@ -2291,18 +2368,18 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
     "1f35e": {
         "x": 145,
         "y": 95,
-        "ark": 0,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 1,
+        "ax": 0,
+        "ay": 0,
         "w": 120,
         "h": 133
     },
     "1f368": {
         "x": 144,
         "y": 94,
-        "ark": 0,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 1,
+        "ax": 269,
+        "ay": 0,
         "w": 124,
         "h": 133
     },
@@ -2310,7 +2387,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 99,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 0,
         "w": 134,
         "h": 128
@@ -2319,7 +2396,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 104,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 0,
         "w": 127,
         "h": 120
@@ -2328,7 +2405,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 95,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 0,
         "w": 134,
         "h": 134
@@ -2337,7 +2414,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 115,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 0,
         "w": 134,
         "h": 109
@@ -2346,8 +2423,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 107,
         "ark": 1,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 133,
         "h": 120
     },
@@ -2355,8 +2432,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 107,
         "ark": 1,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 135,
         "h": 122
     },
@@ -2364,7 +2441,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 135,
         "w": 135,
         "h": 119
@@ -2373,7 +2450,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 135,
         "w": 135,
         "h": 135
@@ -2382,7 +2459,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 180,
         "y": 94,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 135,
         "w": 55,
         "h": 135
@@ -2391,7 +2468,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 135,
         "w": 133,
         "h": 135
@@ -2400,8 +2477,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 171,
         "y": 95,
         "ark": 1,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 81,
         "h": 134
     },
@@ -2409,8 +2486,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 156,
         "y": 97,
         "ark": 1,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 269,
+        "ay": 270,
         "w": 108,
         "h": 132
     },
@@ -2418,7 +2495,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 89,
         "y": 97,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 270,
         "w": 250,
         "h": 132
@@ -2427,7 +2504,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 172,
         "y": 96,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 270,
         "w": 79,
         "h": 130
@@ -2436,7 +2513,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 156,
         "y": 96,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 270,
         "w": 116,
         "h": 132
@@ -2445,7 +2522,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 108,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 270,
         "w": 117,
         "h": 111
@@ -2454,8 +2531,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 94,
         "ark": 1,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 130,
         "h": 133
     },
@@ -2463,8 +2540,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 102,
         "ark": 1,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 135,
         "h": 118
     },
@@ -2472,7 +2549,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 405,
         "w": 133,
         "h": 133
@@ -2481,7 +2558,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -2490,7 +2567,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 147,
         "y": 95,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 405,
         "w": 120,
         "h": 133
@@ -2499,7 +2576,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 97,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 405,
         "w": 128,
         "h": 129
@@ -2508,8 +2585,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 152,
         "y": 94,
         "ark": 1,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 104,
         "h": 135
     },
@@ -2517,8 +2594,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 94,
         "ark": 1,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 121,
         "h": 135
     },
@@ -2526,7 +2603,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 540,
         "w": 135,
         "h": 135
@@ -2535,7 +2612,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 540,
         "w": 135,
         "h": 135
@@ -2544,7 +2621,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 540,
         "w": 135,
         "h": 135
@@ -2553,7 +2630,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 98,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 540,
         "w": 106,
         "h": 130
@@ -2562,8 +2639,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 98,
         "ark": 1,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 0,
+        "ay": 675,
         "w": 132,
         "h": 130
     },
@@ -2571,8 +2648,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 168,
         "y": 94,
         "ark": 1,
-        "ax": 1345,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 83,
         "h": 135
     },
@@ -2580,7 +2657,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 0,
+        "ax": 538,
         "ay": 675,
         "w": 135,
         "h": 135
@@ -2589,7 +2666,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 117,
         "ark": 1,
-        "ax": 269,
+        "ax": 807,
         "ay": 675,
         "w": 134,
         "h": 90
@@ -2598,7 +2675,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 1,
-        "ax": 538,
+        "ax": 1076,
         "ay": 675,
         "w": 124,
         "h": 135
@@ -2607,7 +2684,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 1,
-        "ax": 807,
+        "ax": 1345,
         "ay": 675,
         "w": 135,
         "h": 135
@@ -2615,18 +2692,18 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
     "1f3a4": {
         "x": 140,
         "y": 95,
-        "ark": 1,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 2,
+        "ax": 0,
+        "ay": 0,
         "w": 133,
         "h": 134
     },
     "1f3a5": {
         "x": 140,
         "y": 94,
-        "ark": 1,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 2,
+        "ax": 269,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
@@ -2634,7 +2711,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 95,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 0,
         "w": 117,
         "h": 133
@@ -2643,7 +2720,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 113,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 0,
         "w": 134,
         "h": 114
@@ -2652,7 +2729,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 115,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 0,
         "w": 133,
         "h": 112
@@ -2661,7 +2738,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 0,
         "w": 126,
         "h": 135
@@ -2670,8 +2747,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 131,
         "ark": 2,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 134,
         "h": 77
     },
@@ -2679,8 +2756,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 95,
         "ark": 2,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 132,
         "h": 134
     },
@@ -2688,7 +2765,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 96,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 135,
         "w": 131,
         "h": 131
@@ -2697,7 +2774,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 112,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 135,
         "w": 135,
         "h": 117
@@ -2706,7 +2783,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 114,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 135,
         "w": 135,
         "h": 115
@@ -2715,7 +2792,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 135,
         "w": 133,
         "h": 135
@@ -2724,8 +2801,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 97,
         "ark": 2,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 133,
         "h": 132
     },
@@ -2733,8 +2810,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 95,
         "ark": 2,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 269,
+        "ay": 270,
         "w": 128,
         "h": 134
     },
@@ -2742,7 +2819,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 94,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 270,
         "w": 105,
         "h": 135
@@ -2751,7 +2828,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 96,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 270,
         "w": 131,
         "h": 131
@@ -2760,7 +2837,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 107,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 270,
         "w": 129,
         "h": 117
@@ -2769,7 +2846,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 270,
         "w": 134,
         "h": 135
@@ -2778,8 +2855,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 100,
         "ark": 2,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 123,
         "h": 126
     },
@@ -2787,8 +2864,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 94,
         "ark": 2,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 129,
         "h": 135
     },
@@ -2796,7 +2873,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 405,
         "w": 134,
         "h": 135
@@ -2805,7 +2882,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 98,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 405,
         "w": 130,
         "h": 131
@@ -2814,7 +2891,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 95,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 405,
         "w": 133,
         "h": 133
@@ -2823,7 +2900,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 115,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 405,
         "w": 125,
         "h": 105
@@ -2832,8 +2909,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 101,
         "ark": 2,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 113,
         "h": 123
     },
@@ -2841,8 +2918,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 94,
         "ark": 2,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 132,
         "h": 135
     },
@@ -2850,7 +2927,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 118,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 540,
         "w": 135,
         "h": 109
@@ -2859,7 +2936,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 128,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 540,
         "w": 135,
         "h": 101
@@ -2868,7 +2945,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 540,
         "w": 127,
         "h": 135
@@ -2877,7 +2954,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 136,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 540,
         "w": 135,
         "h": 89
@@ -2886,8 +2963,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 150,
         "ark": 2,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 0,
+        "ay": 675,
         "w": 135,
         "h": 76
     },
@@ -2895,8 +2972,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 102,
         "ark": 2,
-        "ax": 1345,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 128,
         "h": 127
     },
@@ -2904,7 +2981,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 2,
-        "ax": 0,
+        "ax": 538,
         "ay": 675,
         "w": 126,
         "h": 135
@@ -2913,7 +2990,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 2,
-        "ax": 269,
+        "ax": 807,
         "ay": 675,
         "w": 127,
         "h": 135
@@ -2922,7 +2999,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 99,
         "ark": 2,
-        "ax": 538,
+        "ax": 1076,
         "ay": 675,
         "w": 134,
         "h": 127
@@ -2931,7 +3008,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 99,
         "ark": 2,
-        "ax": 807,
+        "ax": 1345,
         "ay": 675,
         "w": 135,
         "h": 130
@@ -2939,18 +3016,18 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
     "1f3db": {
         "x": 140,
         "y": 94,
-        "ark": 2,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 3,
+        "ax": 0,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "1f3dd": {
         "x": 149,
         "y": 94,
-        "ark": 2,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 3,
+        "ax": 269,
+        "ay": 0,
         "w": 117,
         "h": 135
     },
@@ -2958,7 +3035,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 95,
         "ark": 3,
-        "ax": 0,
+        "ax": 538,
         "ay": 0,
         "w": 129,
         "h": 134
@@ -2967,7 +3044,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 99,
         "ark": 3,
-        "ax": 269,
+        "ax": 807,
         "ay": 0,
         "w": 134,
         "h": 130
@@ -2976,7 +3053,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 101,
         "ark": 3,
-        "ax": 538,
+        "ax": 1076,
         "ay": 0,
         "w": 132,
         "h": 128
@@ -2985,7 +3062,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 95,
         "ark": 3,
-        "ax": 807,
+        "ax": 1345,
         "ay": 0,
         "w": 131,
         "h": 134
@@ -2994,8 +3071,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 97,
         "ark": 3,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 135,
         "h": 132
     },
@@ -3003,8 +3080,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 119,
         "ark": 3,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 135,
         "h": 110
     },
@@ -3012,7 +3089,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 3,
-        "ax": 0,
+        "ax": 538,
         "ay": 135,
         "w": 132,
         "h": 134
@@ -3021,7 +3098,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 94,
         "ark": 3,
-        "ax": 269,
+        "ax": 807,
         "ay": 135,
         "w": 133,
         "h": 135
@@ -3030,7 +3107,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 3,
-        "ax": 538,
+        "ax": 1076,
         "ay": 135,
         "w": 135,
         "h": 135
@@ -3039,7 +3116,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 98,
         "ark": 3,
-        "ax": 807,
+        "ax": 1345,
         "ay": 135,
         "w": 131,
         "h": 131
@@ -3048,17 +3125,26 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 165,
         "y": 95,
         "ark": 3,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 85,
         "h": 134
+    },
+    "1f40a": {
+        "x": 141,
+        "y": 95,
+        "ark": 3,
+        "ax": 269,
+        "ay": 270,
+        "w": 130,
+        "h": 133
     },
     "1f411": {
         "x": 142,
         "y": 100,
         "ark": 3,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 132,
         "h": 127
     },
@@ -3066,7 +3152,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 3,
-        "ax": 0,
+        "ax": 807,
         "ay": 270,
         "w": 133,
         "h": 135
@@ -3075,7 +3161,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 94,
         "ark": 3,
-        "ax": 269,
+        "ax": 1076,
         "ay": 270,
         "w": 130,
         "h": 135
@@ -3084,7 +3170,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 99,
         "ark": 3,
-        "ax": 538,
+        "ax": 1345,
         "ay": 270,
         "w": 125,
         "h": 126
@@ -3093,8 +3179,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 113,
         "ark": 3,
-        "ax": 807,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 125,
         "h": 96
     },
@@ -3102,8 +3188,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 102,
         "ark": 3,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 134,
         "h": 118
     },
@@ -3111,8 +3197,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 112,
         "ark": 3,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 125,
         "h": 102
     },
@@ -3120,7 +3206,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 3,
-        "ax": 0,
+        "ax": 807,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -3129,7 +3215,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 154,
         "y": 102,
         "ark": 3,
-        "ax": 269,
+        "ax": 1076,
         "ay": 405,
         "w": 121,
         "h": 117
@@ -3138,7 +3224,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 3,
-        "ax": 538,
+        "ax": 1345,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -3147,8 +3233,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 98,
         "ark": 3,
-        "ax": 807,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 135,
         "h": 126
     },
@@ -3156,8 +3242,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 3,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 135,
         "h": 133
     },
@@ -3165,8 +3251,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 118,
         "ark": 3,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 132,
         "h": 111
     },
@@ -3174,7 +3260,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 136,
         "ark": 3,
-        "ax": 0,
+        "ax": 807,
         "ay": 540,
         "w": 134,
         "h": 53
@@ -3183,7 +3269,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 96,
         "ark": 3,
-        "ax": 269,
+        "ax": 1076,
         "ay": 540,
         "w": 130,
         "h": 130
@@ -3192,7 +3278,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 94,
         "ark": 3,
-        "ax": 538,
+        "ax": 1345,
         "ay": 540,
         "w": 117,
         "h": 135
@@ -3201,8 +3287,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 3,
-        "ax": 807,
-        "ay": 540,
+        "ax": 0,
+        "ay": 675,
         "w": 128,
         "h": 135
     },
@@ -3210,8 +3296,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 120,
         "ark": 3,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 135,
         "h": 108
     },
@@ -3219,8 +3305,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 3,
-        "ax": 1345,
-        "ay": 540,
+        "ax": 538,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -3228,7 +3314,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 3,
-        "ax": 0,
+        "ax": 807,
         "ay": 675,
         "w": 134,
         "h": 134
@@ -3237,7 +3323,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 74,
         "y": 94,
         "ark": 3,
-        "ax": 269,
+        "ax": 1076,
         "ay": 675,
         "w": 269,
         "h": 135
@@ -3246,7 +3332,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 154,
         "y": 94,
         "ark": 3,
-        "ax": 538,
+        "ax": 1345,
         "ay": 675,
         "w": 114,
         "h": 135
@@ -3254,27 +3340,27 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
     "1f469-200d-1f3eb": {
         "x": 143,
         "y": 99,
-        "ark": 3,
-        "ax": 807,
-        "ay": 675,
+        "ark": 4,
+        "ax": 0,
+        "ay": 0,
         "w": 129,
         "h": 130
     },
     "1f469-200d-1f52c": {
         "x": 160,
         "y": 99,
-        "ark": 3,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 4,
+        "ax": 269,
+        "ay": 0,
         "w": 106,
         "h": 130
     },
     "1f46f": {
         "x": 143,
         "y": 94,
-        "ark": 3,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 4,
+        "ax": 538,
+        "ay": 0,
         "w": 121,
         "h": 135
     },
@@ -3282,7 +3368,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 96,
         "ark": 4,
-        "ax": 0,
+        "ax": 807,
         "ay": 0,
         "w": 134,
         "h": 133
@@ -3291,7 +3377,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 269,
+        "ax": 1076,
         "ay": 0,
         "w": 135,
         "h": 135
@@ -3300,7 +3386,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 100,
         "ark": 4,
-        "ax": 538,
+        "ax": 1345,
         "ay": 0,
         "w": 135,
         "h": 122
@@ -3309,8 +3395,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 4,
-        "ax": 807,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 128,
         "h": 135
     },
@@ -3318,8 +3404,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 160,
         "y": 97,
         "ark": 4,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 96,
         "h": 132
     },
@@ -3327,8 +3413,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -3336,7 +3422,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 4,
-        "ax": 0,
+        "ax": 807,
         "ay": 135,
         "w": 125,
         "h": 135
@@ -3345,7 +3431,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 146,
         "y": 94,
         "ark": 4,
-        "ax": 269,
+        "ax": 1076,
         "ay": 135,
         "w": 126,
         "h": 135
@@ -3354,7 +3440,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 4,
-        "ax": 538,
+        "ax": 1345,
         "ay": 135,
         "w": 133,
         "h": 135
@@ -3363,17 +3449,26 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 168,
         "y": 96,
         "ark": 4,
-        "ax": 807,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 79,
         "h": 131
+    },
+    "1f4a7": {
+        "x": 168,
+        "y": 99,
+        "ark": 4,
+        "ax": 269,
+        "ay": 270,
+        "w": 78,
+        "h": 128
     },
     "1f4ac": {
         "x": 141,
         "y": 95,
         "ark": 4,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 133,
         "h": 133
     },
@@ -3381,8 +3476,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 99,
         "ark": 4,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 807,
+        "ay": 270,
         "w": 122,
         "h": 125
     },
@@ -3390,7 +3485,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 161,
         "y": 99,
         "ark": 4,
-        "ax": 0,
+        "ax": 1076,
         "ay": 270,
         "w": 94,
         "h": 125
@@ -3399,7 +3494,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 269,
+        "ax": 1345,
         "ay": 270,
         "w": 135,
         "h": 135
@@ -3408,8 +3503,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 107,
         "ark": 4,
-        "ax": 538,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 135,
         "h": 122
     },
@@ -3417,8 +3512,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 99,
         "ark": 4,
-        "ax": 807,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 124,
         "h": 125
     },
@@ -3426,8 +3521,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 99,
         "ark": 4,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 130,
         "h": 125
     },
@@ -3435,8 +3530,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -3444,7 +3539,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 0,
+        "ax": 1076,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -3453,7 +3548,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 269,
+        "ax": 1345,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -3462,8 +3557,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 538,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -3471,8 +3566,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 807,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -3480,8 +3575,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 111,
         "ark": 4,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 125,
         "h": 101
     },
@@ -3489,8 +3584,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 78,
         "y": 94,
         "ark": 4,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 807,
+        "ay": 540,
         "w": 265,
         "h": 135
     },
@@ -3498,7 +3593,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 155,
         "y": 97,
         "ark": 4,
-        "ax": 0,
+        "ax": 1076,
         "ay": 540,
         "w": 106,
         "h": 130
@@ -3507,7 +3602,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 98,
         "ark": 4,
-        "ax": 269,
+        "ax": 1345,
         "ay": 540,
         "w": 118,
         "h": 121
@@ -3516,8 +3611,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 538,
-        "ay": 540,
+        "ax": 0,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -3525,8 +3620,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 807,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -3534,8 +3629,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 538,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -3543,8 +3638,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 1345,
-        "ay": 540,
+        "ax": 807,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -3552,7 +3647,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 95,
         "ark": 4,
-        "ax": 0,
+        "ax": 1076,
         "ay": 675,
         "w": 127,
         "h": 134
@@ -3561,7 +3656,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 4,
-        "ax": 269,
+        "ax": 1345,
         "ay": 675,
         "w": 135,
         "h": 135
@@ -3569,36 +3664,36 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
     "1f4e7": {
         "x": 140,
         "y": 94,
-        "ark": 4,
-        "ax": 538,
-        "ay": 675,
+        "ark": 5,
+        "ax": 0,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "1f4e9": {
         "x": 140,
         "y": 94,
-        "ark": 4,
-        "ax": 807,
-        "ay": 675,
+        "ark": 5,
+        "ax": 269,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "1f4ec": {
         "x": 145,
         "y": 100,
-        "ark": 4,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 5,
+        "ax": 538,
+        "ay": 0,
         "w": 125,
         "h": 129
     },
     "1f4f1": {
         "x": 171,
         "y": 94,
-        "ark": 4,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 5,
+        "ax": 807,
+        "ay": 0,
         "w": 74,
         "h": 135
     },
@@ -3606,7 +3701,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 126,
         "ark": 5,
-        "ax": 0,
+        "ax": 1076,
         "ay": 0,
         "w": 135,
         "h": 94
@@ -3615,7 +3710,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 102,
         "ark": 5,
-        "ax": 269,
+        "ax": 1345,
         "ay": 0,
         "w": 135,
         "h": 118
@@ -3624,8 +3719,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 538,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -3633,8 +3728,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 807,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -3642,8 +3737,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -3651,8 +3746,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 807,
+        "ay": 135,
         "w": 135,
         "h": 134
     },
@@ -3660,7 +3755,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 156,
         "y": 94,
         "ark": 5,
-        "ax": 0,
+        "ax": 1076,
         "ay": 135,
         "w": 105,
         "h": 135
@@ -3669,7 +3764,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 269,
+        "ax": 1345,
         "ay": 135,
         "w": 135,
         "h": 135
@@ -3678,8 +3773,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 538,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 135,
         "h": 135
     },
@@ -3687,8 +3782,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 807,
-        "ay": 135,
+        "ax": 269,
+        "ay": 270,
         "w": 135,
         "h": 135
     },
@@ -3696,8 +3791,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 135,
         "h": 135
     },
@@ -3705,8 +3800,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 97,
         "ark": 5,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 807,
+        "ay": 270,
         "w": 133,
         "h": 132
     },
@@ -3714,7 +3809,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 151,
         "y": 94,
         "ark": 5,
-        "ax": 0,
+        "ax": 1076,
         "ay": 270,
         "w": 117,
         "h": 135
@@ -3723,7 +3818,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 94,
         "ark": 5,
-        "ax": 269,
+        "ax": 1345,
         "ay": 270,
         "w": 122,
         "h": 133
@@ -3732,8 +3827,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 150,
         "y": 94,
         "ark": 5,
-        "ax": 538,
-        "ay": 270,
+        "ax": 0,
+        "ay": 405,
         "w": 100,
         "h": 135
     },
@@ -3741,8 +3836,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 807,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -3750,8 +3845,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 154,
         "y": 94,
         "ark": 5,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 120,
         "h": 135
     },
@@ -3759,8 +3854,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 138,
         "ark": 5,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 135,
         "h": 49
     },
@@ -3768,7 +3863,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 150,
         "y": 96,
         "ark": 5,
-        "ax": 0,
+        "ax": 1076,
         "ay": 405,
         "w": 115,
         "h": 133
@@ -3777,7 +3872,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 269,
+        "ax": 1345,
         "ay": 405,
         "w": 135,
         "h": 135
@@ -3786,8 +3881,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 163,
         "y": 94,
         "ark": 5,
-        "ax": 538,
-        "ay": 405,
+        "ax": 0,
+        "ay": 540,
         "w": 87,
         "h": 135
     },
@@ -3795,8 +3890,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 807,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -3804,8 +3899,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -3813,8 +3908,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 807,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -3822,7 +3917,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 99,
         "ark": 5,
-        "ax": 0,
+        "ax": 1076,
         "ay": 540,
         "w": 127,
         "h": 128
@@ -3831,7 +3926,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 109,
         "ark": 5,
-        "ax": 269,
+        "ax": 1345,
         "ay": 540,
         "w": 135,
         "h": 120
@@ -3840,48 +3935,12 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 5,
-        "ax": 538,
-        "ay": 540,
-        "w": 135,
-        "h": 135
-    },
-    "1f5bc": {
-        "x": 140,
-        "y": 94,
-        "ark": 5,
-        "ax": 807,
-        "ay": 540,
-        "w": 135,
-        "h": 135
-    },
-    "1f5d3": {
-        "x": 140,
-        "y": 94,
-        "ark": 5,
-        "ax": 1076,
-        "ay": 540,
-        "w": 135,
-        "h": 135
-    },
-    "1f5e3": {
-        "x": 145,
-        "y": 119,
-        "ark": 5,
-        "ax": 1345,
-        "ay": 540,
-        "w": 130,
-        "h": 110
-    },
-    "1f5fa": {
-        "x": 140,
-        "y": 94,
-        "ark": 5,
         "ax": 0,
         "ay": 675,
         "w": 135,
         "h": 135
     },
-    "1f60e": {
+    "1f5bc": {
         "x": 140,
         "y": 94,
         "ark": 5,
@@ -3890,7 +3949,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "w": 135,
         "h": 135
     },
-    "1f64f": {
+    "1f5d3": {
         "x": 140,
         "y": 94,
         "ark": 5,
@@ -3899,30 +3958,75 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "w": 135,
         "h": 135
     },
-    "1f680": {
-        "x": 140,
-        "y": 99,
+    "1f5e3": {
+        "x": 145,
+        "y": 119,
         "ark": 5,
         "ax": 807,
         "ay": 675,
-        "w": 135,
-        "h": 129
+        "w": 130,
+        "h": 110
     },
-    "1f682": {
+    "1f5fa": {
         "x": 140,
         "y": 94,
         "ark": 5,
         "ax": 1076,
         "ay": 675,
         "w": 135,
+        "h": 135
+    },
+    "1f60a": {
+        "x": 140,
+        "y": 94,
+        "ark": 5,
+        "ax": 1345,
+        "ay": 675,
+        "w": 135,
+        "h": 135
+    },
+    "1f60e": {
+        "x": 140,
+        "y": 94,
+        "ark": 6,
+        "ax": 0,
+        "ay": 0,
+        "w": 135,
+        "h": 135
+    },
+    "1f64f": {
+        "x": 140,
+        "y": 94,
+        "ark": 6,
+        "ax": 269,
+        "ay": 0,
+        "w": 135,
+        "h": 135
+    },
+    "1f680": {
+        "x": 140,
+        "y": 99,
+        "ark": 6,
+        "ax": 538,
+        "ay": 0,
+        "w": 135,
+        "h": 129
+    },
+    "1f682": {
+        "x": 140,
+        "y": 94,
+        "ark": 6,
+        "ax": 807,
+        "ay": 0,
+        "w": 135,
         "h": 132
     },
     "1f686": {
         "x": 149,
         "y": 95,
-        "ark": 5,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 6,
+        "ax": 1076,
+        "ay": 0,
         "w": 126,
         "h": 134
     },
@@ -3930,7 +4034,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 113,
         "ark": 6,
-        "ax": 0,
+        "ax": 1345,
         "ay": 0,
         "w": 135,
         "h": 116
@@ -3939,8 +4043,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 101,
         "ark": 6,
-        "ax": 269,
-        "ay": 0,
+        "ax": 0,
+        "ay": 135,
         "w": 135,
         "h": 125
     },
@@ -3948,8 +4052,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 119,
         "ark": 6,
-        "ax": 538,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 135,
         "h": 107
     },
@@ -3957,8 +4061,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 107,
         "ark": 6,
-        "ax": 807,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 134,
         "h": 119
     },
@@ -3966,8 +4070,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 101,
         "ark": 6,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 807,
+        "ay": 135,
         "w": 130,
         "h": 124
     },
@@ -3975,8 +4079,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 123,
         "ark": 6,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 1076,
+        "ay": 135,
         "w": 135,
         "h": 80
     },
@@ -3984,7 +4088,7 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 160,
         "ark": 6,
-        "ax": 0,
+        "ax": 1345,
         "ay": 135,
         "w": 135,
         "h": 66
@@ -3993,8 +4097,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 173,
         "y": 94,
         "ark": 6,
-        "ax": 269,
-        "ay": 135,
+        "ax": 0,
+        "ay": 270,
         "w": 69,
         "h": 135
     },
@@ -4002,8 +4106,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 95,
         "ark": 6,
-        "ax": 538,
-        "ay": 135,
+        "ax": 269,
+        "ay": 270,
         "w": 132,
         "h": 134
     },
@@ -4011,26 +4115,44 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 152,
         "y": 95,
         "ark": 6,
-        "ax": 807,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 105,
         "h": 133
+    },
+    "1f6aa": {
+        "x": 140,
+        "y": 94,
+        "ark": 6,
+        "ax": 807,
+        "ay": 270,
+        "w": 135,
+        "h": 135
     },
     "1f6ab": {
         "x": 145,
         "y": 99,
         "ark": 6,
         "ax": 1076,
-        "ay": 135,
+        "ay": 270,
         "w": 125,
         "h": 125
+    },
+    "1f6b0": {
+        "x": 123,
+        "y": 94,
+        "ark": 6,
+        "ax": 1345,
+        "ay": 270,
+        "w": 135,
+        "h": 135
     },
     "1f6b4": {
         "x": 141,
         "y": 98,
         "ark": 6,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 0,
+        "ay": 405,
         "w": 133,
         "h": 131
     },
@@ -4038,8 +4160,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 178,
         "y": 100,
         "ark": 6,
-        "ax": 0,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 64,
         "h": 129
     },
@@ -4047,8 +4169,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 6,
-        "ax": 269,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -4056,8 +4178,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 6,
-        "ax": 538,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -4065,8 +4187,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 6,
-        "ax": 807,
-        "ay": 270,
+        "ax": 1076,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -4074,8 +4196,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 96,
         "ark": 6,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 1345,
+        "ay": 405,
         "w": 131,
         "h": 131
     },
@@ -4083,8 +4205,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 142,
         "y": 94,
         "ark": 6,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 0,
+        "ay": 540,
         "w": 131,
         "h": 135
     },
@@ -4092,8 +4214,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 6,
-        "ax": 0,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -4101,8 +4223,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 162,
         "y": 94,
         "ark": 6,
-        "ax": 269,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 92,
         "h": 135
     },
@@ -4110,8 +4232,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 108,
         "ark": 6,
-        "ax": 538,
-        "ay": 405,
+        "ax": 807,
+        "ay": 540,
         "w": 134,
         "h": 117
     },
@@ -4119,8 +4241,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 121,
         "ark": 6,
-        "ax": 807,
-        "ay": 405,
+        "ax": 1076,
+        "ay": 540,
         "w": 135,
         "h": 108
     },
@@ -4128,8 +4250,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 120,
         "ark": 6,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 1345,
+        "ay": 540,
         "w": 135,
         "h": 92
     },
@@ -4137,8 +4259,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 122,
         "ark": 6,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 0,
+        "ay": 675,
         "w": 134,
         "h": 91
     },
@@ -4146,8 +4268,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 6,
-        "ax": 0,
-        "ay": 540,
+        "ax": 269,
+        "ay": 675,
         "w": 128,
         "h": 135
     },
@@ -4155,8 +4277,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 6,
-        "ax": 269,
-        "ay": 540,
+        "ax": 538,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -4164,8 +4286,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 96,
         "ark": 6,
-        "ax": 538,
-        "ay": 540,
+        "ax": 807,
+        "ay": 675,
         "w": 126,
         "h": 129
     },
@@ -4173,8 +4295,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 128,
         "ark": 6,
-        "ax": 807,
-        "ay": 540,
+        "ax": 1076,
+        "ay": 675,
         "w": 134,
         "h": 90
     },
@@ -4182,71 +4304,71 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 95,
         "ark": 6,
-        "ax": 1076,
-        "ay": 540,
+        "ax": 1345,
+        "ay": 675,
         "w": 120,
         "h": 127
     },
     "1f917": {
         "x": 140,
         "y": 94,
-        "ark": 6,
-        "ax": 1345,
-        "ay": 540,
+        "ark": 7,
+        "ax": 0,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "1f91d": {
         "x": 140,
         "y": 125,
-        "ark": 6,
-        "ax": 0,
-        "ay": 675,
+        "ark": 7,
+        "ax": 269,
+        "ay": 0,
         "w": 135,
         "h": 90
     },
     "1f920": {
         "x": 145,
         "y": 96,
-        "ark": 6,
-        "ax": 269,
-        "ay": 675,
+        "ark": 7,
+        "ax": 538,
+        "ay": 0,
         "w": 126,
         "h": 132
     },
     "1f93c": {
         "x": 141,
         "y": 99,
-        "ark": 6,
-        "ax": 538,
-        "ay": 675,
+        "ark": 7,
+        "ax": 807,
+        "ay": 0,
         "w": 133,
         "h": 123
     },
     "1f93e": {
         "x": 141,
         "y": 94,
-        "ark": 6,
-        "ax": 807,
-        "ay": 675,
+        "ark": 7,
+        "ax": 1076,
+        "ay": 0,
         "w": 133,
         "h": 135
     },
     "1f93f": {
         "x": 145,
         "y": 95,
-        "ark": 6,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 7,
+        "ax": 1345,
+        "ay": 0,
         "w": 130,
         "h": 134
     },
     "1f941": {
         "x": 152,
         "y": 95,
-        "ark": 6,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 7,
+        "ax": 0,
+        "ay": 135,
         "w": 109,
         "h": 131
     },
@@ -4254,8 +4376,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 149,
         "y": 100,
         "ark": 7,
-        "ax": 0,
-        "ay": 0,
+        "ax": 269,
+        "ay": 135,
         "w": 112,
         "h": 126
     },
@@ -4263,8 +4385,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 146,
         "y": 97,
         "ark": 7,
-        "ax": 269,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 124,
         "h": 130
     },
@@ -4272,8 +4394,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 7,
-        "ax": 538,
-        "ay": 0,
+        "ax": 807,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -4281,8 +4403,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 134,
         "ark": 7,
-        "ax": 807,
-        "ay": 0,
+        "ax": 1076,
+        "ay": 135,
         "w": 135,
         "h": 95
     },
@@ -4290,8 +4412,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 119,
         "ark": 7,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 1345,
+        "ay": 135,
         "w": 135,
         "h": 92
     },
@@ -4299,8 +4421,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 108,
         "ark": 7,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 0,
+        "ay": 270,
         "w": 135,
         "h": 107
     },
@@ -4308,8 +4430,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 7,
-        "ax": 0,
-        "ay": 135,
+        "ax": 269,
+        "ay": 270,
         "w": 134,
         "h": 134
     },
@@ -4317,8 +4439,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 96,
         "ark": 7,
-        "ax": 269,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 135,
         "h": 133
     },
@@ -4326,8 +4448,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 94,
         "ark": 7,
-        "ax": 538,
-        "ay": 135,
+        "ax": 807,
+        "ay": 270,
         "w": 134,
         "h": 133
     },
@@ -4335,8 +4457,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 95,
         "ark": 7,
-        "ax": 807,
-        "ay": 135,
+        "ax": 1076,
+        "ay": 270,
         "w": 135,
         "h": 134
     },
@@ -4344,8 +4466,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 106,
         "ark": 7,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 1345,
+        "ay": 270,
         "w": 134,
         "h": 112
     },
@@ -4353,8 +4475,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 156,
         "y": 98,
         "ark": 7,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 0,
+        "ay": 405,
         "w": 103,
         "h": 127
     },
@@ -4362,8 +4484,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 147,
         "y": 108,
         "ark": 7,
-        "ax": 0,
-        "ay": 270,
+        "ax": 269,
+        "ay": 405,
         "w": 121,
         "h": 111
     },
@@ -4371,8 +4493,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 113,
         "ark": 7,
-        "ax": 269,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 132,
         "h": 116
     },
@@ -4380,8 +4502,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 171,
         "y": 96,
         "ark": 7,
-        "ax": 538,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 70,
         "h": 132
     },
@@ -4389,8 +4511,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 113,
         "ark": 7,
-        "ax": 807,
-        "ay": 270,
+        "ax": 1076,
+        "ay": 405,
         "w": 133,
         "h": 115
     },
@@ -4398,8 +4520,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 167,
         "y": 95,
         "ark": 7,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 1345,
+        "ay": 405,
         "w": 81,
         "h": 133
     },
@@ -4407,8 +4529,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 108,
         "ark": 7,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 0,
+        "ay": 540,
         "w": 135,
         "h": 92
     },
@@ -4416,8 +4538,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 7,
-        "ax": 0,
-        "ay": 405,
+        "ax": 269,
+        "ay": 540,
         "w": 124,
         "h": 135
     },
@@ -4425,17 +4547,26 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 174,
         "ark": 7,
-        "ax": 269,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 135,
         "h": 51
+    },
+    "1f981": {
+        "x": 142,
+        "y": 95,
+        "ark": 7,
+        "ax": 807,
+        "ay": 540,
+        "w": 126,
+        "h": 134
     },
     "1f984": {
         "x": 140,
         "y": 94,
         "ark": 7,
-        "ax": 538,
-        "ay": 405,
+        "ax": 1076,
+        "ay": 540,
         "w": 135,
         "h": 135
     },
@@ -4443,8 +4574,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 97,
         "ark": 7,
-        "ax": 807,
-        "ay": 405,
+        "ax": 1345,
+        "ay": 540,
         "w": 132,
         "h": 129
     },
@@ -4452,8 +4583,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 163,
         "y": 94,
         "ark": 7,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 0,
+        "ay": 675,
         "w": 92,
         "h": 135
     },
@@ -4461,8 +4592,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 104,
         "ark": 7,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 269,
+        "ay": 675,
         "w": 135,
         "h": 115
     },
@@ -4470,8 +4601,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 94,
         "ark": 7,
-        "ax": 0,
-        "ay": 540,
+        "ax": 538,
+        "ay": 675,
         "w": 128,
         "h": 135
     },
@@ -4479,8 +4610,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 104,
         "ark": 7,
-        "ax": 269,
-        "ay": 540,
+        "ax": 807,
+        "ay": 675,
         "w": 135,
         "h": 125
     },
@@ -4488,8 +4619,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 97,
         "ark": 7,
-        "ax": 538,
-        "ay": 540,
+        "ax": 1076,
+        "ay": 675,
         "w": 135,
         "h": 130
     },
@@ -4497,80 +4628,80 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 154,
         "y": 95,
         "ark": 7,
-        "ax": 807,
-        "ay": 540,
+        "ax": 1345,
+        "ay": 675,
         "w": 109,
         "h": 134
     },
     "1f9b5": {
         "x": 179,
         "y": 94,
-        "ark": 7,
-        "ax": 1076,
-        "ay": 540,
+        "ark": 8,
+        "ax": 0,
+        "ay": 0,
         "w": 63,
         "h": 135
     },
     "1f9b7": {
         "x": 144,
         "y": 95,
-        "ark": 7,
-        "ax": 1345,
-        "ay": 540,
+        "ark": 8,
+        "ax": 269,
+        "ay": 0,
         "w": 128,
         "h": 134
     },
     "1f9c0": {
         "x": 140,
         "y": 113,
-        "ark": 7,
-        "ax": 0,
-        "ay": 675,
+        "ark": 8,
+        "ax": 538,
+        "ay": 0,
         "w": 135,
         "h": 99
     },
     "1f9c0-1f377": {
         "x": 85,
         "y": 95,
-        "ark": 7,
-        "ax": 269,
-        "ay": 675,
+        "ark": 8,
+        "ax": 807,
+        "ay": 0,
         "w": 247,
         "h": 134
     },
     "1f9c1": {
         "x": 150,
         "y": 94,
-        "ark": 7,
-        "ax": 538,
-        "ay": 675,
+        "ark": 8,
+        "ax": 1076,
+        "ay": 0,
         "w": 116,
         "h": 135
     },
     "1f9c3": {
         "x": 163,
         "y": 94,
-        "ark": 7,
-        "ax": 807,
-        "ay": 675,
+        "ark": 8,
+        "ax": 1345,
+        "ay": 0,
         "w": 91,
         "h": 135
     },
     "1f9c7": {
         "x": 140,
         "y": 111,
-        "ark": 7,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 8,
+        "ax": 0,
+        "ay": 135,
         "w": 135,
         "h": 103
     },
     "1f9ca": {
         "x": 140,
         "y": 115,
-        "ark": 7,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 8,
+        "ax": 269,
+        "ay": 135,
         "w": 135,
         "h": 108
     },
@@ -4578,8 +4709,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 184,
         "y": 96,
         "ark": 8,
-        "ax": 0,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 47,
         "h": 133
     },
@@ -4587,8 +4718,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 8,
-        "ax": 269,
-        "ay": 0,
+        "ax": 807,
+        "ay": 135,
         "w": 135,
         "h": 135
     },
@@ -4596,8 +4727,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 151,
         "y": 95,
         "ark": 8,
-        "ax": 538,
-        "ay": 0,
+        "ax": 1076,
+        "ay": 135,
         "w": 117,
         "h": 134
     },
@@ -4605,8 +4736,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 155,
         "y": 97,
         "ark": 8,
-        "ax": 807,
-        "ay": 0,
+        "ax": 1345,
+        "ay": 135,
         "w": 110,
         "h": 132
     },
@@ -4614,8 +4745,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 99,
         "ark": 8,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 0,
+        "ay": 270,
         "w": 130,
         "h": 130
     },
@@ -4623,8 +4754,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 150,
         "y": 99,
         "ark": 8,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 269,
+        "ay": 270,
         "w": 118,
         "h": 130
     },
@@ -4632,8 +4763,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 94,
         "ark": 8,
-        "ax": 0,
-        "ay": 135,
+        "ax": 538,
+        "ay": 270,
         "w": 120,
         "h": 135
     },
@@ -4641,8 +4772,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 95,
         "ark": 8,
-        "ax": 269,
-        "ay": 135,
+        "ax": 807,
+        "ay": 270,
         "w": 120,
         "h": 133
     },
@@ -4650,8 +4781,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 160,
         "y": 99,
         "ark": 8,
-        "ax": 538,
-        "ay": 135,
+        "ax": 1076,
+        "ay": 270,
         "w": 97,
         "h": 130
     },
@@ -4659,8 +4790,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 160,
         "y": 99,
         "ark": 8,
-        "ax": 807,
-        "ay": 135,
+        "ax": 1345,
+        "ay": 270,
         "w": 115,
         "h": 130
     },
@@ -4668,8 +4799,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 76,
         "y": 94,
         "ark": 8,
-        "ax": 1076,
-        "ay": 135,
+        "ax": 0,
+        "ay": 405,
         "w": 267,
         "h": 135
     },
@@ -4677,8 +4808,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 148,
         "y": 94,
         "ark": 8,
-        "ax": 1345,
-        "ay": 135,
+        "ax": 269,
+        "ay": 405,
         "w": 119,
         "h": 135
     },
@@ -4686,8 +4817,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 8,
-        "ax": 0,
-        "ay": 270,
+        "ax": 538,
+        "ay": 405,
         "w": 135,
         "h": 135
     },
@@ -4695,8 +4826,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 8,
-        "ax": 269,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 124,
         "h": 135
     },
@@ -4704,8 +4835,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 98,
         "ark": 8,
-        "ax": 538,
-        "ay": 270,
+        "ax": 1076,
+        "ay": 405,
         "w": 129,
         "h": 127
     },
@@ -4713,8 +4844,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 97,
         "ark": 8,
-        "ax": 807,
-        "ay": 270,
+        "ax": 1345,
+        "ay": 405,
         "w": 118,
         "h": 132
     },
@@ -4722,8 +4853,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 150,
         "y": 94,
         "ark": 8,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 0,
+        "ay": 540,
         "w": 118,
         "h": 135
     },
@@ -4731,8 +4862,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 158,
         "y": 100,
         "ark": 8,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 269,
+        "ay": 540,
         "w": 97,
         "h": 129
     },
@@ -4740,8 +4871,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 102,
         "ark": 8,
-        "ax": 0,
-        "ay": 405,
+        "ax": 538,
+        "ay": 540,
         "w": 135,
         "h": 119
     },
@@ -4749,8 +4880,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 168,
         "y": 95,
         "ark": 8,
-        "ax": 269,
-        "ay": 405,
+        "ax": 807,
+        "ay": 540,
         "w": 80,
         "h": 133
     },
@@ -4758,8 +4889,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 153,
         "y": 94,
         "ark": 8,
-        "ax": 538,
-        "ay": 405,
+        "ax": 1076,
+        "ay": 540,
         "w": 109,
         "h": 134
     },
@@ -4767,8 +4898,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 8,
-        "ax": 807,
-        "ay": 405,
+        "ax": 1345,
+        "ay": 540,
         "w": 133,
         "h": 133
     },
@@ -4776,8 +4907,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 99,
         "ark": 8,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 0,
+        "ay": 675,
         "w": 135,
         "h": 125
     },
@@ -4785,8 +4916,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 8,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 269,
+        "ay": 675,
         "w": 135,
         "h": 135
     },
@@ -4794,8 +4925,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 8,
-        "ax": 0,
-        "ay": 540,
+        "ax": 538,
+        "ay": 675,
         "w": 130,
         "h": 135
     },
@@ -4803,8 +4934,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 94,
         "ark": 8,
-        "ax": 269,
-        "ay": 540,
+        "ax": 807,
+        "ay": 675,
         "w": 135,
         "h": 134
     },
@@ -4812,8 +4943,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 96,
         "ark": 8,
-        "ax": 538,
-        "ay": 540,
+        "ax": 1076,
+        "ay": 675,
         "w": 126,
         "h": 133
     },
@@ -4821,80 +4952,80 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 8,
-        "ax": 807,
-        "ay": 540,
+        "ax": 1345,
+        "ay": 675,
         "w": 128,
         "h": 135
     },
     "1f9f5": {
         "x": 158,
         "y": 94,
-        "ark": 8,
-        "ax": 1076,
-        "ay": 540,
+        "ark": 9,
+        "ax": 0,
+        "ay": 0,
         "w": 96,
         "h": 134
     },
     "1f9f6": {
         "x": 140,
         "y": 94,
-        "ark": 8,
-        "ax": 1345,
-        "ay": 540,
+        "ark": 9,
+        "ax": 269,
+        "ay": 0,
         "w": 129,
         "h": 135
     },
     "1f9f7": {
         "x": 141,
         "y": 96,
-        "ark": 8,
-        "ax": 0,
-        "ay": 675,
+        "ark": 9,
+        "ax": 538,
+        "ay": 0,
         "w": 132,
         "h": 133
     },
     "1f9f8": {
         "x": 141,
         "y": 95,
-        "ark": 8,
-        "ax": 269,
-        "ay": 675,
+        "ark": 9,
+        "ax": 807,
+        "ay": 0,
         "w": 131,
         "h": 134
     },
     "1f9f9": {
         "x": 142,
         "y": 96,
-        "ark": 8,
-        "ax": 538,
-        "ay": 675,
+        "ark": 9,
+        "ax": 1076,
+        "ay": 0,
         "w": 131,
         "h": 130
     },
     "1f9fa": {
         "x": 141,
         "y": 100,
-        "ark": 8,
-        "ax": 807,
-        "ay": 675,
+        "ark": 9,
+        "ax": 1345,
+        "ay": 0,
         "w": 133,
         "h": 124
     },
     "1f9fc": {
         "x": 140,
         "y": 103,
-        "ark": 8,
-        "ax": 1076,
-        "ay": 675,
+        "ark": 9,
+        "ax": 0,
+        "ay": 135,
         "w": 135,
         "h": 111
     },
     "1f9fe": {
         "x": 156,
         "y": 94,
-        "ark": 8,
-        "ax": 1345,
-        "ay": 675,
+        "ark": 9,
+        "ax": 269,
+        "ay": 135,
         "w": 103,
         "h": 134
     },
@@ -4902,8 +5033,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 99,
         "ark": 9,
-        "ax": 0,
-        "ay": 0,
+        "ax": 538,
+        "ay": 135,
         "w": 127,
         "h": 127
     },
@@ -4911,8 +5042,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 168,
         "y": 97,
         "ark": 9,
-        "ax": 269,
-        "ay": 0,
+        "ax": 807,
+        "ay": 135,
         "w": 80,
         "h": 131
     },
@@ -4920,8 +5051,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 97,
         "ark": 9,
-        "ax": 538,
-        "ay": 0,
+        "ax": 1076,
+        "ay": 135,
         "w": 130,
         "h": 131
     },
@@ -4929,8 +5060,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 95,
         "ark": 9,
-        "ax": 807,
-        "ay": 0,
+        "ax": 1345,
+        "ay": 135,
         "w": 134,
         "h": 134
     },
@@ -4938,8 +5069,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 105,
         "ark": 9,
-        "ax": 1076,
-        "ay": 0,
+        "ax": 0,
+        "ay": 270,
         "w": 131,
         "h": 124
     },
@@ -4947,17 +5078,26 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 161,
         "y": 95,
         "ark": 9,
-        "ax": 1345,
-        "ay": 0,
+        "ax": 269,
+        "ay": 270,
         "w": 93,
         "h": 134
+    },
+    "1fa94": {
+        "x": 140,
+        "y": 94,
+        "ark": 9,
+        "ax": 538,
+        "ay": 270,
+        "w": 135,
+        "h": 117
     },
     "1faa9": {
         "x": 143,
         "y": 97,
         "ark": 9,
-        "ax": 0,
-        "ay": 135,
+        "ax": 807,
+        "ay": 270,
         "w": 129,
         "h": 129
     },
@@ -4965,8 +5105,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 147,
         "y": 94,
         "ark": 9,
-        "ax": 269,
-        "ay": 135,
+        "ax": 1076,
+        "ay": 270,
         "w": 120,
         "h": 135
     },
@@ -4974,8 +5114,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 94,
         "ark": 9,
-        "ax": 538,
-        "ay": 135,
+        "ax": 1345,
+        "ay": 270,
         "w": 126,
         "h": 135
     },
@@ -4983,8 +5123,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 113,
         "ark": 9,
-        "ax": 807,
-        "ay": 135,
+        "ax": 0,
+        "ay": 405,
         "w": 134,
         "h": 116
     },
@@ -4992,8 +5132,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 73,
         "y": 94,
         "ark": 9,
-        "ax": 0,
-        "ay": 270,
+        "ax": 807,
+        "ay": 405,
         "w": 269,
         "h": 133
     },
@@ -5001,8 +5141,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 166,
         "y": 95,
         "ark": 9,
-        "ax": 269,
-        "ay": 270,
+        "ax": 1076,
+        "ay": 405,
         "w": 84,
         "h": 134
     },
@@ -5010,8 +5150,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 144,
         "y": 102,
         "ark": 9,
-        "ax": 538,
-        "ay": 270,
+        "ax": 0,
+        "ay": 540,
         "w": 128,
         "h": 123
     },
@@ -5019,8 +5159,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 97,
         "ark": 9,
-        "ax": 1076,
-        "ay": 270,
+        "ax": 538,
+        "ay": 540,
         "w": 130,
         "h": 130
     },
@@ -5028,8 +5168,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 141,
         "y": 96,
         "ark": 9,
-        "ax": 1345,
-        "ay": 270,
+        "ax": 807,
+        "ay": 540,
         "w": 133,
         "h": 133
     },
@@ -5037,8 +5177,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 99,
         "ark": 9,
-        "ax": 0,
-        "ay": 405,
+        "ax": 1076,
+        "ay": 540,
         "w": 125,
         "h": 125
     },
@@ -5046,8 +5186,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 105,
         "ark": 9,
-        "ax": 269,
-        "ay": 405,
+        "ax": 1345,
+        "ay": 540,
         "w": 135,
         "h": 122
     },
@@ -5055,8 +5195,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 143,
         "y": 101,
         "ark": 9,
-        "ax": 538,
-        "ay": 405,
+        "ax": 0,
+        "ay": 675,
         "w": 132,
         "h": 124
     },
@@ -5064,8 +5204,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 145,
         "y": 94,
         "ark": 9,
-        "ax": 807,
-        "ay": 405,
+        "ax": 269,
+        "ay": 675,
         "w": 117,
         "h": 134
     },
@@ -5073,8 +5213,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 154,
         "y": 96,
         "ark": 9,
-        "ax": 1076,
-        "ay": 405,
+        "ax": 538,
+        "ay": 675,
         "w": 116,
         "h": 133
     },
@@ -5082,8 +5222,8 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 102,
         "ark": 9,
-        "ax": 1345,
-        "ay": 405,
+        "ax": 807,
+        "ay": 675,
         "w": 132,
         "h": 127
     },
@@ -5091,44 +5231,44 @@ export const EMOJI_LÄGE_2X: Record<string, { x: number; y: number; ark: number;
         "x": 140,
         "y": 113,
         "ark": 9,
-        "ax": 0,
-        "ay": 540,
+        "ax": 1076,
+        "ay": 675,
         "w": 135,
         "h": 116
     },
     "270a": {
         "x": 151,
         "y": 99,
-        "ark": 9,
-        "ax": 807,
-        "ay": 540,
+        "ark": 10,
+        "ax": 269,
+        "ay": 0,
         "w": 113,
         "h": 125
     },
     "270d": {
         "x": 141,
         "y": 96,
-        "ark": 9,
-        "ax": 1076,
-        "ay": 540,
+        "ark": 10,
+        "ax": 538,
+        "ay": 0,
         "w": 134,
         "h": 128
     },
     "270f": {
         "x": 140,
         "y": 94,
-        "ark": 9,
-        "ax": 1345,
-        "ay": 540,
+        "ark": 10,
+        "ax": 807,
+        "ay": 0,
         "w": 135,
         "h": 135
     },
     "9aef": {
         "x": 145,
         "y": 101,
-        "ark": 9,
-        "ax": 538,
-        "ay": 675,
+        "ark": 10,
+        "ax": 0,
+        "ay": 135,
         "w": 124,
         "h": 125
     }

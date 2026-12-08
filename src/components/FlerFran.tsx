@@ -10,6 +10,7 @@
  * utelämnas - appens stadsskärm har inget sökfält än. Bara i infovyn
  * (EventKort gömmer raden under kortsökning).
  */
+import { Symbol } from '@/components/Symbol';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -51,7 +52,7 @@ export function FlerFran({
                                     <Image source={{ uri: e.img }} style={styles.bild} contentFit="cover" transition={100} />
                                 ) : (
                                     <View style={styles.emojiFyrkant}>
-                                        <Text style={styles.emoji}>{e.emoji || kategoriFor(String(e.category)).emoji}</Text>
+                                        <Symbol emoji={e.emoji || kategoriFor(String(e.category)).emoji} category={String(e.category)} storlek={24} textStyle={styles.emoji} />
                                     </View>
                                 )}
                                 <View style={styles.brickText}>

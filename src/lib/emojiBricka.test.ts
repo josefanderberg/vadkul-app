@@ -13,13 +13,18 @@ import {
     emojiBildDelar,
     emojiBildFil,
     emojiId,
+    färga,
+    ikonLager,
+    ikonNamnUr,
     kodaPng,
     läggPå,
     medEmojiBilder,
     type Rgba,
 } from './emojiBricka';
 import { BRICK_RUTA, BRICK_RUTA_2X, EMOJI_LÄGE, EMOJI_LÄGE_2X, KROPP_NYCKLAR } from './emojiNycklar.generated';
+import { IKON_LÄGE, IKON_NAMN, KROPP_BLÄCK } from './ikonNycklar.generated';
 import { kategoriFor } from './kategorier';
+import { brickIkon } from './symbol';
 
 const png = (namn: string) => avkodaPng(new Uint8Array(readFileSync(fileURLToPath(new URL(`../../assets/brickor/${namn}.png`, import.meta.url)))));
 
@@ -36,16 +41,34 @@ describe('emojiId', () => {
 });
 
 describe('emojiBild', () => {
-    it('dykmasken på en sportbricka blir en egen bild (Josefs ⚽/🤿 1/11)', () => {
-        expect(emojiBild('bricka-sport', '🤿', '⚽')).toBe('bricka-sport~1f93f');
-        expect(emojiBild('bricka-sport-vald', '🤿', '⚽')).toBe('bricka-sport-vald~1f93f');
+    it('eventets egen ikon på en sportbricka blir en egen bild (VADKUL#371)', () => {
+        expect(emojiBild('bricka-sport', '🏒', '⚽')).toBe('bricka-sport~i-hockey');
+        expect(emojiBild('bricka-sport-vald', '🏒', '⚽')).toBe('bricka-sport-vald~i-hockey');
+        expect(emojiBild('bricka-music-gron', '🏒', '🎵')).toBe('bricka-music-gron~i-hockey');
     });
-    it('ingen egen bild när brickan redan bär emojin', () => {
+    it('en emoji utan egen ikon får kategorins reservikon, som på webben', () => {
+        // Dykmasken (Josefs ⚽/🤿 1/11) har ingen egen ikon: pokalen, inte fotbollen.
+        expect(emojiBild('bricka-sport', '🤿', '⚽')).toBe('bricka-sport~i-trophy');
+        expect(emojiBild('bricka-sport', 'x', '⚽')).toBe('bricka-sport~i-trophy');
+    });
+    it('ingen egen bild när den förbakade brickan redan bär ikonen', () => {
         expect(emojiBild('bricka-sport', '⚽', '⚽')).toBe('');
         expect(emojiBild('bricka-food', '🍽', '🍽️')).toBe('');
+        expect(emojiBild('bricka-music', '🎵', '🎵')).toBe('');
     });
-    it('ingen egen bild för en emoji som inte är bakad - kategorins bricka står kvar', () => {
-        expect(emojiBild('bricka-sport', 'x', '⚽')).toBe('');
+    it('gröna kroppar och Marknad har ingen reservikon - emojin ritas som förut', () => {
+        expect(emojiBild('bricka-sport-gron', '🤿', '⚽')).toBe('bricka-sport-gron~1f93f');
+        expect(emojiBild('bricka-sport-gron-vald', '🤿', '⚽')).toBe('bricka-sport-gron-vald~1f93f');
+        expect(emojiBild('bricka-market', '🤿', '🛍️')).toBe('bricka-market~1f93f');
+        // ... och är emojin inte bakad står kategorins bricka kvar.
+        expect(emojiBild('bricka-sport-gron', 'x', '⚽')).toBe('');
+        expect(emojiBild('bricka-market', 'x', '🛍️')).toBe('');
+    });
+    it('symbolens id säger om den är en ikon', () => {
+        expect(ikonNamnUr('i-hockey')).toBe('hockey');
+        expect(ikonNamnUr('1f93f')).toBeNull();
+        expect(emojiBildDelar('bricka-sport-sparad~i-party-popper')).toEqual({ kropp: 'kropp-sport-sparad', id: 'i-party-popper' });
+        expect(emojiBildFil('bricka-sport~i-hockey')).toBe('bricka-sport_i-hockey.png');
     });
     it('delarna och filnamnet går att läsa ur nyckeln', () => {
         expect(emojiBildDelar('bricka-sport-guld-vald~1f93f')).toEqual({ kropp: 'kropp-sport-guld-vald', id: '1f93f' });
@@ -65,7 +88,8 @@ describe('emojiBild', () => {
         // (Rutan avrundas per upplösning, så 2x kan vara en pixel mindre.)
         expect(Math.abs(BRICK_RUTA_2X.bredd - BRICK_RUTA.bredd * 2)).toBeLessThanOrEqual(1);
         expect(Math.abs(BRICK_RUTA_2X.höjd - BRICK_RUTA.höjd * 2)).toBeLessThanOrEqual(1);
-    });
+        // Avkodar alla 2x-ark (~5 MB styck): över standardgränsen på en belastad maskin.
+    }, 30_000);
     it('varje bricka har en kropp att sätta ihop på', () => {
         const kroppar = new Set(KROPP_NYCKLAR);
         for (const n of BRICKA_NYCKLAR.filter(x => x.startsWith('bricka-'))) {
@@ -128,28 +152,53 @@ describe('PNG och sammansättning', () => {
         expect(kropp.data[0]).toBe(100);
     });
 
-    // GULDTESTET för hela kedjan: kropp + kategorins emoji på webbens plats
-    // ska bli den förbakade brickan (webbens egen bild). Bryts det har
-    // bakningen, avkodningen, sammansättningen eller appens kategori-emojier
-    // glidit isär från webbens.
-    it('kropp + kategorins emoji = den förbakade brickan, i alla varianter', () => {
+    it('färga byter färgen och behåller täckningen', () => {
+        const mask: Rgba = { bredd: 2, höjd: 1, data: new Uint8Array([10, 20, 30, 255, 1, 2, 3, 40]) };
+        expect([...färga(mask, [200, 100, 50]).data]).toEqual([200, 100, 50, 255, 200, 100, 50, 40]);
+        expect(mask.data[0]).toBe(10);
+    });
+    it('varje ikon har sina tre lager inom arken, och varje kropp sitt bläck', () => {
+        const ark = png('ikonark');
+        const ark2x = png('ikonark-2x');
+        expect(Object.keys(IKON_LÄGE).sort()).toEqual([...IKON_NAMN].sort());
+        for (const l of Object.values(IKON_LÄGE)) {
+            for (const [a, c] of [[ark, l.vit], [ark, l.mask], [ark2x, l.mask2x]] as const) {
+                expect(c.ax + c.w).toBeLessThanOrEqual(a.bredd);
+                expect(c.ay + c.h).toBeLessThanOrEqual(a.höjd);
+            }
+        }
+        expect(Object.keys(KROPP_BLÄCK).sort()).toEqual([...KROPP_NYCKLAR].sort());
+        // Färgade kroppar får den vita ikonen, de ljusa (och alla valda) bläck.
+        expect(KROPP_BLÄCK['kropp-sport']).toBeNull();
+        expect(KROPP_BLÄCK['kropp-sport-pop']).toBeNull();
+        expect(KROPP_BLÄCK['kropp-sport-gron']).toBeNull();
+        for (const k of KROPP_NYCKLAR.filter(n => ärValdKropp(n) || /-(sparad|guld|stjarna)$/.test(n))) {
+            expect(KROPP_BLÄCK[k], k).not.toBeNull();
+        }
+    });
+
+    // GULDTESTET för hela kedjan: kropp + kategorins IKON på webbens plats och
+    // i webbens färg ska bli den förbakade brickan (webbens egen bild, som
+    // sedan VADKUL#371 bär ikonen). Bryts det har bakningen, avkodningen,
+    // färgningen, sammansättningen eller appens ikontabeller glidit isär
+    // från webbens.
+    it('kropp + kategorins ikon = den förbakade brickan, i alla varianter', () => {
         let värst = 0;
+        const ark = png('ikonark');
+        const ark2x = png('ikonark-2x');
+        const varianter = ['', '-pop', '-vald', '-sparad', '-sparad-vald', '-guld', '-guld-vald', '-stjarna', '-stjarna-vald', '-gron', '-gron-vald'];
         for (const cat of EVENT_CATEGORY_KEYS) {
-            const id = emojiId(kategoriFor(cat).emoji);
-            expect(EMOJI_LÄGE[id]).toBeDefined();
-            const emojiVanlig = png(`emoji/${id}`);
-            const l2 = EMOJI_LÄGE_2X[id];
-            const emoji2x = klipp(png(`emoji2x-${l2.ark}`), l2.ax, l2.ay, l2.w, l2.h);
-            for (const variant of ['', '-pop', '-vald', '-sparad', '-guld-vald', '-gron']) {
+            for (const variant of varianter) {
+                const namn = brickIkon(kategoriFor(cat).emoji, cat, variant.startsWith('-gron'));
+                expect(namn, cat).toBeTruthy();
                 const kropp = png(`kropp-${cat}${variant}`);
                 // De valda kropparna är bakade i dubbel upplösning (VADKUL#340)
-                // och sätts ihop med 2x-emojin, som useEmojiBrickor gör.
+                // och sätts ihop med 2x-masken, som useEmojiBrickor gör.
                 const stor = ärValdKropp(`kropp-${cat}${variant}`);
                 const ruta = stor ? BRICK_RUTA_2X : BRICK_RUTA;
-                const läge = stor ? EMOJI_LÄGE_2X[id] : EMOJI_LÄGE[id];
-                const emoji = stor ? emoji2x : emojiVanlig;
                 expect([kropp.bredd, kropp.höjd]).toEqual([ruta.bredd, ruta.höjd]);
-                const ihop = läggPå(kropp, emoji, läge.x, läge.y).data;
+                const lager = ikonLager(stor ? ark2x : ark, `kropp-${cat}${variant}`, namn!);
+                const ihop = läggPå(kropp, lager.bild, lager.x, lager.y).data;
                 const facit = png(`bricka-${cat}${variant}`).data;
                 // Förmultiplicerat (färg × alfa) - det som syns. I nästan
                 // genomskinliga kantpixlar är 8-bitarsfärgen grov i sig.
@@ -162,5 +211,18 @@ describe('PNG och sammansättning', () => {
             }
         }
         expect(värst).toBeLessThanOrEqual(3);
-    }, 30_000);
+    }, 60_000);
+
+    // Emojin ritas fortfarande när ingen ikon finns (gröna kroppar, Marknad):
+    // lagret ska ligga i kroppens ruta, i båda upplösningarna.
+    it('emoji-lagren ryms i kropparnas ruta', () => {
+        for (const [id, l] of Object.entries(EMOJI_LÄGE).slice(0, 40)) {
+            const e = png(`emoji/${id}`);
+            expect(l.x + e.bredd).toBeLessThanOrEqual(BRICK_RUTA.bredd);
+            expect(l.y + e.höjd).toBeLessThanOrEqual(BRICK_RUTA.höjd);
+            const l2 = EMOJI_LÄGE_2X[id];
+            expect(l2.x + l2.w).toBeLessThanOrEqual(BRICK_RUTA_2X.bredd);
+            expect(l2.y + l2.h).toBeLessThanOrEqual(BRICK_RUTA_2X.höjd);
+        }
+    });
 });

@@ -125,6 +125,23 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Skriptet kodar om PNG:erna förlustfritt med sharp ur huvudrepots
   node_modules (inte palett - appens PNG-läsare tar bara RGBA) och faller
   tillbaka på installerade Google Chrome när puppeteers egen saknas.
+- **Symbolen är en egen ikon, inte emojin** (josefanderberg/VADKUL#371,
+  ägarbeslut 8/12 2026, Josef: "skitbra ikoner. ha dem nu istället. byt på
+  både app och web" och "byt dem i alla kategorier och framför titeln på
+  eventen på alla sidor"). Webbens brickor ritar en vit linjeikon där emojin
+  stod, och bakskriptet följer med: de färdiga brickorna bär kategorins ikon,
+  och `ikonark.png` / `ikonark-2x.png` bär varje ikon för sammansättningen
+  (vit med skugga för färgade kroppar, en mask som appen färgar med kroppens
+  bläck för de ljusa och de valda - `emojiBricka.ikonLager`, `KROPP_BLÄCK`).
+  Vilken emoji som får vilken ikon skrivs av ur webbens
+  `apps/web/src/utils/brickaIcons.ts` till `src/lib/ikonNycklar.generated.ts`
+  - ändra aldrig tabellerna här, ändra på webben och baka om. `lib/symbol`
+  är porten av uppslaget (emojins egen ikon, annars kategorins, annars emojin).
+  I listor, kort och kategorirader ritar `components/Symbol` den lösa ikonen
+  (`assets/ikoner/<namn>.png`, vit, färgad med tintColor): appen har ingen
+  SVG-modul, och en ny native-modul går inte ut som OTA. Lägg inte tillbaka
+  emojin på brickor, i kategorirader eller framför titlar. Guldtestet i
+  `emojiBricka.test` (kropp + ikon = webbens bricka) håller ihop kedjan.
 - **Molnen är webbens molnlager** (josefanderberg/VADKUL#233, ägarbeslut 14/11
   2026, Josef: "ta hela moln designen. alltså den för webb. alltså exakt så
   likt som möjligt"). Var molnen står, zoomkurvan, knuffen och skuggan räknas

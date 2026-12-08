@@ -51,6 +51,23 @@
  * De vanliga emojierna är kvar som enskilda filer - stadsheron ritar dem som
  * vanliga RN-bilder.
  *
+ * EGNA IKONER I STÄLLET FÖR EMOJI (josefanderberg/VADKUL#371, Josef 8/12:
+ * "skitbra ikoner. ha dem nu istället. byt på både app och web"): webbens
+ * brickor ritar sedan #371 en vit ikon (utils/brickaIcons) där emojin stod,
+ * och de förbakade brickorna här får den av sig själva (samma ritkod).
+ * Sammansättningen behöver ikonen för sig, som emojin:
+ *   - ikonark.png: varje ikon som webben ritar den på en färgad kropp (vit
+ *     med skugga) och som MASK utan skugga, för de ljusa kropparna (sparad,
+ *     guld, stjärna) - appen färgar masken med kroppens bläck (KROPP_BLÄCK,
+ *     uppmätt ur webbens ritning per kropp).
+ *   - ikonark-2x.png: masken i dubbel upplösning för de valda kropparna.
+ *   - assets/ikoner/<namn>.png: ikonen ensam i vitt, för listor, kort och
+ *     kategorirader (components/Symbol färgar den med tintColor - appen har
+ *     ingen SVG-modul, och en ny native-modul går inte ut som OTA).
+ * Vilken emoji som får vilken ikon (EMOJI_IKON, KATEGORI_IKON) skrivs av ur
+ * webbens tabeller till src/lib/ikonNycklar.generated.ts. Kropparna och
+ * emoji-lagren bakas i webbens emoji-stil (en emoji utan ikon ritas som förut).
+ *
  * Kör från vadkul-app/ när webbens ritkod eller kategorifärgerna ändrats, och
  * då och då så nya emojier från flödet kommer med:
  *   node scripts/baka-brickor.mjs
@@ -90,9 +107,10 @@ const png = async (dataUrl) => {
 const bundle = await esbuild.build({
     stdin: {
         contents: `
-            import { makeBrickaImageData, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR } from './components/v2/v2MapBricka';
+            import { makeBrickaImageData, setBrickaSymbolStyle, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR } from './components/v2/v2MapBricka';
             import { EVENT_CATEGORIES } from './utils/categories';
-            window.__baka = { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR };
+            import * as ikoner from './utils/brickaIcons';
+            window.__baka = { makeBrickaImageData, setBrickaSymbolStyle, EVENT_CATEGORIES, USER_EVENT_HEX, COUNT_BADGE_D, BRICKA_DPR, ikoner };
         `,
         resolveDir: join(huvudRot, 'apps/web/src'),
         loader: 'ts',
@@ -158,7 +176,9 @@ try {
     await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     const bilder = await page.evaluate((varianter, valdSkala) => {
-        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
+        const { makeBrickaImageData, setBrickaSymbolStyle, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
+        // De färdiga brickorna bär kategorins IKON (VADKUL#371), som webbens.
+        setBrickaSymbolStyle('linje');
         const ut = {};
         for (const [cat, def] of Object.entries(EVENT_CATEGORIES)) {
             for (const [namn, v] of Object.entries(varianter)) {
@@ -253,7 +273,11 @@ try {
 
     // ── Delarna till eventets egen emoji (lib/emojiBricka) ─────────────────
     const delar = await page.evaluate((varianter, par, valdSkala, arkCeller) => {
-        const { makeBrickaImageData, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
+        const { makeBrickaImageData, setBrickaSymbolStyle, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR } = window.__baka;
+        // Kropparna ska vara TOMMA och emoji-lagren ska bära emojin: båda
+        // bakas i emoji-stilen (i ikonstilen hade kroppen fått kategorins
+        // ikon inritad och en emoji med egen ikon blivit ett tomt lager).
+        setBrickaSymbolStyle('emoji');
         const tillUrl = (data) => {
             const c = document.createElement('canvas');
             c.width = data.width;
@@ -366,6 +390,190 @@ try {
         const e = delar.emojier2x[id];
         hash.update(`2x:${id}:${e.x},${e.y},${e.ark},${e.ax},${e.ay},${e.w},${e.h}`);
     }
+
+    // ── Ikonerna (VADKUL#371): lagren till sammansättningen + de lösa till UI:t ──
+    const ikonDelar = await page.evaluate((varianter, valdSkala) => {
+        const { makeBrickaImageData, setBrickaSymbolStyle, EVENT_CATEGORIES, USER_EVENT_HEX, BRICKA_DPR, ikoner } = window.__baka;
+        setBrickaSymbolStyle('linje');
+        // Tabellerna skrivs av FÖRE provnycklarna nedan läggs in.
+        const emojiIkon = { ...ikoner.EMOJI_ICON };
+        const kategoriIkon = { ...ikoner.CATEGORY_ICON };
+        const namn = Object.keys(ikoner.BRICKA_ICON_PATHS).sort();
+        // En provnyckel per ikon, så webbens ritkod kan bes rita just den.
+        const PROV = 'ikon:';
+        for (const n of namn) ikoner.EMOJI_ICON[PROV + n] = n;
+        // Bara ikonen ritas: kroppens fill/stroke och all text (⭐) stängs av.
+        // Ikonen är den enda som ritas med stroke(Path2D).
+        const proto = CanvasRenderingContext2D.prototype;
+        const { fill, stroke, fillText } = proto;
+        proto.fill = function () {};
+        proto.fillText = function () {};
+        proto.stroke = function (p) { if (p instanceof Path2D) stroke.call(this, p); };
+        const beskär = (data) => {
+            const a = data.data;
+            let x0 = data.width, y0 = data.height, x1 = -1, y1 = -1;
+            for (let y = 0; y < data.height; y++) {
+                for (let x = 0; x < data.width; x++) {
+                    if (a[(y * data.width + x) * 4 + 3] === 0) continue;
+                    if (x < x0) x0 = x;
+                    if (x > x1) x1 = x;
+                    if (y < y0) y0 = y;
+                    if (y > y1) y1 = y;
+                }
+            }
+            if (x1 < 0) throw new Error('ikonen ritades inte');
+            const c = document.createElement('canvas');
+            c.width = x1 - x0 + 1;
+            c.height = y1 - y0 + 1;
+            c.getContext('2d').putImageData(data, -x0, -y0);
+            return { x: x0, y: y0, canvas: c };
+        };
+        const lager = {};
+        const bläck = {};
+        // Brickans reservikon per kategori, som webbens brickaIconName: en
+        // emoji utan egen ikon får kategorins via kroppens färg - utom när
+        // färgen är de egna eventens gröna (Marknad delar den), då ritas emojin.
+        const reserv = Object.fromEntries(Object.entries(EVENT_CATEGORIES).map(([cat, def]) => [
+            cat,
+            def.markerHex.toLowerCase() === USER_EVENT_HEX.toLowerCase() ? null : ikoner.brickaIconFor('', def.markerHex),
+        ]));
+        let ruta = null;
+        try {
+            // Ikonens RUTA i brickans ruta (24 x 24-rutnätets hörn), för
+            // ytor som lägger den lösa ikonen ovanpå en kropp (stadsheron):
+            // två prickar i rutnätets hörn ritas med webbens kod och mäts.
+            ikoner.BRICKA_ICON_PATHS[PROV] = `M0 0h0.01M${ikoner.BRICKA_ICON_GRID} ${ikoner.BRICKA_ICON_GRID}h0.01`;
+            ikoner.EMOJI_ICON[PROV] = PROV;
+            const prov = beskär(makeBrickaImageData(PROV, '#000000', false, false, false, false, 0, true, false, false, BRICKA_DPR).data);
+            delete ikoner.BRICKA_ICON_PATHS[PROV];
+            delete ikoner.EMOJI_ICON[PROV];
+            // Prickarnas ytterkant ligger en halv linjebredd utanför hörnen.
+            const k = prov.canvas.width / (ikoner.BRICKA_ICON_GRID + ikoner.BRICKA_ICON_STROKE);
+            const kant = (ikoner.BRICKA_ICON_STROKE / 2) * k;
+            ruta = { x: Math.round((prov.x + kant) * 100) / 100, y: Math.round((prov.y + kant) * 100) / 100, sida: Math.round(ikoner.BRICKA_ICON_GRID * k * 100) / 100 };
+            for (const n of namn) {
+                // makeBrickaImageData(emoji, bodyColor, selected, saved, wish, starred, count, gold, pop, fav, dpr)
+                // Svart kropp = ingen kategori: vit ikon med skugga. Guld = mörk
+                // ikon utan skugga - masken (färgen byts i appen).
+                lager[n] = {
+                    vit: beskär(makeBrickaImageData(PROV + n, '#000000', false, false, false, false, 0, false, false, false, BRICKA_DPR).data),
+                    mask: beskär(makeBrickaImageData(PROV + n, '#000000', false, false, false, false, 0, true, false, false, BRICKA_DPR).data),
+                    mask2x: beskär(makeBrickaImageData(PROV + n, '#000000', false, false, false, false, 0, true, false, false, BRICKA_DPR * valdSkala).data),
+                };
+            }
+            // Kroppens bläck: ikonens färg så som webben ritar den på just den
+            // kroppen (den täckande pixeln). Vitt = den vita ikonen med skugga.
+            for (const [cat, def] of Object.entries(EVENT_CATEGORIES)) {
+                for (const [vnamn, v] of Object.entries(varianter)) {
+                    const { data } = makeBrickaImageData(PROV + namn[0], v.grön ? USER_EVENT_HEX : def.markerHex, v.selected, v.saved, false, !!v.starred, 0, v.gold, v.pop, false, BRICKA_DPR);
+                    let bäst = -1;
+                    let rgb = [255, 255, 255];
+                    for (let i = 0; i < data.data.length; i += 4) {
+                        if (data.data[i + 3] > bäst) {
+                            bäst = data.data[i + 3];
+                            rgb = [data.data[i], data.data[i + 1], data.data[i + 2]];
+                        }
+                    }
+                    if (bäst < 255) throw new Error(`ingen täckande ikonpixel för ${cat} ${vnamn}`);
+                    bläck[vnamn ? `kropp-${cat}-${vnamn}` : `kropp-${cat}`] = rgb.every(k => k === 255) ? null : rgb;
+                }
+            }
+        } finally {
+            proto.fill = fill;
+            proto.stroke = stroke;
+            proto.fillText = fillText;
+            for (const n of namn) delete ikoner.EMOJI_ICON[PROV + n];
+        }
+        // Ett ark per upplösning, fast cellstorlek, i namnordning.
+        const tillArk = (celler) => {
+            const cellB = Math.max(...celler.map(c => c.del.canvas.width));
+            const cellH = Math.max(...celler.map(c => c.del.canvas.height));
+            const perRad = Math.ceil(Math.sqrt(celler.length));
+            const c = document.createElement('canvas');
+            c.width = cellB * perRad;
+            c.height = cellH * Math.ceil(celler.length / perRad);
+            const lägen = {};
+            celler.forEach(({ nyckel, del }, i) => {
+                const ax = (i % perRad) * cellB;
+                const ay = Math.floor(i / perRad) * cellH;
+                c.getContext('2d').drawImage(del.canvas, ax, ay);
+                lägen[nyckel] = { x: del.x, y: del.y, ax, ay, w: del.canvas.width, h: del.canvas.height };
+            });
+            return { url: c.toDataURL('image/png'), lägen };
+        };
+        const ark = tillArk(namn.flatMap(n => [{ nyckel: `${n}|vit`, del: lager[n].vit }, { nyckel: `${n}|mask`, del: lager[n].mask }]));
+        const ark2x = tillArk(namn.map(n => ({ nyckel: n, del: lager[n].mask2x })));
+        const lägen = Object.fromEntries(namn.map(n => [n, { vit: ark.lägen[`${n}|vit`], mask: ark.lägen[`${n}|mask`], mask2x: ark2x.lägen[n] }]));
+        // De lösa ikonerna till UI:t: vit linje i 24 x 24-rutnätet, 4x.
+        const UI = 4;
+        const lösa = {};
+        for (const n of namn) {
+            const c = document.createElement('canvas');
+            c.width = ikoner.BRICKA_ICON_GRID * UI;
+            c.height = ikoner.BRICKA_ICON_GRID * UI;
+            const ctx = c.getContext('2d');
+            ctx.scale(UI, UI);
+            ctx.lineWidth = ikoner.BRICKA_ICON_STROKE;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke(new Path2D(ikoner.BRICKA_ICON_PATHS[n]));
+            lösa[n] = c.toDataURL('image/png');
+        }
+        return { namn, emojiIkon, kategoriIkon, reserv, lägen, bläck, ruta, ark: ark.url, ark2x: ark2x.url, lösa };
+    }, VARIANTER, VALD_SKALA);
+    const ikonMapp = join(appRot, 'assets/ikoner');
+    mkdirSync(ikonMapp, { recursive: true });
+    for (const [filnamn, url] of [['ikonark', ikonDelar.ark], ['ikonark-2x', ikonDelar.ark2x]]) {
+        const bytes = await png(url);
+        writeFileSync(join(mapp, `${filnamn}.png`), bytes);
+        hash.update(filnamn).update(bytes);
+    }
+    hash.update(JSON.stringify([ikonDelar.lägen, ikonDelar.bläck, ikonDelar.emojiIkon, ikonDelar.kategoriIkon, ikonDelar.ruta, ikonDelar.reserv]));
+    for (const n of ikonDelar.namn) writeFileSync(join(ikonMapp, `${n}.png`), await png(ikonDelar.lösa[n]));
+    for (const f of readdirSync(ikonMapp)) {
+        if (f.endsWith('.png') && !ikonDelar.namn.includes(f.replace(/\.png$/, ''))) unlinkSync(join(ikonMapp, f));
+    }
+    writeFileSync(join(appRot, 'src/lib/ikonBilder.generated.ts'), [
+        '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
+        "import type { ImageRequireSource } from 'react-native';",
+        '',
+        '/** Ikonerna ensamma i vitt (96 x 96 px) - components/Symbol färgar dem. */',
+        'export const IKON_KÄLLOR: Record<string, ImageRequireSource> = {',
+        ...ikonDelar.namn.map(n => `    '${n}': require('../../assets/ikoner/${n}.png'),`),
+        '};',
+        '',
+        '/** Brickornas ikonlager: vit med skugga + mask per ikon (cellerna i IKON_LÄGE). */',
+        "export const IKON_ARK: ImageRequireSource = require('../../assets/brickor/ikonark.png');",
+        '/** Masken i dubbel upplösning, för de valda kropparna. */',
+        "export const IKON_ARK_2X: ImageRequireSource = require('../../assets/brickor/ikonark-2x.png');",
+        '',
+    ].join('\n'));
+    writeFileSync(join(appRot, 'src/lib/ikonNycklar.generated.ts'), [
+        '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
+        '// Tabellerna är avskrivna ur webbens apps/web/src/utils/brickaIcons.ts.',
+        `export const IKON_NAMN: readonly string[] = ${JSON.stringify(ikonDelar.namn, null, 4).replace(/"/g, "'")};`,
+        '/** Emoji (utan variantväljare och hudton) → ikon. Webbens EMOJI_ICON. */',
+        `export const EMOJI_IKON: Record<string, string> = ${JSON.stringify(ikonDelar.emojiIkon, null, 4)};`,
+        '/** Kategorins reservikon. Webbens CATEGORY_ICON. */',
+        `export const KATEGORI_IKON: Record<string, string> = ${JSON.stringify(ikonDelar.kategoriIkon, null, 4)};`,
+        '/** BRICKANS reservikon per kategori (webbens brickaIconName): null = ingen,',
+        ' *  emojin ritas (Marknad delar färg med de egna eventens gröna). */',
+        `export const BRICK_RESERVIKON: Record<string, string | null> = ${JSON.stringify(ikonDelar.reserv, null, 4)};`,
+        '/** Ikonens lager: övre vänstra hörnet (x, y) i brickans ruta och cellen',
+        ' *  (ax, ay, w x h) i arket. vit + mask ligger i IKON_ARK (BRICK_RUTA),',
+        ' *  mask2x i IKON_ARK_2X (BRICK_RUTA_2X). */',
+        'type Cell = { x: number; y: number; ax: number; ay: number; w: number; h: number };',
+        `export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }> = ${JSON.stringify(ikonDelar.lägen, null, 4)};`,
+        '/** Ikonens 24 x 24-rutnät i brickans ruta (px vid DPR 2,5): hörnet och sidan -',
+        ' *  där en lös ikon (IKON_KÄLLOR) ska ligga ovanpå en kropp (stadsheron). */',
+        `export const IKON_RUTA = ${JSON.stringify(ikonDelar.ruta)} as const;`,
+        '/** Ikonens färg per kropp, så som webben ritar den: [r, g, b] för de ljusa',
+        ' *  kropparna (masken färgas), null = den vita ikonen med skugga. */',
+        `export const KROPP_BLÄCK: Record<string, readonly [number, number, number] | null> = ${JSON.stringify(ikonDelar.bläck, null, 4)};`,
+        '',
+    ].join('\n'));
+    console.log(`${ikonDelar.namn.length} ikoner bakade (ark + assets/ikoner/)`);
     writeFileSync(listfil, JSON.stringify(emojiIds.map(id => delar.emojier[id].emoji), null, 1) + '\n');
     writeFileSync(join(appRot, 'src/lib/emojiBilder.generated.ts'), [
         '// GENERERAD av scripts/baka-brickor.mjs - redigera inte för hand.',
