@@ -214,9 +214,11 @@ export default function SokScreen() {
                         </Text>
                     )
                 }
-                // Listans rader = kortlistans KOMPAKTA rad (ListRad), som
-                // webbens sökark använder NearbyRow: bilden längst till
-                // vänster i radens hela höjd, raderna tätt ihop (VADKUL#334).
+                // Listans rader = kortlistans KOMPAKTA rad (ListRad), raderna
+                // tätt ihop (VADKUL#334). Kolumnen till vänster visar eventets
+                // SYMBOL, inte bilden, och klockslaget står som etikett där
+                // kategoriordet stod (VADKUL#395, Josef 8/12: "så att man kan
+                // se vilken symbol eventen i listan har") - som webbens sökrad.
                 renderItem={({ item }) => (
                     <ListRad
                         event={item}
@@ -224,6 +226,7 @@ export default function SokScreen() {
                         km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
                         nuMs={nuMs}
                         visaBild={false}
+                        symbolKolumn
                         onPress={() => öppna(item)}
                     />
                 )}

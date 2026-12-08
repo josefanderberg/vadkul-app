@@ -26,6 +26,13 @@
  *
  * `boostad` (Josef 4/11): guldstjärnan uppe till vänster - på bilden, eller
  * i bildkolumnen i den kompakta raden (webbens BoostStar i NearbyRow).
+ *
+ * `symbolKolumn` (sökskärmen, josefanderberg/VADKUL#395, Josef 8/12: "sök kan
+ * ju ha symbolen där ... så slipper det stå. sen klockan kan ju vara som en
+ * sån chip"): kolumnen visar ALLTID eventets symbol, aldrig bilden, så man ser
+ * vilken symbol varje event har. Kategoriordet behövs då inte i inforaden -
+ * klockslaget står i stället som etikett på samma plats. Som webbens sökrad
+ * (EventListRow): symbolen i cirkeln, ingen kategoritext.
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
 import { useState } from 'react';
@@ -48,6 +55,7 @@ export function ListRad({
     baraMedBild = false,
     boostad = false,
     fråga,
+    symbolKolumn = false,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -61,6 +69,9 @@ export function ListRad({
     boostad?: boolean;
     /** Normaliserad söktext (sökskärmen) - träffen i titeln i fetstil. */
     fråga?: string;
+    /** Sökskärmen (#395): symbolen i kolumnen i stället för bilden, ingen
+     *  kategorietikett och klockslaget som etikett. Bara kompakta raden. */
+    symbolKolumn?: boolean;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -79,12 +90,18 @@ export function ListRad({
     // KATEGORIN FÖRST i den kompakta raden, före avståndet (VADKUL#334, Josef
     // 1/12: "gärna vilken kategori det är åt vänster om hur långt det är till
     // eventet") - kortformen, samma ord som under markörerna. Bildlayouten har
-    // den redan på bilden.
-    const info = (medKategori: boolean) => (
+    // den redan på bilden. Sökskärmen (#395) visar symbolen i kolumnen i
+    // stället, och då står klockslaget i etiketten där kategorin stod.
+    const info = (medKategori: boolean, tidSomEtikett = false) => (
         <View style={styles.infoRad}>
             {medKategori ? (
-                <View style={styles.kategoriEtikett}>
-                    <Text style={styles.kategoriText}>{k.kort.toUpperCase()}</Text>
+                <View style={styles.etikett}>
+                    <Text style={styles.etikettText}>{k.kort.toUpperCase()}</Text>
+                </View>
+            ) : null}
+            {tidSomEtikett && hint ? (
+                <View style={styles.etikett}>
+                    <Text style={styles.etikettText} numberOfLines={1}>{hint.toUpperCase()}</Text>
                 </View>
             ) : null}
             <View style={styles.infoPost}>
@@ -94,7 +111,7 @@ export function ListRad({
                     <Text style={styles.infoPlats}>{e.locationName ?? ''}</Text>
                 </Text>
             </View>
-            {hint ? (
+            {hint && !tidSomEtikett ? (
                 <View style={[styles.infoPost, styles.infoTidPost]}>
                     <Ikon namn="tid" storlek={10} färg="#64748b" />
                     <Text style={styles.infoTid} numberOfLines={1}>{hint}</Text>
@@ -162,7 +179,7 @@ export function ListRad({
         );
     }
 
-    const tumme = bildOk && !bildFel ? e.img : undefined;
+    const tumme = !symbolKolumn && bildOk && !bildFel ? e.img : undefined;
     return (
         <Pressable style={({ pressed }) => [styles.kompakt, pressed && styles.tryckt]} onPress={onPress}>
             <View style={[styles.bildKolumn, vadkul && styles.bildKolumnVadkul]}>
@@ -196,7 +213,7 @@ export function ListRad({
                         </Text>
                         {brickor(false)}
                     </View>
-                    {info(true)}
+                    {info(!symbolKolumn, symbolKolumn)}
                 </View>
                 <Text style={styles.chevron}>›</Text>
             </View>
@@ -274,9 +291,10 @@ const styles = StyleSheet.create({
     glasBricka: { backgroundColor: 'rgba(255,255,255,0.25)' },
     glasText: { color: '#ffffff' },
     infoRad: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt). */
-    kategoriEtikett: { flexShrink: 0, borderRadius: 999, backgroundColor: 'rgba(226,232,240,0.8)', paddingHorizontal: 6, paddingVertical: 1 },
-    kategoriText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6, color: '#475569' },
+    /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt).
+     *  Bär klockslaget i stället på sökskärmen (#395). */
+    etikett: { flexShrink: 0, borderRadius: 999, backgroundColor: 'rgba(226,232,240,0.8)', paddingHorizontal: 6, paddingVertical: 1 },
+    etikettText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6, color: '#475569' },
     /** Symbol + text (components/Ikon - inga emojier för tid/plats, 28/10). */
     infoPost: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 },
     infoTidPost: { flexShrink: 0 },
