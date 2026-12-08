@@ -78,7 +78,8 @@ import { harSkyltar, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
 import { useRegionVal } from '@/lib/regionContext';
-import { kartansOrt, rutansMitt } from '@/lib/kartOrt';
+import { kartansOrt, rutansMitt, ORT_MIN_ZOOM } from '@/lib/kartOrt';
+import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
@@ -116,7 +117,7 @@ interface HistorikPost {
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
 
 export default function KartScreen() {
-    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad } = useRegionVal();
+    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
     const feed = useEvent(region);
     const maxOffset = horisontOffset(feed.horisontDagar);
     const filter = useFilter();
@@ -894,6 +895,35 @@ export default function KartScreen() {
     const kartKlar = kartMitt !== null && zoom !== null;
     const plattNamn = hoppMål?.name ?? (kartKlar ? kartOrt?.name ?? 'Sverige' : city.name);
     const plattStad = !hoppMål && kartOrt && kartMitt ? nearestCity(kartMitt.lat, kartMitt.lng).slug : city.slug;
+
+    // TILLBAKA TILL DÄR DU ÄR (josefanderberg/VADKUL#380, Josef 8/12: "om
+    // webbläsaren eller appen vet var jag är ... då ska det ju komma upp en
+    // sådan tillbakaknapp uppe vid ortsnamnet"): knappen till vänster om
+    // plattan när positionen är känd och man vandrat bort från den - utanför
+    // rutan, eller utzoomat till "Sverige" (lib/tillbakaTillMig, port av
+    // webbens utils/backToMe). Ett öppet kort täcker kartans nedre del, samma
+    // mått som Nästa. Den frågar aldrig efter platsen själv.
+    const tillbakaSynlig = visaTillbaka({
+        pos: minPos,
+        ruta,
+        zoom,
+        bortUnderZoom: ORT_MIN_ZOOM,
+        hoppar: hoppMål !== null,
+        täckt: kort ? KORT_TÄCKER : 0,
+    });
+    // Sidokolumnerna reserverar plats för knappen: profilen 46 + luft 6 +
+    // knappen 40 + 6 till plattan - mittkolumnens 8 = 90. Båda sidorna får
+    // samma bredd, så plattan står kvar i mitten (VADKUL#344).
+    const kromSida = Math.max(sidBredd, tillbakaSynlig ? 90 : 0);
+    // Trycket flyger hem som ett stadsbyte (stadsbyteseffekten ovan): plattan
+    // visar målets ort under flygningen och ett öppet kort stängs - man har
+    // valt att åka därifrån, som på webben.
+    const tillbakaTillMig = () => {
+        if (!minPos) return;
+        stängKort();
+        setHoppMål(nearestCityPoint(minPos.lat, minPos.lng));
+        cameraRef.current?.flyTo({ center: [minPos.lng, minPos.lat], ...kameraMål(tillbakaZoom(zoom, 11)), duration: 1500 });
+    };
     // VÄDRET I PLATTAN (VADKUL#237, webbens #202): SMHI:s prognos för ORTEN i
     // plattan (samma ort som namnet - aldrig användarens position), i
     // dagchipet på samma rad som dagen: "IDAG ⛅ 3°" (VADKUL#344). Bara när
@@ -1182,12 +1212,27 @@ export default function KartScreen() {
                 mot staden). Fasta fillets och den mätande varianten är
                 PRÖVADE OCH RIVNA på webben - bygg inte om dem. */}
             <View style={styles.topKrom} pointerEvents="box-none">
-                <View style={[styles.vänsterKolumn, { width: sidBredd }]}>
+                <View style={[styles.vänsterKolumn, { width: kromSida }]}>
                     <Pressable style={styles.rundKnapp} onPress={() => router.push('/profil')} accessibilityLabel="Profil">
                         <Ikon namn="profil" storlek={20} färg="#0f172a" />
                     </Pressable>
                 </View>
                 <View style={styles.mittKolumn} pointerEvents="box-none">
+                    {/* Plattan i en hållare så tillbakaknappen (VADKUL#380) kan
+                        stå direkt till vänster om den utan att flytta den från
+                        mitten. */}
+                    <View style={styles.plattHållare} pointerEvents="box-none">
+                    {tillbakaSynlig ? (
+                        <Pressable
+                            style={styles.tillbakaKnapp}
+                            onPress={tillbakaTillMig}
+                            accessibilityRole="button"
+                            accessibilityLabel="Tillbaka till där du är"
+                            hitSlop={4}
+                        >
+                            <Ikon namn="minPlats" storlek={18} färg="#1d9bf0" />
+                        </Pressable>
+                    ) : null}
                     <Pressable
                         style={styles.periodPlatta}
                         onPress={() => router.push(`/stad/${plattStad}`)}
@@ -1209,6 +1254,7 @@ export default function KartScreen() {
                             {plattVäder ? <PlattVader väder={plattVäder} stil={styles.vaderText} /> : null}
                         </View>
                     </Pressable>
+                    </View>
                     <FilterBricka />
                     {feed.isLoading ? (
                         <View style={styles.laddPill}>
@@ -1224,7 +1270,7 @@ export default function KartScreen() {
                         </Pressable>
                     ) : null}
                 </View>
-                <View style={[styles.högerKolumn, { width: sidBredd }]} pointerEvents="box-none">
+                <View style={[styles.högerKolumn, { width: kromSida }]} pointerEvents="box-none">
                     {/* Sökpillen ("Sök" + filtersymbolen) öppnar sökskärmen -
                         appens motsvarighet till webbens sökark (sökfält +
                         kategorichips, eventlistan framme direkt, VADKUL#307).
@@ -1339,6 +1385,27 @@ const styles = StyleSheet.create({
     vänsterKolumn: { alignItems: 'flex-start', gap: 10 },
     högerKolumn: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start' },
     mittKolumn: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 8 },
+    /** Plattans hållare: lika bred som plattan, ankaret för tillbakaknappen. */
+    plattHållare: { maxWidth: '100%' },
+    /** Tillbaka till där du är (VADKUL#380): 40 px, mitt för stadsraden (44),
+     *  direkt till vänster om plattan. Vit som profilen, blå symbol. */
+    tillbakaKnapp: {
+        position: 'absolute',
+        right: '100%',
+        marginRight: 6,
+        top: 2,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: 'rgba(255,255,255,0.95)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: '#000',
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 4,
+    },
     rundKnapp: {
         width: KNAPP,
         height: KNAPP,

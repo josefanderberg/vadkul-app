@@ -21,6 +21,8 @@ const SYMBOLER = {
     vag: { ios: 'location.fill', android: 'directions' },
     /** Sökningen som kartfilter - brickan under plattan (josefanderberg/VADKUL#349). */
     sok: { ios: 'magnifyingglass', android: 'search' },
+    /** Tillbaka till där du är - knappen vid plattan (josefanderberg/VADKUL#380). */
+    minPlats: { ios: 'location.fill', android: 'my_location' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;
