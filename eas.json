@@ -26,6 +26,13 @@
                 "track": "internal",
                 "releaseStatus": "draft"
             }
+        },
+        "intern": {
+            "android": {
+                "serviceAccountKeyPath": "/Users/josefanderberg/.config/vadkul/play-publicering-sa.json",
+                "track": "internal",
+                "releaseStatus": "draft"
+            }
         }
     }
 }
