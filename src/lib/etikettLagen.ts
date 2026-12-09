@@ -45,7 +45,7 @@
  * Ren modul: inga kart- eller React-API:er.
  */
 
-import { TITLE_PLACEMENTS, type TitleAnchor, type TitlePlacement } from '@vadkul/kontrakt';
+import { TITLE_PLACEMENTS, TITLE_PLACEMENTS_BY_SIDE, type TitleAnchor, type TitlePlacement } from '@vadkul/kontrakt';
 
 /** MapLibres ankarnamn - sidan av texten som står på punkten. */
 export type EtikettAnkare = TitleAnchor;
@@ -157,4 +157,65 @@ export function överlappar(a: Ruta, b: Ruta): boolean {
 /** Titellagrets id för läge i (0-baserat) i en källa ("etikett" eller "hal"). */
 export function titelLagerId(prefix: string, i: number): string {
     return `${prefix}-titel-${i + 1}`;
+}
+
+// ── TRYCK PÅ TITELN ÖPPNAR EVENTET (josefanderberg/VADKUL#417, port av
+// webbens #401: pickLabelHit/labelHitSize i apps/web/src/components/v2/
+// v2MapLabel.ts) ──
+// Datadrivet som brickträffen (lib/kartTryck): vi vet inte vilket av de åtta
+// lägena MapLibre valde, så varje tänd titel prövas i SIN ordning (sidan,
+// #262) och det TIDIGASTE läget som träffar vinner - MapLibre provar lägena i
+// samma ordning och tar det första som får plats. Lika läge: närmast spetsen.
+
+/** Open Sans Bold: ungefär 0,6 em per tecken i snitt. */
+export const ETIKETT_TECKEN_EM = 0.6;
+/** Luft runt titelns ruta vid tryck (pt), utöver ETIKETT_LUFT. */
+export const ETIKETT_TRÄFF_LUFT = 4;
+/** Titellagrens textMaxWidth (em): längre rader bryts. */
+export const ETIKETT_MAX_EM = 12;
+
+/** Textstorleken (pt) vid en zoom - ETIKETT_TEXTSTORLEK linjärt, konstant utanför ändarna. */
+export function etikettTextPt(zoom: number): number {
+    const s = ETIKETT_TEXTSTORLEK;
+    if (!(zoom > s[0][0])) return s[0][1];
+    for (let i = 1; i < s.length; i++) {
+        if (zoom <= s[i][0]) return s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (zoom - s[i - 1][0]) / (s[i][0] - s[i - 1][0]);
+    }
+    return s[s.length - 1][1];
+}
+
+/** Titelns ungefärliga bredd (pt) och antal rader. */
+export function etikettStorlek(titel: string, textPt: number): { breddPt: number; rader: number } {
+    const bredd = Array.from(titel).length * ETIKETT_TECKEN_EM * textPt;
+    const max = ETIKETT_MAX_EM * textPt;
+    return { breddPt: Math.min(bredd, max), rader: bredd > max ? Math.ceil(bredd / max) : 1 };
+}
+
+/** En tänd titel att pröva: dx/dy = trycket minus spetsen (pt, y nedåt). */
+export type EtikettKandidat = { id: string; dx: number; dy: number; titel: string; side: number };
+
+/** Titeln trycket träffade, eller null. */
+export function träffadEtikett(kandidater: readonly EtikettKandidat[], textPt: number): string | null {
+    let bäst: string | null = null;
+    let bästLäge = Infinity;
+    let bästAvstånd = Infinity;
+    const l = ETIKETT_TRÄFF_LUFT;
+    for (const k of kandidater) {
+        if (!k.titel) continue;
+        const { breddPt, rader } = etikettStorlek(k.titel, textPt);
+        const ordning = TITLE_PLACEMENTS_BY_SIDE[k.side] ?? TITLE_PLACEMENTS_BY_SIDE[0];
+        for (let i = 0; i < ordning.length && i <= bästLäge; i++) {
+            const [ankare, förskjutning] = ordning[i];
+            const r = etikettRuta(ankare, förskjutning, textPt, breddPt);
+            // Fler rader: rutan växer åt det håll ankaret tillåter.
+            const extra = (rader - 1) * 1.2 * textPt;
+            const y0 = ankare.startsWith('bottom') ? r.y0 - extra : ankare.startsWith('top') ? r.y0 : r.y0 - extra / 2;
+            const y1 = ankare.startsWith('bottom') ? r.y1 : ankare.startsWith('top') ? r.y1 + extra : r.y1 + extra / 2;
+            if (k.dx < r.x0 - l || k.dx > r.x1 + l || k.dy < y0 - l || k.dy > y1 + l) continue;
+            const avstånd = Math.hypot(k.dx, k.dy);
+            if (i < bästLäge || avstånd < bästAvstånd) { bäst = k.id; bästLäge = i; bästAvstånd = avstånd; }
+            break;
+        }
+    }
+    return bäst;
 }

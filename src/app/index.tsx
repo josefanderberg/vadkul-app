@@ -81,6 +81,9 @@ import { useRegionVal } from '@/lib/regionContext';
 import { kartansOrt, rutansMitt, ORT_MIN_ZOOM } from '@/lib/kartOrt';
 import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
+import { etikettTextPt, träffadEtikett } from '@/lib/etikettLagen';
+// Titlarna når längre från spetsen än kroppen: sidolägena och över (VADKUL#417).
+const TITEL_FÖRFILTER_PT = 240;
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
@@ -796,7 +799,24 @@ export default function KartScreen() {
         // skalas med den.
         const tända = [...brickor.features, ...hålPlatser.flatMap(f => f ?? [])];
         const valdStor = vald ? { ...vald.bricka, properties: { ...vald.bricka.properties, skala: VALD_SKALA } } : null;
+        // TRYCK PÅ TITELN (VADKUL#417, webbens #401, Josef: "om man klickar
+        // på den texten. alltså inte dra. då ska man ju öppna det eventet som
+        // den tillhör"): ingen bricka under trycket -> pröva de tända
+        // brickornas titlar (lib/etikettLagen.träffadEtikett, samma datadrivna
+        // princip). Före prickarna: texten ligger ovanpå. Den valdas titel
+        // räknas inte (den är redan öppen).
+        const träffadTitel = async (): Promise<string | null> => {
+            const levande = tända.filter(f => !f.properties.past && f.properties.titel);
+            // Ett vanligt objekt: kartkomponenten heter Map här och skuggar den globala.
+            const per = Object.fromEntries(levande.map(f => [f.properties.id, f.properties] as const));
+            const nära = await kandidater(levande, TITEL_FÖRFILTER_PT);
+            return träffadEtikett(nära.map(k => ({
+                id: k.id, dx: tx - k.x, dy: ty - k.y,
+                titel: per[k.id]?.titel ?? '', side: Number(per[k.id]?.side) || 0,
+            })), etikettTextPt(z));
+        };
         const id = träffadBricka(await kandidater(valdStor ? [...tända, valdStor] : tända, FÖRFILTER_PT * (valdStor ? VALD_SKALA : 1)), tx, ty)
+            ?? await träffadTitel()
             ?? träffadPrick(await kandidater(prickar.features.filter(f => !brickIds.has(f.properties.id)), PRICK_RADIE * 2), tx, ty);
         if (id) {
             trycktBricka(id);

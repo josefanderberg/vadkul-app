@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+    ETIKETT_MAX_EM,
+    etikettStorlek,
+    etikettTextPt,
+    träffadEtikett,
     ETIKETT_LÄGEN,
     ETIKETT_LUFT,
     ETIKETT_TEXTSTORLEK,
@@ -120,5 +124,41 @@ describe('titelLagerId', () => {
     it('ett id per läge och källa, 1-baserat', () => {
         expect(titelLagerId('etikett', 0)).toBe('etikett-titel-1');
         expect(titelLagerId('hal', 7)).toBe('hal-titel-8');
+    });
+});
+
+describe('tryck på titeln (VADKUL#417, webbens #401)', () => {
+    const textPt = 12.5;
+    const titel = 'Luciakonsert i domkyrkan';
+    const k = (id: string, dx: number, dy: number, side = 0) => ({ id, dx, dy, titel, side });
+
+    it('textstorleken följer zoomstegen', () => {
+        expect(etikettTextPt(5)).toBe(11);
+        expect(etikettTextPt(13)).toBe(12.5);
+        expect(etikettTextPt(20)).toBe(13.5);
+        expect(etikettTextPt(11)).toBeCloseTo(11.75);
+    });
+
+    it('träffar titeln rakt under spetsen men inte långt bredvid eller under', () => {
+        expect(träffadEtikett([k('a', 0, 10)], textPt)).toBe('a');
+        expect(träffadEtikett([k('a', 60, 10)], textPt)).toBe('a');
+        expect(träffadEtikett([k('a', 400, 10)], textPt)).toBeNull();
+        expect(träffadEtikett([k('a', 0, 120)], textPt)).toBeNull();
+    });
+
+    it('det tidigaste läget vinner: titeln under A slår B:s läge ovanför', () => {
+        expect(träffadEtikett([k('b', 0, 10 - 55), k('a', 0, 10)], textPt)).toBe('a');
+    });
+
+    it('i vänstra kanten prövas lägen åt höger först (#262)', () => {
+        // Snett nedåt höger om spetsen: top-left är första läget i vänstra delen.
+        expect(träffadEtikett([k('a', 80, 12, 1)], textPt)).toBe('a');
+    });
+
+    it('bredden kapas vid textMaxWidth och raderna räknas', () => {
+        const lång = etikettStorlek('x'.repeat(100), textPt);
+        expect(lång.breddPt).toBe(ETIKETT_MAX_EM * textPt);
+        expect(lång.rader).toBeGreaterThan(1);
+        expect(träffadEtikett([{ id: 'a', dx: 0, dy: 10, titel: '', side: 0 }], textPt)).toBeNull();
     });
 });
