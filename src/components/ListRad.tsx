@@ -68,6 +68,8 @@ export function ListRad({
     sökRad = false,
     daterad = false,
     band = false,
+    utfälld = false,
+    utfällning = null,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -89,6 +91,10 @@ export function ListRad({
     daterad?: boolean;
     /** Bildraden: 8 pt band ovanför (inte på dagens första rad, webbens #370). */
     band?: boolean;
+    /** Bildraden utfälld på plats (VADKUL#436, webbens #430): bilden i 16:9
+     *  överst, samma text under och `utfällning` sist. */
+    utfälld?: boolean;
+    utfällning?: React.ReactNode;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -174,26 +180,27 @@ export function ListRad({
         const pris = normaliseraPris(e.price);
         const gratis = pris === 'Gratis';
         const harBrickor = !!bricka || gratis || vadkul;
-        return (
-            <Pressable style={({ pressed }) => [styles.bildRad, band && styles.bildRadBand, pressed && styles.tryckt]} onPress={onPress}>
-                <View style={styles.bildRuta}>
-                    {!bildFel ? (
-                        <Image
-                            source={{ uri: e.img }}
-                            style={StyleSheet.absoluteFill}
-                            contentFit="cover"
-                            transition={120}
-                            recyclingKey={e.id}
-                            priority="low"
-                            onError={() => {
-                                if (e.img) markeraTrasigBild(e.img);
-                                setBildFel(true);
-                            }}
-                        />
-                    ) : null}
-                    {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
-                </View>
-                <View style={styles.bildText}>
+        const bild = (
+            <>
+                {!bildFel ? (
+                    <Image
+                        source={{ uri: e.img }}
+                        style={StyleSheet.absoluteFill}
+                        contentFit="cover"
+                        transition={120}
+                        recyclingKey={e.id}
+                        priority="low"
+                        onError={() => {
+                            if (e.img) markeraTrasigBild(e.img);
+                            setBildFel(true);
+                        }}
+                    />
+                ) : null}
+                {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
+            </>
+        );
+        const textBlock = (
+                <View style={utfälld ? styles.bildTextUtfälld : styles.bildText}>
                     <View style={styles.bildTitelRad}>
                         <SymbolIkon emoji={emoji} category={String(e.category)} storlek={15} textStyle={styles.titelSymbol} />
                         <Text style={styles.bildRadTitel} numberOfLines={2}>{e.title}</Text>
@@ -227,6 +234,24 @@ export function ListRad({
                         </View>
                     ) : null}
                 </View>
+        );
+        // UTFÄLLD (#436): bilden kant i kant i 16:9 överst, samma text under
+        // och utfällningen sist. Trycket på bilden eller texten fäller ihop.
+        if (utfälld) {
+            return (
+                <View style={[styles.utfälldRad, band && styles.bildRadBand]}>
+                    <Pressable style={({ pressed }) => [pressed && styles.tryckt]} onPress={onPress} accessibilityState={{ expanded: true }}>
+                        <View style={styles.utfälldBild}>{bild}</View>
+                        {textBlock}
+                    </Pressable>
+                    {utfällning}
+                </View>
+            );
+        }
+        return (
+            <Pressable style={({ pressed }) => [styles.bildRad, band && styles.bildRadBand, pressed && styles.tryckt]} onPress={onPress}>
+                <View style={styles.bildRuta}>{bild}</View>
+                {textBlock}
             </Pressable>
         );
     }
@@ -289,6 +314,10 @@ const styles = StyleSheet.create({
     /** Webbens w-24 self-stretch: 96 pt i radens hela höjd. */
     bildRuta: { width: 96, backgroundColor: KANT, overflow: 'hidden' },
     bildText: { flex: 1, minWidth: 0, justifyContent: 'center', paddingLeft: 12, paddingRight: 14, paddingVertical: 8 },
+    /** Utfälld (#436): webbens aspect-[16/9] kant i kant, texten under. */
+    utfälldRad: { backgroundColor: '#ffffff' },
+    utfälldBild: { width: '100%', aspectRatio: 16 / 9, backgroundColor: KANT, overflow: 'hidden' },
+    bildTextUtfälld: { paddingHorizontal: 16, paddingTop: 10 },
     bildTitelRad: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 2 },
     bildRadTitel: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 18, fontWeight: '900', color: '#000000' },
     bildInfoRad: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, overflow: 'hidden' },

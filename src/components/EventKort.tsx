@@ -98,6 +98,8 @@ import { kanSättaStjärna } from '@/lib/stjarnor';
 import { useKonto } from '@/lib/kontoContext';
 import { EventChat } from '@/components/EventChat';
 import { VäljarRad } from '@/components/ValjarRad';
+import { ListUtfällning } from '@/components/ListUtfallning';
+import { nästaUtfällda, utfällningsNyckel } from '@/lib/listUtfallning';
 import { FlerFran } from '@/components/FlerFran';
 import { Rapportera } from '@/components/Rapportera';
 import { HelskarmsBild } from '@/components/HelskarmsBild';
@@ -1721,6 +1723,15 @@ function FlerEvent({
     const [flik, setFlik] = useState<ListFlik>('månaden');
     const [antal, setAntal] = useState(SIDA);
     useEffect(() => setAntal(SIDA), [flik, frånOffset, sök, bildflödesLäge]);
+    // UTFÄLLNINGEN (VADKUL#436, webbens #430/#438): ett tryck på en bildrad
+    // fäller ut eventet där det står i stället för att byta kortet - en i
+    // taget. Öppna eventet i utfällningen väljer det som radtrycket gjorde.
+    // Nollas med eventet och listan.
+    const [utfälld, setUtfälld] = useState<string | null>(null);
+    useEffect(() => setUtfälld(null), [valtId, frånOffset, flik, sök, bildflödesLäge]);
+    const radTryck = (e: AppFeedEvent, nyckel: string) => (bildflödesLäge
+        ? () => setUtfälld(nu => nästaUtfällda(nu, nyckel))
+        : () => onVälj(e));
 
     // Zoomringarna: frysta id-mängder, en per utzoomning från botten.
     // Delas av flikarna (ringen fryser HELA rutans id:n) och nollas med
@@ -1877,12 +1888,14 @@ function FlerEvent({
                         <ListRad
                             key={`utvald:${e.id}`}
                             band={j > 0}
+                            utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id, true)}
+                            utfällning={<ListUtfällning event={e} onÖppna={() => onVälj(e)} />}
                             event={e}
                             km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                             nuMs={nuMs}
                             visaBild={bildflödesLäge}
                             boostad
-                            onPress={() => onVälj(e)}
+                            onPress={radTryck(e, utfällningsNyckel(e.id, true))}
                         />
                     ))}
                 </View>
@@ -1905,8 +1918,10 @@ function FlerEvent({
                                 visaBild={bildflödesLäge}
                                 baraMedBild={bildflödesLäge}
                                 band={j > 0}
+                                utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id)}
+                                utfällning={<ListUtfällning event={e} onÖppna={() => onVälj(e)} />}
                                 boostad={ärBoostad(e, boostar, nuMs)}
-                                onPress={() => onVälj(e)}
+                                onPress={radTryck(e, utfällningsNyckel(e.id))}
                             />
                         ))}
                     </DagSektion>
