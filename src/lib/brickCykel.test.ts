@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import {
+    förfallen,
+    RAM_MINST_MS,
     basBrickor,
     brickHögar,
     byggTonlager,
@@ -235,3 +237,12 @@ describe('z-växlingen', () => {
 function multi2() {
     return byggBrickor([ev('a', 17), ev('b', 18, { category: 'art' })], { nowMs: NU });
 }
+
+describe('symbolhögen står minst 2 s (VADKUL#446, webbens #396 dueCarousel)', () => {
+    it('den som stått längst av de mogna byter, ingen före 2 s', () => {
+        const nu = 10_000;
+        expect(förfallen(new Map([['a', nu - 1500], ['b', nu - 1999]]), nu, RAM_MINST_MS)).toBeUndefined();
+        expect(förfallen(new Map([['a', nu - 2500], ['b', nu - 6000], ['c', nu - 100]]), nu, RAM_MINST_MS)).toBe('b');
+        expect(RAM_MINST_MS).toBe(2000);
+    });
+});

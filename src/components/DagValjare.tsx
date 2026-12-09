@@ -87,15 +87,20 @@ export function DagValjare({
             ) : null}
             <View style={styles.rad}>
                 {offset > 0 && offset !== hemmadag ? (
+                    // +N i stället för ↺ (VADKUL#446, webbens #388, Josef 8/12:
+                    // "en + och en siffra över den knappen som nollställer ...
+                    // då är det ännu enklare att följa"): antalet dagar fram
+                    // från idag. Gör samma sak som förut. Tresiffrigt får
+                    // mindre text så det ryms i cirkeln.
                     <Pressable
                         style={styles.nollKnapp}
                         onPress={() => { kvittera(); onOffset(hemmadag); }}
-                        accessibilityLabel={hemmadag === 0 ? 'Till idag' : 'Till imorgon'}
+                        accessibilityLabel={`${hemmadag === 0 ? 'Tillbaka till idag' : 'Tillbaka till imorgon'}, nu ${offset} ${offset === 1 ? 'dag' : 'dagar'} fram`}
                     >
-                        <Text style={styles.nollText}>↺</Text>
+                        <Text style={[styles.nollText, offset >= 100 && styles.nollTextLiten]}>+{offset}</Text>
                     </Pressable>
                 ) : null}
-                {/* + på motsvarande sida som ↺ (ägarbeslut 7/10 kväll:
+                {/* + på motsvarande sida som nollställaren (ägarbeslut 7/10 kväll:
                     "ovanför åt höger om dagsväljaren"). Blå med gul kant,
                     still - skapa-knappen pulserar inte (29/9). */}
                 <Pressable style={styles.skapaKnapp} onPress={onSkapa} accessibilityLabel="Skapa event">
@@ -238,7 +243,8 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 2 },
         elevation: 5,
     },
-    nollText: { fontSize: 24, color: '#ffffff', fontWeight: '700' },
+    nollText: { fontSize: 19, color: 'rgba(255,255,255,0.9)', fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+    nollTextLiten: { fontSize: 15 },
     skapaKnapp: {
         position: 'absolute',
         right: INSATS,

@@ -79,6 +79,7 @@ import {
     CYKEL_STEG_MS,
     CYKEL_TON_MS,
     nästaFront,
+    förfallen,
     nästaIRunda,
     RAM_MINST_MS,
     tonOpacitet,
@@ -519,7 +520,6 @@ function Bläddring({
     useEffect(() => {
         senast.current = { cyklande, högar, antalRamar, läge };
     });
-    const senastBricka = useRef<string | null>(null);
     /** När varje bricka senast bytte ram (RAM_MINST_MS). */
     const bytt = useRef(new Map<string, number>());
     const senastHög = useRef<string | null>(null);
@@ -533,19 +533,22 @@ function Bläddring({
         timrar.current.add(t);
     };
 
-    // EMOJIVÄXLINGEN: en bricka per slag, i tur och ordning.
+    // EMOJIVÄXLINGEN: en bricka per slag - den som stått längst av dem som
+    // stått minst RAM_MINST_MS (webbens dueCarousel, #396). Klockan startar
+    // när brickan tänds; en släckt bricka börjar om när den tänds igen.
     useEffect(() => {
         if (!rör || !synlig || !framme) return;
         const iv = setInterval(() => {
             const s = senast.current;
-            const id = nästaIRunda(s.cyklande, senastBricka.current);
-            if (!id) return;
-            senastBricka.current = id;
-            const n = s.antalRamar.get(id) ?? 1;
-            if (n < 2) return;
             const nu = Date.now();
-            if (nu - (bytt.current.get(id) ?? 0) < RAM_MINST_MS) return;
-            bytt.current.set(id, nu);
+            const klockor = bytt.current;
+            const växlande = new Set(s.cyklande.filter(id => (s.antalRamar.get(id) ?? 1) >= 2));
+            for (const id of [...klockor.keys()]) if (!växlande.has(id)) klockor.delete(id);
+            for (const id of växlande) if (!klockor.has(id)) klockor.set(id, nu);
+            const id = förfallen(klockor, nu, RAM_MINST_MS);
+            if (!id) return;
+            const n = s.antalRamar.get(id) ?? 1;
+            klockor.set(id, nu);
             const förra = (s.läge.ramIndex.get(id) ?? 0) % n;
             const nästa = (förra + 1) % n;
             setLäge(l => ({

@@ -13,7 +13,8 @@
  * iconOpacityTransition): ingen omritning, och MapLibre sköter toningen.
  *
  *  1. EMOJIVÄXLINGEN (webbens cycleRotations, CYCLE_STEP_MS 500 / FADE_MS
- *     200): EN bricka i taget byter ram var halvsekund, i tur och ordning.
+ *     200, CYCLE_HOLD_MS 2000): EN bricka i taget byter ram per halvsekund -
+ *     den som stått längst av dem som stått minst 2 s (#396).
  *     Ram 0 är brickan själv i huvudlagret; ram 1.. är "ram"-kopior ovanpå.
  *  2. Z-VÄXLINGEN (webbens overlapCycle, Z_CYCLE_STEP_MS 1600 / Z_FADE_MS
  *     220): EN hög i taget får en ny överst. "fram"-kopiorna ligger över
@@ -33,12 +34,31 @@ import type { BrickProps, BrickRam } from './kartlager';
 
 /** Webbens CYCLE_STEP_MS: en bricka byter ram var halvsekund, i tur och ordning. */
 export const CYKEL_STEG_MS = 500;
-/** Varje ram står kvar minst så här länge. På webben byter en bricka var
- *  halvsekund i tur och ordning bland de växlande brickorna i bild, så varje
- *  bricka byter var 0,5 s × antalet - med 6-16 i bild 3-8 s (Josef 6/11:
- *  "på webben är det kanske 3-8 sekunder ... gör i samma takt på apparna").
- *  Med få växlande brickor i bild hade appen annars bytt mycket oftare. */
-export const RAM_MINST_MS = 4000;
+/** Varje ram står kvar minst så här länge - webbens CYCLE_HOLD_MS
+ *  (josefanderberg/VADKUL#446, webbens #396, Josef 8/12: "om det bara är
+ *  symboler på multieventmarkör. Då bläddrar den för snabbt"). Slaget är
+ *  fortfarande en halvsekund och högst EN bricka byter per slag, men av de
+ *  brickor som stått klart byter den som stått längst (`förfallen`, webbens
+ *  dueCarousel). Klockan startar när brickan tänds, så en nytänd bricka
+ *  visar sin första ram i 2 s. Var 4 s här sedan 6/11 (Josef: "gör i samma
+ *  takt på apparna"); webben har 2 s sedan #396. */
+export const RAM_MINST_MS = 2000;
+
+/**
+ * Webbens dueCarousel: av brickorna som stått minst `håll` ms sedan sitt
+ * senaste byte, den som stått längst. undefined = ingen är mogen.
+ */
+export function förfallen<K>(visadSedan: ReadonlyMap<K, number>, nu: number, håll: number): K | undefined {
+    let bäst: K | undefined;
+    let bästVid = Infinity;
+    for (const [k, vid] of visadSedan) {
+        if (nu - vid >= håll && vid < bästVid) {
+            bäst = k;
+            bästVid = vid;
+        }
+    }
+    return bäst;
+}
 /** Webbens FADE_MS: den gamla ramen tonas bort så nästa syns bakom. */
 export const CYKEL_TON_MS = 200;
 /** Webbens Z_CYCLE_STEP_MS: en hög byter överst var 1,6 s - ett större hopp. */
