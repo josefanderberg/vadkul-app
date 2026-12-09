@@ -26,10 +26,15 @@
  *    weatherPrecip.ts = snö och regn över kartan efter dagchipets väder,
  *    30/11 2026, cloudCover.ts = molnigheten per trakt ur SMHI:s rutnät, som
  *    gör molnen tätare där det är mulet och tunnare där det är klart, 1/12 2026,
+ *    snowCover.ts = snö på backen: snöfall lägger snön och plusgrader tar den,
+ *    ur SMHI:s analys för senaste dygnet plus prognosen, 8/12 2026,
  *    coverThumb.ts = var omslagens 96 px-miniatyrer ligger i bucketen, 1/12 2026,
  *    placeCheck.ts = skapa-flödets varning när nålen står långt från orten i
  *    platstexten, 1/12 2026, skyltbilder.ts = bilderna i matställenas
- *    skyltkort och kaklens OSM-nyckel, 1/12 2026)
+ *    skyltkort och kaklens OSM-nyckel, 1/12 2026, skyltUndantag.ts =
+ *    anmälan av en skylt som är fel och undantagen kartan läser: dölj, byt
+ *    namn, utan bilder eller länk, 3/12 2026, starTier.ts =
+ *    silverstjärnan: event där någon har klickat på Anmäl, 8/12 2026)
  *
  * REGLER: paketet får aldrig bero på firebase, react eller node-API:er —
  * det ska gå att importera oförändrat i Next, Cloud Functions och React
@@ -58,6 +63,9 @@ export * from './cameraTilt';
 export * from './directions';
 export * from './weatherPrecip';
 export * from './cloudCover';
+export * from './snowCover';
 export * from './coverThumb';
 export * from './skyltbilder';
+export * from './skyltUndantag';
 export * from './placeCheck';
+export * from './starTier';

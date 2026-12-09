@@ -98,6 +98,10 @@ export interface UrvalsPunkt {
  * (kvadrerat avstånd, cos-lat-skalad longitud - samma billiga partiella urval
  * som webbens nearestRevealCands), rankade populära först. Båda kapas till
  * urvalsTak(zoom). Med känd vy räknas bara punkter innanför `ram` (#262).
+ * `lutning` = kartans lutning i grader (josefanderberg/VADKUL#416, webbens
+ * #412): från zoom 12 lutar kartan, och ramen räknas då genom kamerans
+ * perspektiv (kontraktets insideRevealView), så brickor högt upp tänds ända
+ * upp mot ramen i stället för att bli prickar långt under överkanten.
  */
 export function väljTända(
     punkter: readonly UrvalsPunkt[],
@@ -106,6 +110,7 @@ export function väljTända(
     vy: Vy | null = null,
     ram: RevealInset = KARTANS_RAM,
     kandidater = URVAL_KANDIDATER,
+    lutning = 0,
 ): Set<string> {
     if (vy && zoom < URVAL_SPRIDNING_ZOOM) {
         return new Set(pickSpreadRevealKeys(
@@ -123,7 +128,7 @@ export function väljTända(
     let sämst = -Infinity;
     let sämstIdx = -1;
     for (const p of punkter) {
-        if (vy && !insideRevealView(p, mitt, zoom, vy, ram)) continue;
+        if (vy && !insideRevealView(p, mitt, zoom, vy, ram, lutning)) continue;
         const dx = kx * (p.lng - mitt.lng);
         const dy = p.lat - mitt.lat;
         const d2 = dx * dx + dy * dy;
@@ -166,6 +171,7 @@ export function väljBrickor(
     mitt: { lng: number; lat: number } | null,
     zoom: number,
     vy: Vy | null = null,
+    lutning = 0,
 ): Brickor {
     const punkter: UrvalsPunkt[] = [];
     for (const f of platser.features) {
@@ -174,7 +180,7 @@ export function väljBrickor(
         const [lng, lat] = f.geometry.coordinates;
         punkter.push({ id: p.id, lng, lat, pop: p.pop });
     }
-    const tända = mitt ? väljTända(punkter, mitt, zoom, vy) : new Set<string>();
+    const tända = mitt ? väljTända(punkter, mitt, zoom, vy, KARTANS_RAM, URVAL_KANDIDATER, lutning) : new Set<string>();
     return medSida({
         type: 'FeatureCollection',
         features: platser.features.filter(f => {

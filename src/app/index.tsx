@@ -38,7 +38,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import { cloudThicknessForSymbol, pickPoiSignHit, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
+import { cloudThicknessForSymbol, pickPoiSignHit, pitchForZoom, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
 import type { AppFeedEvent, CloudPoint } from '@vadkul/kontrakt';
 import { hittaAnvändarEvent, useEvent } from '@/api/useEvent';
 import { fetchEventSomFlöde } from '@/api/eventDetalj';
@@ -599,8 +599,10 @@ export default function KartScreen() {
     // sprids urvalet över den, det populäraste i varje ruta (VADKUL#261).
     const fönster = useWindowDimensions();
     const vy = useMemo(() => ({ width: fönster.width, height: fönster.height }), [fönster.width, fönster.height]);
+    // Kantramen räknas genom kartans lutning (VADKUL#416): kurvans värde för
+    // zoomen, samma lutning som kartan landar i när den stannat.
     const brickor = useMemo(
-        () => väljBrickor(platser, urvalsMitt, zoom ?? 11, vy),
+        () => väljBrickor(platser, urvalsMitt, zoom ?? 11, vy, pitchForZoom(zoom ?? 11)),
         [platser, urvalsMitt, zoom, vy],
     );
     // MOLNHÅLET (VADKUL#233, webbens #195): ett tryck eller långtryck på

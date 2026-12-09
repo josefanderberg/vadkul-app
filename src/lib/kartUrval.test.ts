@@ -121,6 +121,13 @@ describe('väljTända utzoomat med känd vy (webbens #200, VADKUL#261)', () => {
         expect(ur).toBeLessThan(URVAL_MIN);
     });
 
+    it('på den lutande kartan tänds brickor högt upp som den platta ramen kastade bort (VADKUL#416)', () => {
+        // 400 pt norr om mitten vid zoom 14: utanför den platta ramen (422 - ram), innanför med 50° lutning.
+        const p = vidZoom('högt', 0, -440, 14);
+        expect(väljTända([p], MITT, 14, VY).has('högt')).toBe(false);
+        expect(väljTända([p], MITT, 14, VY, undefined, undefined, 50).has('högt')).toBe(true);
+    });
+
     it('event utanför vyn tänds aldrig', () => {
         const t = väljTända([vid('inne', 0, 0), vid('ute', 0, 900)], MITT, ZOOM, VY);
         expect([...t]).toEqual(['inne']);
