@@ -84,6 +84,8 @@ import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, 
 import { etikettTextPt, KROPP_S, träffadEtikett } from '@/lib/etikettLagen';
 import { ValdBild } from '@/components/ValdBild';
 import { ValdNästa } from '@/components/ValdNasta';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PASSA_SIDA, PASSA_TOPP, valdFlytt } from '@/lib/valdPassa';
 import { nästaIHögen } from '@/lib/valdNasta';
 import { VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
 import { BildBricka } from '@/components/BildBricka';
@@ -133,6 +135,7 @@ export default function KartScreen() {
     const filter = useFilter();
     const { ärSparad } = useSparade();
     const nuMs = useNu();
+    const insets = useSafeAreaInsets();
 
     const [offset, setOffset] = useState(0);
     const [längd, setLängd] = useState<1 | 7>(1);
@@ -354,9 +357,38 @@ export default function KartScreen() {
         setKort(grupp.length > 1 ? { event: null, grupp, frånLista: false } : { event: e, grupp, frånLista: false });
     };
 
+    // HELA DEN VALDA SYNS (VADKUL#446, webbens #409, lib/valdPassa): efter ett
+    // tryck flyttas kartan bara så mycket som behövs, på samma zoom, så att
+    // den stora valda och titeln ryms under toppraden, innanför sidorna och
+    // ovanför kortet. Flytten räknas mot kamerans egen mitt på skärmen (iOS
+    // lägger den inte mitt i vyn, se mätMolnMitt). Nästa och dagbytet rör
+    // fortfarande inte kameran.
+    const passaInValda = (e: AppFeedEvent) => {
+        const karta = mapRef.current;
+        if (!karta) return;
+        void (async () => {
+            try {
+                const [x, y] = await karta.project([e.lng, e.lat]);
+                const yta = {
+                    vänster: PASSA_SIDA,
+                    topp: insets.top + PASSA_TOPP,
+                    höger: fönster.width - PASSA_SIDA,
+                    botten: fönster.height * (1 - KORT_TÄCKER),
+                };
+                const { dx, dy } = valdFlytt({ x, y: y - VALD_SPETS_LYFT }, yta);
+                if (!dx && !dy) return;
+                const [cx, cy] = await karta.project(mittRef.current);
+                const mål = await karta.unproject([cx - dx, cy - dy]);
+                cameraRef.current?.easeTo({ center: mål, duration: 450 });
+            } catch { /* kartan inte klar */ }
+        })();
+    };
+
     const trycktBricka = (id: string) => {
         const e = kartPeriod.find(x => x.id === id);
-        if (e) öppna(e, kartPeriod);
+        if (!e) return;
+        öppna(e, kartPeriod);
+        passaInValda(e);
     };
 
 
