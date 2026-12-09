@@ -92,7 +92,7 @@ import {
     type TonPost,
 } from '@/lib/brickCykel';
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
-import { BILDETIKETT_B, BILDETIKETT_TOPP } from '@/lib/bildEtikett';
+import { etikettHörn, type EtikettLäge } from '@/lib/bildEtikettLage';
 import { bySideExpression } from '@vadkul/kontrakt';
 import { TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
 import {
@@ -264,11 +264,19 @@ const VALD_HINDER_BADGE_STIL: SymbolLayerStyle = { ...HINDER_BADGE_STIL, iconSiz
 // krockyta i samma mått - grannarnas titlar och platsens vanliga titel och
 // kategori viker undan för den. Överkanten strax under koordinaten, som
 // titlarna (lib/bildEtikett.BILDETIKETT_TOPP).
+// Läget följer etiketten (lib/bildEtikettLage, #446): under, över, höger
+// eller vänster om droppen - samma hörn som vyn.
 const BILD_ETIKETT_HINDER_STIL: SymbolLayerStyle = {
     iconImage: 'hinder-bildetikett',
     iconSize: 1,
     iconAnchor: 'top-left',
-    iconOffset: [-BILDETIKETT_B / 2, BILDETIKETT_TOPP],
+    iconOffset: [
+        'match', ['get', 'läge'],
+        'over', ['literal', etikettHörn('over')],
+        'hoger', ['literal', etikettHörn('hoger')],
+        'vanster', ['literal', etikettHörn('vanster')],
+        ['literal', etikettHörn('under')],
+    ] as unknown as Expression,
     iconPadding: [0],
     iconAllowOverlap: true,
     iconIgnorePlacement: false,
@@ -333,6 +341,7 @@ export function KartBrickor({
     hålTitlar,
     vald,
     bild = INGEN_VALD,
+    bildLägen,
     zoom,
     klara,
 }: {
@@ -351,6 +360,8 @@ export function KartBrickor({
      *  krockytor ritas här, i den valda symbolbrickans storlek - själva
      *  bilden är en vy ovanpå (components/BildBricka). */
     bild?: Brickor;
+    /** Var varje bildbricksetikett står (lib/bildEtikettLage) - krockytan följer. */
+    bildLägen?: ReadonlyMap<string, EtikettLäge>;
     zoom: number;
     /** Sammansatta emojibilder som MapLibre har läst in (lib/useEmojiBrickor). */
     klara: ReadonlySet<string>;
@@ -368,8 +379,12 @@ export function KartBrickor({
     // ett riktigt byte kartan.
     const bildData = useMemo(() => JSON.stringify({
         type: 'FeatureCollection',
-        features: bild.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { antal: f.properties.antal, past: false } })),
-    }), [bild]);
+        features: bild.features.map(f => ({
+            type: 'Feature',
+            geometry: f.geometry,
+            properties: { antal: f.properties.antal, past: false, läge: bildLägen?.get(f.properties.id) ?? 'under' },
+        })),
+    }), [bild, bildLägen]);
     const högar = useMemo(() => brickHögar(brickor, zoom), [brickor, zoom]);
 
     return (

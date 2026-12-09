@@ -173,10 +173,15 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Grannarnas vanliga GL-brickor står kvar under droppen. ETIKETTEN under
   spetsen - titeln och raden med tiden som gul chip, Gratis som grön och
   "Arrangör · pris" (webbens #425, `lib/bildEtikett`, testad) - ritas i
-  bildbrickans vy, inte i kartans titellager: en tidsrad i brickkällan hade
-  skickat om den var femte minut (blinket i #351). Krockytan
-  `hinder-bildetikett` (källan events-bild) håller undan grannarnas titlar
-  och platsens vanliga titel; ändras etikettens mått ska bilden göras om
+  bildbrickans vy, inte i kartans titellager. Den står DÄR DEN FÅR PLATS
+  (#446, webbens #406): under, inåt mot mitten, utåt eller över, och står
+  kvar så länge läget är fritt (`lib/bildEtikettLage`, testad) - lägena
+  räknas med kartans projektion när kartan stannat, bland de andra
+  bildbrickorna, brickornas kroppar och den valda. Texten har en riktig
+  kontur (`components/KonturText`, åtta förskjutna kopior - en textskugga
+  syntes för dåligt på telefonen). Krockytan `hinder-bildetikett` (källan
+  events-bild) följer läget och håller undan grannarnas titlar och platsens
+  vanliga titel; ändras etikettens mått ska bilden göras om
   (etikettLagen.test kontrollerar den).
 - **Tidsraden under titlarna är webbens** (josefanderberg/VADKUL#446, webbens
   #270/#383/#389/#393/#415/#419/#425). Under varje titel: det som pågår

@@ -83,13 +83,14 @@ import { useRegionVal } from '@/lib/regionContext';
 import { kartansOrt, rutansMitt, ORT_MIN_ZOOM } from '@/lib/kartOrt';
 import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
-import { etikettTextPt, KROPP_S, träffadEtikett } from '@/lib/etikettLagen';
+import { etikettTextPt, KROPP_PAD, KROPP_S, träffadEtikett } from '@/lib/etikettLagen';
 import { ValdBild } from '@/components/ValdBild';
 import { ValdNästa } from '@/components/ValdNasta';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PASSA_SIDA, PASSA_TOPP, valdFlytt } from '@/lib/valdPassa';
 import { nästaIHögen } from '@/lib/valdNasta';
-import { VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
+import { VALD_BILD_LÅDA, VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
+import { droppRuta, INGA_LÄGEN, väljEtikettLägen, type EtikettLäge } from '@/lib/bildEtikettLage';
 import { BildBricka } from '@/components/BildBricka';
 import { BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
@@ -758,6 +759,39 @@ export default function KartScreen() {
             radie: BILDHÖG_RADIE,
         });
     }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt, zoom]);
+    // VAR BILDBRICKORNAS ETIKETTER STÅR (#446, webbens #406, lib/bildEtikettLage):
+    // under, över, höger eller vänster - där det får plats bland de andra
+    // bildbrickorna, brickorna och den valda, och det förra läget så länge
+    // det är fritt. Räknas i skärmpunkter med kartans projektion när kartan
+    // stannat (ruta) eller bildbrickorna ändrats.
+    const [bildLägen, setBildLägen] = useState<ReadonlyMap<string, EtikettLäge>>(INGA_LÄGEN);
+    useEffect(() => {
+        const karta = mapRef.current;
+        if (!karta || bildPlatser.length === 0) return;
+        let aktiv = true;
+        const bildIds = new Set(bildPlatser.map(p => p.nyckel));
+        void (async () => {
+            try {
+                const punkt = async (ll: LngLat) => {
+                    const [x, y] = await karta.project(ll);
+                    return { x, y };
+                };
+                const platserP = await Promise.all(bildPlatser.map(async p => ({ nyckel: p.nyckel, p: await punkt(p.lngLat as LngLat) })));
+                const brickP = await Promise.all(brickor.features
+                    .filter(f => !bildIds.has(f.properties.id))
+                    .map(f => punkt(f.geometry.coordinates as LngLat)));
+                const hinder = brickP.map(q => droppRuta(q, KROPP_S * Math.SQRT2, KROPP_PAD));
+                if (vald) {
+                    const q = await punkt(vald.bricka.geometry.coordinates as LngLat);
+                    const låda = valdBildKällor(valtEvent?.img) ? VALD_BILD_LÅDA : KROPP_S * VALD_SKALA * Math.SQRT2;
+                    hinder.push(droppRuta(q, låda, VALD_SPETS_LYFT));
+                }
+                const yta = { x0: 0, y0: insets.top + PASSA_TOPP, x1: fönster.width, y1: fönster.height };
+                if (aktiv) setBildLägen(förra => väljEtikettLägen(platserP, hinder, yta, förra));
+            } catch { /* kartan inte klar - lägena står kvar */ }
+        })();
+        return () => { aktiv = false; };
+    }, [bildPlatser, brickor, vald, valtEvent, ruta, insets.top, fönster.width, fönster.height]);
     const bildHinder = useMemo(() => {
         const ids = new Set(bildPlatser.map(p => p.nyckel));
         return {
@@ -1287,7 +1321,7 @@ export default function KartScreen() {
                         som tickar: multibrickorna växlar bild och
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
-                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
                     {/* Bildbrickorna (VADKUL#443) under den valda droppen. */}
                     {bildPlatser.map(p => (
                         <BildBricka
@@ -1298,6 +1332,7 @@ export default function KartScreen() {
                             antal={p.antal}
                             nuMs={nuMs}
                             annanDag={öppnaPåDagen !== false}
+                            läge={bildLägen.get(p.nyckel) ?? 'under'}
                             onPress={e => trycktBricka(e.id)}
                         />
                     ))}

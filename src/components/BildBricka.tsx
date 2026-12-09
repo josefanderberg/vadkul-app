@@ -26,8 +26,14 @@
  * pris" (lib/bildEtikett, testad). Den ritas här i vyn, inte i kartans
  * titellager: krockytan i KartBrickor (events-bild) håller undan grannarnas
  * titlar och platsens vanliga titel, och tiden räknas om med `nuMs` utan att
- * någon källa skickas om. Markören förankras uppifrån, så etiketten hänger
- * under spetsen och droppen står kvar där den stod.
+ * någon källa skickas om.
+ *
+ * DÄR DET FÅR PLATS (VADKUL#446, webbens #406, Josef 9/12: "den ska vara där
+ * det får plats bäst. ovan, under, höger eller vänster"): läget väljs av
+ * kartskärmen (lib/bildEtikettLage) bland de fyra raka och står kvar så länge
+ * det är fritt. Markörens förankring byts med läget, så droppen står kvar på
+ * samma ställe. Texten har en riktig kontur (components/KonturText) - en
+ * skugga syntes för dåligt mot kartan på telefonen.
  */
 import { Marker, type LngLat } from '@maplibre/maplibre-react-native';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -40,6 +46,8 @@ import {
     ETIKETT_RAD_FÄRG, bildRad,
 } from '@/lib/bildEtikett';
 import { kapaEtikett } from '@/lib/kartlager';
+import { ETIKETT_LUFT, type EtikettLäge } from '@/lib/bildEtikettLage';
+import { KonturText } from './KonturText';
 import { BILDBRICKA_MÅTT, BILDBRICKA_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
 
 const B = BILDBRICKA_MÅTT.låda;
@@ -60,6 +68,7 @@ export const BildBricka = memo(function BildBricka({
     antal,
     nuMs,
     annanDag,
+    läge = 'under',
     onPress,
 }: {
     /** Platsens brick-id - unikt per markör. */
@@ -73,6 +82,8 @@ export const BildBricka = memo(function BildBricka({
     nuMs: number;
     /** Kartan visar en annan dag än idag: chipet är klockslaget. */
     annanDag: boolean;
+    /** Var etiketten står (lib/bildEtikettLage). */
+    läge?: EtikettLäge;
     onPress: (e: AppFeedEvent) => void;
 }) {
     const [steg, setSteg] = useState(0);
@@ -93,60 +104,92 @@ export const BildBricka = memo(function BildBricka({
     const källor = useMemo(() => valdBildKällor(aktuell?.img), [aktuell?.img]);
     if (!aktuell || !källor) return null;
     const rad = bildRad(aktuell, nuMs, annanDag);
+    const justera = läge === 'hoger' ? 'flex-start' : läge === 'vanster' ? 'flex-end' : 'center';
+    const textJustering = läge === 'hoger' ? 'left' : läge === 'vanster' ? 'right' : 'center';
+    const droppe = (
+        <BildDroppe
+            mått={BILDBRICKA_MÅTT}
+            bild={källor.bild}
+            platshållare={källor.platshållare}
+            category={String(aktuell.category)}
+            emoji={aktuell.emoji}
+            antal={antal > 1 ? antal : 0}
+            etikett={aktuell.title}
+            toning={flera ? BILD_TONING_MS : 150}
+        />
+    );
+    const etikett = (
+        <View style={[styles.etikett, LÄGES_STIL[läge], { alignItems: justera }]} pointerEvents="none">
+            <KonturText style={[styles.titel, { textAlign: textJustering }]} numberOfLines={2}>{kapaEtikett(aktuell.title)}</KonturText>
+            {rad ? (
+                <View style={[styles.rad, { justifyContent: justera }]}>
+                    {rad.chip ? (
+                        <View style={[styles.chip, styles.chipTid]}>
+                            <Text style={[styles.chipText, styles.chipTidText]}>{rad.chip}</Text>
+                        </View>
+                    ) : null}
+                    {rad.gratis ? (
+                        <View style={[styles.chip, styles.chipGratis]}>
+                            <Text style={[styles.chipText, styles.chipGratisText]}>Gratis</Text>
+                        </View>
+                    ) : null}
+                    {rad.efter ? (
+                        <View style={styles.efterYta}>
+                            <KonturText style={styles.efter} numberOfLines={1}>{rad.efter}</KonturText>
+                        </View>
+                    ) : null}
+                </View>
+            ) : null}
+        </View>
+    );
+    // Förankringen per läge: droppens mitt står alltid på koordinaten och
+    // spetsen BILDBRICKA_SPETS_LYFT ovanför den.
+    const fäste = läge === 'over'
+        ? { anchor: 'bottom' as const, offset: [0, -BILDBRICKA_SPETS_LYFT] as [number, number] }
+        : läge === 'hoger'
+            ? { anchor: 'bottom-left' as const, offset: [-B / 2, -BILDBRICKA_SPETS_LYFT] as [number, number] }
+            : läge === 'vanster'
+                ? { anchor: 'bottom-right' as const, offset: [B / 2, -BILDBRICKA_SPETS_LYFT] as [number, number] }
+                : { anchor: 'top' as const, offset: [0, -(B + BILDBRICKA_SPETS_LYFT)] as [number, number] };
     return (
         <Marker
             id={`bild-${nyckel}`}
             lngLat={lngLat}
-            anchor="top"
-            // Vyns överkant = droppens överkant: spetsen står på GL-brickans
-            // spets (BILDBRICKA_SPETS_LYFT över koordinaten).
-            offset={[0, -(B + BILDBRICKA_SPETS_LYFT)]}
+            anchor={fäste.anchor}
+            offset={fäste.offset}
             onPress={() => onPress(aktuell)}
         >
-            <View style={styles.vy}>
-                <BildDroppe
-                    mått={BILDBRICKA_MÅTT}
-                    bild={källor.bild}
-                    platshållare={källor.platshållare}
-                    category={String(aktuell.category)}
-                    emoji={aktuell.emoji}
-                    antal={antal > 1 ? antal : 0}
-                    etikett={aktuell.title}
-                    toning={flera ? BILD_TONING_MS : 150}
-                />
-                <View style={styles.etikett} pointerEvents="none">
-                    <Text style={styles.titel} numberOfLines={2}>{kapaEtikett(aktuell.title)}</Text>
-                    {rad ? (
-                        <View style={styles.rad}>
-                            {rad.chip ? (
-                                <View style={[styles.chip, styles.chipTid]}>
-                                    <Text style={[styles.chipText, styles.chipTidText]}>{rad.chip}</Text>
-                                </View>
-                            ) : null}
-                            {rad.gratis ? (
-                                <View style={[styles.chip, styles.chipGratis]}>
-                                    <Text style={[styles.chipText, styles.chipGratisText]}>Gratis</Text>
-                                </View>
-                            ) : null}
-                            {rad.efter ? <Text style={styles.efter} numberOfLines={1}>{rad.efter}</Text> : null}
-                        </View>
-                    ) : null}
-                </View>
-            </View>
+            {läge === 'hoger' ? (
+                <View style={styles.radVy}>{droppe}{etikett}</View>
+            ) : läge === 'vanster' ? (
+                <View style={styles.radVy}>{etikett}{droppe}</View>
+            ) : läge === 'over' ? (
+                <View style={styles.vy}>{etikett}{droppe}</View>
+            ) : (
+                <View style={styles.vy}>{droppe}{etikett}</View>
+            )}
         </Marker>
     );
 });
 
-/** Webbens titeltext: vit med mörk halo (KartBrickor ETIKETT_STIL). */
-const HALO = { textShadowColor: 'rgba(51,65,85,0.9)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 3 };
+/** Luften mot droppen per läge. Under: koordinaten ligger
+ *  BILDBRICKA_SPETS_LYFT under spetsen och titeln börjar strax under den
+ *  (webbens text-offset 0,35 em) - samma tal som krockytan
+ *  (lib/bildEtikettLage.etikettHörn). */
+const LÄGES_STIL: Record<EtikettLäge, object> = {
+    under: { marginTop: BILDBRICKA_SPETS_LYFT + BILDETIKETT_TOPP },
+    over: { marginBottom: ETIKETT_LUFT },
+    hoger: { marginLeft: ETIKETT_LUFT },
+    vanster: { marginRight: ETIKETT_LUFT },
+};
 
 const styles = StyleSheet.create({
     vy: { width: VY_B, alignItems: 'center' },
-    /** Under spetsen: koordinaten ligger BILDBRICKA_SPETS_LYFT under den, och
-     *  titeln börjar strax under koordinaten (webbens text-offset 0,35 em). */
-    etikett: { width: BILDETIKETT_B, alignItems: 'center', marginTop: BILDBRICKA_SPETS_LYFT + BILDETIKETT_TOPP, gap: 2 },
-    titel: { fontSize: 13, lineHeight: 16, fontWeight: '800', color: '#ffffff', textAlign: 'center', ...HALO },
-    rad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, maxWidth: BILDETIKETT_B },
+    radVy: { flexDirection: 'row', alignItems: 'center' },
+    etikett: { width: BILDETIKETT_B, gap: 2 },
+    titel: { fontSize: 13, lineHeight: 16, fontWeight: '800', color: '#ffffff' },
+    rad: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: BILDETIKETT_B },
+    efterYta: { flexShrink: 1, minWidth: 0 },
     /** Webbens chipbild: 17 hög, 6 i sidled, rundning 6, tunn mörk kant. */
     chip: { height: 17, paddingHorizontal: 6, borderRadius: 6, borderWidth: 1, borderColor: CHIP_KANT, justifyContent: 'center' },
     chipTid: { backgroundColor: CHIP_TID_BG },
@@ -154,5 +197,5 @@ const styles = StyleSheet.create({
     chipText: { fontSize: 10.5, fontWeight: '700' },
     chipTidText: { color: CHIP_TID_BLÄCK },
     chipGratisText: { color: CHIP_GRATIS_BLÄCK },
-    efter: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: ETIKETT_RAD_FÄRG, ...HALO },
+    efter: { fontSize: 11, fontWeight: '700', color: ETIKETT_RAD_FÄRG },
 });

@@ -2,15 +2,16 @@
  * En rad i väljarlistan (flera event på samma plats) - port av webbens rad i
  * apps/web/src/components/v2/EventCardGroupList.tsx (josefanderberg/VADKUL#424):
  *
- *  - TIDEN LÄNGST TILL VÄNSTER (webbens #376, Josef 8/12: "tiden ska ju vara
- *    längst åt vänster"): klockslaget i en kolumn med fast bredd före bilden,
- *    så tiderna står i lod genom hela högen. Utan klockslag är kolumnen tom.
- *  - BILDEN I RADENS HELA HÖJD (webbens #422, Josef 9/12: "Kan inte bilderna
- *    vara så stora. så de inte har margin eller padding uppe och nere"): en
- *    fyrkant på 64 pt från radens över- till underkant, utan rundning.
- *    Bildlösa rader har symbolen i samma kolumn.
- *  - Symbolen framför titeln på rader med bild, och inforaden "arrangör ·
+ *  - BILDEN LÄNGST TILL VÄNSTER I RADENS HELA HÖJD (webbens #422, Josef 9/12:
+ *    "Kan inte bilderna vara så stora. så de inte har margin eller padding
+ *    uppe och nere"): en fyrkant på 64 pt kant i kant mot listans vänsterkant,
+ *    utan rundning. Bildlösa rader har symbolen i samma kolumn.
+ *  - TIDEN I INFORADEN, INTE I EN EGEN KOLUMN (VADKUL#446, Josef 9/12 om
+ *    webbens #376-kolumn i appen: "där blir tiden så den byter rad det står
+ *    20:0 0 ... Kanske inte ska ha den designen på appen. ha tiden som vanligt
+ *    vid den andra infon och bilden längst åt vänster"): "20:00 · arrangör ·
  *    pris" (webbens groupRowMeta: arrangören, annars kategorin).
+ *  - Symbolen framför titeln på rader med bild.
  */
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -38,9 +39,9 @@ export function VäljarRad({
     const emoji = e.emoji || k.emoji;
     const bild = harBild(e) ? e.img : undefined;
     const { vem, pris } = väljarRadInfo(e, k.label, normaliseraPris(e.price));
+    const tid = väljarRadTid(e);
     return (
         <Pressable style={({ pressed }) => [styles.rad, pressed && styles.tryckt, harVarit && styles.dimmad]} onPress={onPress}>
-            <Text style={styles.tid}>{väljarRadTid(e)}</Text>
             <View style={styles.bildKolumn}>
                 {bild ? (
                     <Image source={{ uri: bild }} style={StyleSheet.absoluteFill} contentFit="cover" transition={100} recyclingKey={e.id} />
@@ -55,6 +56,7 @@ export function VäljarRad({
                     <Text style={styles.titel} numberOfLines={1}>{e.title}</Text>
                 </View>
                 <View style={styles.infoRad}>
+                    {tid ? <Text style={styles.tid}>{`${tid} · `}</Text> : null}
                     <Text style={styles.vem} numberOfLines={1}>{vem}</Text>
                     {pris ? <Text style={styles.fast}>{` · ${pris}`}</Text> : null}
                     {harVarit ? <Text style={styles.fast}> · har varit</Text> : null}
@@ -66,21 +68,22 @@ export function VäljarRad({
 }
 
 const styles = StyleSheet.create({
-    /** Webbens min-h-16 px-4 gap-3, ingen luft uppe och nere (#422). */
+    /** Webbens min-h-16 gap-3, ingen luft uppe och nere (#422) - och bilden
+     *  kant i kant mot vänster (#446), så bara höger luft. */
     rad: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
         minHeight: 64,
-        paddingHorizontal: 16,
+        paddingRight: 16,
         backgroundColor: '#ffffff',
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: '#e2e8f0',
     },
     tryckt: { backgroundColor: '#f1f5f9' },
     dimmad: { opacity: 0.5 },
-    /** Webbens w-10 text-[13px] font-black tabular-nums. */
-    tid: { width: 40, fontSize: 13, fontWeight: '900', color: '#0f172a', fontVariant: ['tabular-nums'] },
+    /** Klockslaget först i inforaden, lite fetare än resten. */
+    tid: { flexShrink: 0, fontSize: 11, fontWeight: '800', color: '#334155', fontVariant: ['tabular-nums'] },
     /** Webbens w-16 self-stretch: fyrkanten i radens hela höjd. */
     bildKolumn: {
         width: 64,
