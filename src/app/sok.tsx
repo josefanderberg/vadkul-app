@@ -18,9 +18,12 @@
  *    en träff får kartan samma kategorier så kortet inte står bortfiltrerat.
  *  - Stadsraden: orter som matchar texten - tryck lägger staden på kartan.
  *  - Träffarna: kontraktets rankning, samma kod som webben (lib/sok, 21/10):
- *    titel → plats/arrangör → kategori, NÄROMRÅDET först inom varje nivå
- *    (Josef 21/10: "närområdet prioriterat") - från sökets ort, ens
- *    position eller kartans stad. Träffen i kartblått, samma filter
+ *    NÄROMRÅDET (25 km) först oavsett nivå, resten i avståndsordning
+ *    (VADKUL#433, Josef 9/12: "lokalt borde prioriteras"), inom bandet
+ *    titel → plats/arrangör → kategori - från sökets ort, ens position
+ *    eller kartans stad. Avdelaren "Längre bort" står före första träffen
+ *    utanför närområdet, överst när inget ligger nära (VADKUL#435, webbens
+ *    FarAwayDivider). Träffen i kartblått, samma filter
  *    som kartan (kategori/🔥/källor - utom när kategoriord ersätter det) och
  *    bara event som inte varit.
  *  - "jazz i göteborg" söker i ortens län även om kartan står någon annanstans.
@@ -35,13 +38,14 @@
  *    trycker bort den. Skärmen öppnar med den kvarliggande termen. Ett
  *    stadsval tömmer den (webbens handlePickSearchCity).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import { useEvent } from '@/api/useEvent';
 import { Ikon } from '@/components/Ikon';
 import { KategoriRad } from '@/components/KategoriRad';
+import { LangreBortAvdelare } from '@/components/LangreBortAvdelare';
 import { ListRad } from '@/components/ListRad';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast } from '@/lib/harVarit';
@@ -53,6 +57,7 @@ import { distanceKm, nearestCity } from '@/lib/regionVal';
 import {
     findCity,
     isFilterQuery,
+    längreBortStart,
     närmastPerDag,
     normalizeSearchQuery,
     parseCategoryQuery,
@@ -107,6 +112,11 @@ export default function SokScreen() {
     const träffar = useMemo(
         () => (filterLista ? [] : sokEvent(underlag, fråga, 50, nära)),
         [filterLista, underlag, fråga, nära],
+    );
+    // Avdelaren "Längre bort" (#435): bara i textsökets rankade lista.
+    const längreBort = useMemo(
+        () => (filterLista ? -1 : längreBortStart(träffar, fråga, nära)),
+        [filterLista, träffar, fråga, nära],
     );
     const sektioner = useMemo(() => {
         if (filterLista) {
@@ -221,18 +231,23 @@ export default function SokScreen() {
                 // bild om det finns och symbolen ska vara före varje titel") -
                 // som webbens sökrad. Inforaden är "06:00 · arrangör ·
                 // avstånd" (#400, Josef 9/12).
-                renderItem={({ item }) => (
-                    <ListRad
-                        event={item}
-                        fråga={markera}
-                        km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
-                        nuMs={nuMs}
-                        visaBild={false}
-                        sökRad
-                        // Textsöket har ingen dagrubrik - tiden bär dagen (#400).
-                        daterad={!filterLista}
-                        onPress={() => öppna(item)}
-                    />
+                // Textsöket har EN sektion, så index är träffens plats i
+                // rankningen - samma index som längreBortStart.
+                renderItem={({ item, index }) => (
+                    <Fragment>
+                        {index === längreBort ? <LangreBortAvdelare först={index === 0} /> : null}
+                        <ListRad
+                            event={item}
+                            fråga={markera}
+                            km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
+                            nuMs={nuMs}
+                            visaBild={false}
+                            sökRad
+                            // Textsöket har ingen dagrubrik - tiden bär dagen (#400).
+                            daterad={!filterLista}
+                            onPress={() => öppna(item)}
+                        />
+                    </Fragment>
                 )}
             />
         </View>

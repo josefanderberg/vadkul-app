@@ -9,9 +9,12 @@
  *  - FILTERLISTA (inget fritt sökord - bara chips, kategoriord och/eller en
  *    ort): dag för dag från kartans dag, närmast först (`närmastPerDag`).
  *    Kategoriorden ersätter chipsen och 🔥 för sökningen.
- *  - FRITT SÖK: rankat (`sokEvent`) - titel → plats/arrangör → kategori,
- *    NÄROMRÅDET först inom varje nivå (ägarbeslut 21/10 "närområdet
- *    prioriterat"). Orten i texten tolkas med kontraktets 291 orter.
+ *  - FRITT SÖK: rankat (`sokEvent`) - NÄROMRÅDET (25 km) först oavsett
+ *    nivå, resten i avståndsband om 25 km, och inom bandet titel →
+ *    plats/arrangör → kategori (VADKUL#433, ägarbeslut 9/12, ersätter 21/10:s
+ *    "närområdet först inom varje nivå"). Avdelaren "Längre bort" står där
+ *    närområdet tar slut (`längreBortStart`, #435). Orten i texten tolkas med
+ *    kontraktets 291 orter.
  *
  * Här bor bara det appspecifika: stadsraden (`searchCities`/`findCity` ger
  * kontraktets CITIES-städer, som regionvalet kan landa i) och
@@ -20,7 +23,10 @@
 import {
     CITIES,
     SAME_DISTANCE_KM,
+    farSearchStart,
+    normalizeSearchQuery,
     searchEvents,
+    splitCityFromQuery,
     sortNearestFirst,
     type AppFeedEvent,
     type City,
@@ -92,6 +98,23 @@ export function sokEvent(
     nära: LatLng | null = null,
 ): AppFeedEvent[] {
     return searchEvents(events, fråga, nära).slice(0, max);
+}
+
+/**
+ * Var fria sökets träfflista lämnar närområdet (VADKUL#435, webbens
+ * farSearchStart i EventCard, #433): index för första träffen utanför
+ * CITY_SEARCH_RADIUS_KM - där avdelaren "Längre bort" ritas. Räknas från
+ * SAMMA mitt som rankningen i `sokEvent`: sökets ort, annars `nära`.
+ * -1 = ingen avdelare (ingen mitt, eller allt ligger nära); 0 = inget ligger
+ * nära, avdelaren står överst.
+ */
+export function längreBortStart(
+    träffar: readonly { lat?: number | null; lng?: number | null }[],
+    fråga: string,
+    nära: LatLng | null,
+): number {
+    const { city } = splitCityFromQuery(normalizeSearchQuery(fråga));
+    return farSearchStart(träffar, city ?? nära);
 }
 
 /**

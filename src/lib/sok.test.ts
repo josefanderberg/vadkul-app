@@ -6,6 +6,7 @@ import {
     CATEGORY_SEARCH_WORDS,
     findCity,
     highlightSegments,
+    längreBortStart,
     närmastPerDag,
     parseCategoryQuery,
     searchCities,
@@ -168,5 +169,33 @@ describe('närmastPerDag', () => {
         // ~0,1 km kl 21 och ~1 km kl 14 - samma band, tidigast först.
         const enKm = { ...ev('enkm', 'En km bort', undefined, kl(20, 14)), lat: 56.886, lng: 14.81 };
         expect(närmastPerDag([nära, enKm], växjö, 0, nu)[0].data.map(e => e.id)).toEqual(['enkm', 'nara']);
+    });
+});
+
+describe('längreBortStart (avdelaren Längre bort, VADKUL#435)', () => {
+    const växjö = { lat: 56.879, lng: 14.806 };
+    const domkyrkan = { ...ev('dom', 'Lucia i domkyrkan'), lat: 56.878, lng: 14.81 };
+    const teleborg = { ...ev('tel', 'Luciatåg på Teleborg'), lat: 56.85, lng: 14.82 };
+    const lund = { ...ev('lund', 'Lucia i Lund'), lat: 55.70, lng: 13.19 };
+    const gbg = { ...ev('gbg', 'Lucia på Liseberg'), lat: 57.70, lng: 11.99 };
+
+    it('står före första träffen utanför 25 km', () => {
+        const träffar = sokEvent([lund, domkyrkan, teleborg], 'lucia', 50, växjö);
+        expect(träffar.map(e => e.id).at(-1)).toBe('lund');
+        expect(längreBortStart(träffar, 'lucia', växjö)).toBe(2);
+    });
+    it('står överst när inget ligger nära', () => {
+        const träffar = sokEvent([lund, gbg], 'lucia', 50, växjö);
+        expect(längreBortStart(träffar, 'lucia', växjö)).toBe(0);
+    });
+    it('ingen avdelare när allt ligger nära eller när mitten saknas', () => {
+        const nära = sokEvent([domkyrkan, teleborg], 'lucia', 50, växjö);
+        expect(längreBortStart(nära, 'lucia', växjö)).toBe(-1);
+        expect(längreBortStart(sokEvent([lund, domkyrkan], 'lucia'), 'lucia', null)).toBe(-1);
+    });
+    it('räknar från sökets ort före ens position, som rankningen', () => {
+        const träffar = sokEvent([gbg, domkyrkan], 'lucia i göteborg', 50, växjö);
+        expect(träffar.map(e => e.id)).toEqual(['gbg']);
+        expect(längreBortStart(träffar, 'lucia i göteborg', växjö)).toBe(-1);
     });
 });
