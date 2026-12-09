@@ -310,6 +310,7 @@ export function KartBrickor({
     hålPlatser,
     hålTitlar,
     vald,
+    bild = INGEN_VALD,
     zoom,
     klara,
 }: {
@@ -324,6 +325,10 @@ export function KartBrickor({
     hålTitlar: boolean;
     /** Den valda platsens bricka (lib/kartlager.valdPlats), ritas överst. */
     vald: GeoJSON.Feature<GeoJSON.Point, BrickProps> | null;
+    /** Bildbrickornas platser (VADKUL#443, lib/bildBrickor): bara deras
+     *  krockytor ritas här, i den valda symbolbrickans storlek - själva
+     *  bilden är en vy ovanpå (components/BildBricka). */
+    bild?: Brickor;
     zoom: number;
     /** Sammansatta emojibilder som MapLibre har läst in (lib/useEmojiBrickor). */
     klara: ReadonlySet<string>;
@@ -337,6 +342,12 @@ export function KartBrickor({
         [vald, klara],
     );
     const hålData = useMemo(() => JSON.stringify(basBrickor(hål, klara)), [hål, klara]);
+    // Bara läge och antal behövs för krockytorna - och som sträng når bara
+    // ett riktigt byte kartan.
+    const bildData = useMemo(() => JSON.stringify({
+        type: 'FeatureCollection',
+        features: bild.features.map(f => ({ type: 'Feature', geometry: f.geometry, properties: { antal: f.properties.antal, past: false } })),
+    }), [bild]);
     const högar = useMemo(() => brickHögar(brickor, zoom), [brickor, zoom]);
 
     return (
@@ -400,6 +411,16 @@ export function KartBrickor({
             {hålPlatser.map((f, i) => (
                 <HålPlats key={i} i={i} f={f} klara={klara} />
             ))}
+            {/* BILDBRICKORNAS KROCKYTOR (VADKUL#443): droppen ovanpå
+                platsens bricka är lika stor som den valda symbolbrickan, så
+                ytorna är den valdas (VALD_SKALA). Grannarnas titlar viker
+                undan, och platsens egen titel hamnar under spetsen. Alltid
+                monterad - tom utan bildbrickor (under zoom 13). */}
+            <GeoJSONSource id="events-bild" data={bildData}>
+                <Layer type="symbol" id="bild-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_VÄNSTER_STIL} />
+                <Layer type="symbol" id="bild-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_HÖGER_STIL} />
+                <Layer type="symbol" id="bild-hinder-badge" beforeId={FÖRSTA_BRICKLAGRET} filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
+            </GeoJSONSource>
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
                 är valt - så lagren ligger kvar ovanför brickorna, deras "+N"
                 och tonlagret (som läggs under taket ton-tak, #337). Brickan

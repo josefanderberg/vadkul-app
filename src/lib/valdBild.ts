@@ -20,26 +20,67 @@ import { VALD_SKALA } from './brickor';
 
 /** Webbens PHOTO_GROW (v2MapSelectedInfo): den valda med bild är 40 % större än den valda utan. */
 export const VALD_BILD_VÄXT = 1.4;
-/** Droppens kropp (den vridna fyrkantens sida) i pt. */
+
+/**
+ * En bilddroppes mått för kroppen `s` (den vridna fyrkantens sida, pt):
+ * vyns sida (den omslutande rutan, spetsen mitt i nederkanten), kroppens mitt
+ * ovanför spetsen, kategorimärket nere till vänster (webbens .pin-cat) och
+ * "+N" uppe till höger. Delas av den valda (#418) och bildbrickorna (#443).
+ */
+export interface DroppMått {
+    s: number;
+    låda: number;
+    mittUpp: number;
+    märkeD: number;
+    märke: { x: number; upp: number };
+    antal: { x: number; upp: number };
+}
+export function droppMått(s: number): DroppMått {
+    const mittUpp = s / Math.SQRT2;
+    return {
+        s,
+        låda: s * Math.SQRT2,
+        mittUpp,
+        märkeD: s * 0.34,
+        märke: { x: -s * 0.36, upp: mittUpp - s * 0.36 },
+        antal: { x: s * 0.36 + 6, upp: mittUpp + s * 0.36 + 4 },
+    };
+}
+/** En punkt relativt spetsen som vyns left/top (spetsen mitt i nederkanten). */
+export function iLådanFör(m: DroppMått, p: { x: number; upp: number }): { left: number; top: number } {
+    return { left: m.låda / 2 + p.x, top: m.låda - p.upp };
+}
+
+/** Den valdas droppe: kroppen i pt. */
 export const VALD_BILD_S = KROPP_S * VALD_SKALA * VALD_BILD_VÄXT;
+const VALD_MÅTT = droppMått(VALD_BILD_S);
 /** Vyns sida: den vridna fyrkantens omslutande ruta, spetsen mitt i nederkanten. */
-export const VALD_BILD_LÅDA = VALD_BILD_S * Math.SQRT2;
+export const VALD_BILD_LÅDA = VALD_MÅTT.låda;
 /** Den valda GL-brickans spets står så här högt över koordinaten (bildens luft
  *  under spetsen, i den valdas skala) - vyns nederkant läggs där. */
 export const VALD_SPETS_LYFT = KROPP_PAD * VALD_SKALA;
 /** Kroppens mitt ovanför spetsen. */
-export const VALD_BILD_MITT_UPP = VALD_BILD_S / Math.SQRT2;
+export const VALD_BILD_MITT_UPP = VALD_MÅTT.mittUpp;
 /** Kategorimärkets diameter och mitt (nere till vänster, webbens .pin-cat). */
-export const VALD_MÄRKE_D = VALD_BILD_S * 0.34;
-export const VALD_MÄRKE: { x: number; upp: number } = { x: -VALD_BILD_S * 0.36, upp: VALD_BILD_MITT_UPP - VALD_BILD_S * 0.36 };
+export const VALD_MÄRKE_D = VALD_MÅTT.märkeD;
+export const VALD_MÄRKE: { x: number; upp: number } = VALD_MÅTT.märke;
 /** "+N"-pillens höjd och mitt (uppe till höger, webbens badge-hörn). */
 export const VALD_ANTAL_H = 24;
-export const VALD_ANTAL: { x: number; upp: number } = { x: VALD_BILD_S * 0.36 + 6, upp: VALD_BILD_MITT_UPP + VALD_BILD_S * 0.36 + 4 };
+export const VALD_ANTAL: { x: number; upp: number } = VALD_MÅTT.antal;
 
-/** En punkt relativt spetsen som vyns left/top (spetsen mitt i nederkanten). */
+/** En punkt relativt den valdas spets som vyns left/top. */
 export function iLådan(p: { x: number; upp: number }): { left: number; top: number } {
-    return { left: VALD_BILD_LÅDA / 2 + p.x, top: VALD_BILD_LÅDA - p.upp };
+    return iLådanFör(VALD_MÅTT, p);
 }
+
+/**
+ * BILDBRICKAN (#443): lika stor som den valda SYMBOLbrickan (webbens #404,
+ * Josef 9/12) - den valda med bild är alltid störst (#405). Spetsen står på
+ * den vanliga GL-brickans spets (KROPP_PAD över koordinaten), som den täcker.
+ */
+export const BILDBRICKA_S = KROPP_S * VALD_SKALA;
+export const BILDBRICKA_MÅTT = droppMått(BILDBRICKA_S);
+export const BILDBRICKA_SPETS_LYFT = KROPP_PAD;
 
 /** Bilden och platshållaren för ett eventomslag, eller null utan användbar bild. */
 export function valdBildKällor(img: string | null | undefined): { bild: string; platshållare: string | null } | null {

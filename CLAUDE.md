@@ -154,6 +154,21 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   guldstjärna (VADKUL 8af3d017). Webben ritar märket FÖRE ikonen, samma
   ordning som sammansättningen här - annars går guldtestet rött där stjärnan
   når in i ikonens hörn (Fest, Familj).
+- **Bildbrickorna är webbens** (josefanderberg/VADKUL#443, 9/12 2026, Josef:
+  "ser inga bildeventmarkörer"; webbens #383/#389/#393/#404/#407/#411). Från
+  zoom 13 visar en tänd bricka eventets bild när det pågår eller börjar inom
+  2 h, och på andra dagar än idag när det är populärt eller bland de fem
+  högst rankade i kartans bild (appflödets `rs`, aggregatets `ps ?? rs`).
+  Reglerna är en port i `lib/bildBrickor` (testad, webbfilerna i
+  huvudkommentaren). Bilden är en vy på kartan (`components/BildBricka`,
+  samma droppe som den valda i `components/BildDroppe`) ovanpå platsens
+  GL-bricka, lika stor som den valda symbolbrickan; den valda med bild är
+  alltid störst. Krockytorna ritas i källan `events-bild` i
+  `components/KartBrickor`, så grannarnas titlar viker undan. Brickkällan
+  rörs inte (#187). Högst `BILDBRICKOR_MAX` (12) samtidigt, närmast mitten -
+  varje bildbricka är en egen vy med en bild att ladda. Kvar mot webben:
+  bilderna växlar inte i högar (#410), högar som täcker varandra slås inte
+  ihop (#399), och titelraden saknar tidschipen (#425).
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar

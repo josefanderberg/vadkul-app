@@ -83,6 +83,8 @@ import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
 import { etikettTextPt, träffadEtikett } from '@/lib/etikettLagen';
 import { ValdBild } from '@/components/ValdBild';
+import { BildBricka } from '@/components/BildBricka';
+import { bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
@@ -654,6 +656,41 @@ export default function KartScreen() {
         () => (valtId ? kartPeriod.find(e => e.id === valtId) ?? null : null),
         [kartPeriod, valtId],
     );
+    // BILDBRICKORNA (VADKUL#443, lib/bildBrickor - webbens #383/#389/#393/
+    // #404/#411): från stadszoom visar de tända brickor vars event pågår
+    // eller börjar inom 2 h eventets bild; på andra dagar än idag de
+    // populära och de bästa i kartans bild (upp till fem). Bilden är en vy
+    // ovanpå GL-brickan (components/BildBricka), krockytorna ritas i
+    // KartBrickor. Brickkällan rörs inte (#187).
+    const bilderPå = bilderVidZoom(zoom);
+    const öppnaPåDagen = useMemo<ÖppnaPåDagen>(
+        () => (offset === 0 || !bilderPå
+            ? false
+            : new Set(dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)))),
+        [offset, bilderPå, kartPeriod, ruta, nuMs],
+    );
+    const högFör = useMemo(() => högPerBricka(kartPeriod), [kartPeriod]);
+    const bildPlatser = useMemo(() => {
+        if (!bilderPå) return [];
+        const tända = [...brickor.features, ...hål.features].map(f => ({
+            id: f.properties.id,
+            lngLat: f.geometry.coordinates as [number, number],
+            antal: f.properties.antal,
+        }));
+        return väljBildPlatser(tända, högFör, nuMs, öppnaPåDagen, {
+            valdId: vald?.basId ?? null,
+            mitt: urvalsMitt,
+            harVarit: e => isEventPast(e, nuMs),
+        });
+    }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt]);
+    const bildHinder = useMemo(() => {
+        const ids = new Set(bildPlatser.map(p => p.nyckel));
+        return {
+            type: 'FeatureCollection' as const,
+            features: [...brickor.features, ...hål.features].filter((f, i, alla) =>
+                ids.has(f.properties.id) && alla.findIndex(g => g.properties.id === f.properties.id) === i),
+        };
+    }, [bildPlatser, brickor, hål]);
     // Platserna byggs om varje minut (nuMs) - prickarna bara när något
     // synligt ändrats (lib/kartUrval.prickNyckel).
     const prickNyckeln = useMemo(() => prickNyckel(platser), [platser]);
@@ -1164,7 +1201,21 @@ export default function KartScreen() {
                         som tickar: multibrickorna växlar bild och
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
-                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    {/* Bildbrickorna (VADKUL#443) under den valda droppen. */}
+                    {bildPlatser.map(p => (
+                        <BildBricka
+                            key={p.nyckel}
+                            nyckel={p.nyckel}
+                            lngLat={p.lngLat as LngLat}
+                            img={p.event.img}
+                            category={String(p.event.category)}
+                            emoji={p.event.emoji}
+                            antal={p.antal}
+                            titel={p.event.title}
+                            onPress={() => trycktBricka(p.event.id)}
+                        />
+                    ))}
                     {vald && valtEvent ? (
                         <ValdBild
                             lngLat={vald.bricka.geometry.coordinates as LngLat}
