@@ -16,7 +16,6 @@
  * bricka ska ha); disken och kön bor i lib/useEmojiBrickor.
  */
 import { unzlibSync, zlibSync } from 'fflate';
-import { EMOJI_LÄGE } from './emojiNycklar.generated';
 import { IKON_LÄGE, KROPP_BLÄCK } from './ikonNycklar.generated';
 import { brickIkon } from './symbol';
 
@@ -47,19 +46,16 @@ function brickansKropp(ikon: string): { kategori: string; grön: boolean } {
  * förbakade brickan (`ikon`, bakad med `brickansEmoji`) redan visar rätt.
  *
  * SEDAN VADKUL#371 ÄR SYMBOLEN EN EGEN IKON (webbens brickor): emojins egen
- * ikon, annars kategorins (lib/symbol.brickIkon). Den förbakade brickan bär
- * ikonen för kategorins emoji, så en egen bild behövs bara när eventets ikon
- * är en annan. Först när ingen ikon finns ritas emojin som förut - och är
- * den inte bakad får kategorins bricka stå kvar.
+ * ikon, annars kategorins, annars Övrigts (lib/symbol.brickIkon). Den
+ * förbakade brickan bär ikonen för kategorins emoji, så en egen bild behövs
+ * bara när eventets ikon är en annan. Emojin ritas aldrig (VADKUL#439, som
+ * webbens #421) - de bakade emojibilderna används inte längre av brickorna.
  */
 export function emojiBild(ikon: string, emoji: string, brickansEmoji: string): string {
     const { kategori, grön } = brickansKropp(ikon);
     const visar = brickIkon(brickansEmoji, kategori, grön);
     const vill = brickIkon(emoji, kategori, grön);
-    if (vill) return vill === visar ? '' : `${ikon}${SKILJE}${IKON_PRE}${vill}`;
-    const id = emojiId(emoji);
-    if (!id || (!visar && id === emojiId(brickansEmoji)) || !EMOJI_LÄGE[id]) return '';
-    return `${ikon}${SKILJE}${id}`;
+    return vill === visar ? '' : `${ikon}${SKILJE}${IKON_PRE}${vill}`;
 }
 
 /** Ikonens namn ur en symbols id (`i-<namn>`), eller null när symbolen är en emoji. */

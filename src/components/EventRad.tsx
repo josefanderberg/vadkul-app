@@ -91,8 +91,9 @@ export function EventRad({
                     <Text style={[s.meta, bas.metaText]} numberOfLines={1}>
                         {formatEventTid(e.time, e.hasSpecificTime)}
                         {harVarit ? ' · har varit' : ''}
-                        {e.pop ? '  🔥' : ''}
                     </Text>
+                    {/* Populära: lågan som symbol, inte 🔥 (VADKUL#439). */}
+                    {e.pop ? <Ikon namn="eld" storlek={11} färg="#ea580c" style={bas.eld} /> : null}
                     {pris ? (
                         <>
                             <Ikon namn="pris" storlek={11} färg={ikonFärg} style={bas.prisIkon} />
@@ -123,6 +124,7 @@ const bas = StyleSheet.create({
     metaRad: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
     metaText: { marginTop: 0, flexShrink: 1 },
     prisIkon: { marginLeft: 6 },
+    eld: { marginLeft: 2 },
     /** Priset krymper sist - det är kort ("160 kr", "Gratis"), tiden får ge sig. */
     prisText: { marginTop: 0, flexShrink: 0, maxWidth: 120 },
     träff: { fontWeight: '900' },

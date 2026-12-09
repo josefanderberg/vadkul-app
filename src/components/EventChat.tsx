@@ -56,6 +56,7 @@ import {
 import { inbjudningsUrl } from '@/lib/rsvp';
 import { kanModereras, synligaMeddelanden } from '@/lib/moderering';
 import { ChattMeny, type ChattMenyMål } from '@/components/ChattMeny';
+import { Ikon } from '@/components/Ikon';
 import { lyssnaPåChatt, skickaChattMeddelande } from '@/data/eventChatt';
 import { useModerering } from '@/data/moderering';
 import {
@@ -271,18 +272,18 @@ export function EventChat({ event, fran }: {
         return (
             <View style={styles.ytterst}>
                 <Pressable onPress={tillInloggning} style={({ pressed }) => [styles.rad, pressed && styles.tryckt]}>
-                    <Text style={styles.radIkon}>💬</Text>
+                    <Ikon namn="chatt" storlek={13} färg={IKON_GRÅ} />
                     <Text style={styles.radEtikett}>CHATT</Text>
                     <Text style={styles.radLåstText} numberOfLines={1}>Logga in för att se chatten</Text>
-                    <Text style={styles.radLås}>🔒</Text>
+                    <Ikon namn="lås" storlek={12} färg="#94a3b8" />
                 </Pressable>
                 <Pressable onPress={tillInloggning} style={({ pressed }) => [styles.rad, pressed && styles.tryckt]}>
-                    <Text style={styles.radIkon}>👥</Text>
+                    <Ikon namn="vänner" storlek={13} färg={IKON_GRÅ} />
                     <Text style={styles.radEtikett}>PRIVAT CHATT</Text>
                     <Text style={styles.radLåstText} numberOfLines={1}>
                         {fran ? 'Logga in för att gå med' : 'Logga in för att bjuda in'}
                     </Text>
-                    <Text style={styles.radLås}>🔒</Text>
+                    <Ikon namn="lås" storlek={12} färg="#94a3b8" />
                 </Pressable>
             </View>
         );
@@ -356,15 +357,15 @@ export function EventChat({ event, fran }: {
     // Räknaren och hopfällningen går på det man faktiskt ser.
     const publikBlock = synligaPublik.length === 0 && !uppfälld ? (
         <Pressable onPress={() => setUppfälld(true)} style={({ pressed }) => [styles.rad, pressed && styles.tryckt]}>
-            <Text style={styles.radIkon}>💬</Text>
+            <Ikon namn="chatt" storlek={13} färg={IKON_GRÅ} />
             <Text style={styles.radEtikett}>CHATT</Text>
-            <Text style={styles.radLåstText} numberOfLines={1}>Inga meddelanden än - bli först att säga hej! 👋</Text>
+            <Text style={styles.radLåstText} numberOfLines={1}>Inga meddelanden än - bli först att säga hej!</Text>
             <Text style={styles.radChevron}>⌄</Text>
         </Pressable>
     ) : (
         <View style={styles.panel}>
             <View style={styles.panelHuvud}>
-                <Text style={styles.radIkon}>💬</Text>
+                <Ikon namn="chatt" storlek={13} färg={IKON_GRÅ} />
                 <Text style={styles.radEtikett}>
                     CHATT{synligaPublik.length > 0 ? ` · ${synligaPublik.length}` : ''}
                 </Text>
@@ -377,7 +378,7 @@ export function EventChat({ event, fran }: {
             <ChatTråd
                 messages={synligaPublik}
                 myUid={användare.uid}
-                tomText="Inga meddelanden än - bli först att säga hej! 👋"
+                tomText="Inga meddelanden än - bli först att säga hej!"
                 platshållare="Skriv något …"
                 onSänd={sändPublik}
                 onModerera={modereraPublik}
@@ -409,7 +410,7 @@ export function EventChat({ event, fran }: {
     const privEtikett = aktivTråd ? threadOthersLabel(aktivTråd, uid) : null;
     const privatHuvud = (
         <View style={styles.privatHuvudVänster}>
-            <Text style={styles.radIkon}>👥</Text>
+            <Ikon namn="vänner" storlek={13} färg={IKON_GRÅ} />
             <Text style={styles.radEtikett} numberOfLines={1}>
                 PRIVAT CHATT{ärMedlem && privEtikett ? ` · ${privEtikett.toUpperCase()}` : ''}
             </Text>
@@ -432,7 +433,7 @@ export function EventChat({ event, fran }: {
             <ChatTråd
                 messages={synligaPrivat}
                 myUid={användare.uid}
-                tomText="Inga meddelanden än - säg hej till ditt sällskap! 👋"
+                tomText="Inga meddelanden än - säg hej till ditt sällskap!"
                 platshållare="Skriv till ditt sällskap …"
                 onSänd={sändPrivat}
                 onModerera={modereraPrivat}
@@ -493,6 +494,8 @@ export function EventChat({ event, fran }: {
 /** Webbens chattblock: slate-50-yta med border, blå accenter (#006AA7). */
 const BLÅ = '#006AA7';
 const KANT = '#e2e8f0';
+/** Radernas symboler (chatt, sällskap) - etikettens grå (VADKUL#439). */
+const IKON_GRÅ = '#64748b';
 
 const styles = StyleSheet.create({
     ytterst: { marginHorizontal: 12, marginBottom: 12, gap: 8 },
@@ -508,10 +511,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 11,
     },
-    radIkon: { fontSize: 13 },
     radEtikett: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: '#64748b' },
     radLåstText: { flex: 1, fontSize: 12, fontWeight: '600', color: BLÅ },
-    radLås: { fontSize: 12, opacity: 0.6 },
     radChevron: { fontSize: 13, fontWeight: '800', color: '#94a3b8' },
     /** Uppfällt block - webbens BOX. */
     panel: {

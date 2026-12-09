@@ -14,6 +14,7 @@
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ikon } from '@/components/Ikon';
 
 const BLÅ = '#006AA7';
 const MÖRKBLÅ = '#052846';
@@ -121,7 +122,11 @@ export function StadsPitch({
                 </View>
                 <View style={[styles.nivå, styles.nivå2]}>
                     <Text style={styles.nivåEtikett2}>NIVÅ 2 · SKAPA GRATIS</Text>
-                    <Text style={styles.nivåRubrik2}>📌 Syns mer</Text>
+                    {/* Nålen är en symbol, inte 📌 (VADKUL#439). */}
+                    <View style={styles.nivåRubrikRad}>
+                        <Ikon namn="nål" storlek={14} färg="#ffffff" />
+                        <Text style={styles.nivåRubrik2}>Syns mer</Text>
+                    </View>
                     <Text style={styles.nivåText2}>Skapat på VADKUL - egen eventbricka som ligger UPPE på kartan hela tiden, och överst på den här sidan.</Text>
                 </View>
                 <Pressable onPress={onSkapa} style={({ pressed }) => [styles.skapa, pressed && styles.tryckt]}>
@@ -206,7 +211,8 @@ const styles = StyleSheet.create({
     nivåRubrik1: { marginTop: 2, fontSize: 14, fontWeight: '900', color: 'rgba(224,242,254,0.9)' },
     nivåText1: { marginTop: 4, fontSize: 11, lineHeight: 15, fontWeight: '500', color: 'rgba(186,230,253,0.7)' },
     nivåEtikett2: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8, color: '#bae6fd' },
-    nivåRubrik2: { marginTop: 2, fontSize: 16, fontWeight: '900', color: '#ffffff' },
+    nivåRubrikRad: { marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 5 },
+    nivåRubrik2: { fontSize: 16, fontWeight: '900', color: '#ffffff' },
     nivåText2: { marginTop: 4, fontSize: 12, lineHeight: 17, fontWeight: '500', color: '#e0f2fe' },
     skapa: {
         marginTop: 20,

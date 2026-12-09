@@ -546,7 +546,13 @@ export function EventKort({
                                             ) : null}
                                         </View>
                                     ) : (
-                                        <Text style={styles.nästaSymbol}>{dagByte ? '📅' : '→'}</Text>
+                                        dagByte ? (
+                                            <View style={styles.nästaSymbolYta}>
+                                                <Ikon namn="kalender" storlek={16} färg="#ffffff" />
+                                            </View>
+                                        ) : (
+                                            <Text style={styles.nästaSymbol}>→</Text>
+                                        )
                                     )}
                                 </Pressable>
                             );
@@ -1196,7 +1202,7 @@ function EventInnehåll({
     // Härkomst-badgen (webbens LinkEventCard): grönt "Skapat på VADKUL" eller
     // dämpad tips-bricka, med seriens rytm + slut längst till höger (16/9).
     const härkomst = event.userCreated
-        ? (event.isTip ? '💡 TIPSAT AV EN VADKUL-ANVÄNDARE' : '✨ SKAPAT PÅ VADKUL')
+        ? (event.isTip ? 'TIPSAT AV EN VADKUL-ANVÄNDARE' : 'SKAPAT PÅ VADKUL')
         : null;
     const rytm = event.userCreated ? seriensRytm(event) : null;
     // Webbens normalizePriceLabel: "160:-" → "160 kr", "fri entré" → "Gratis"
@@ -1376,6 +1382,8 @@ function EventInnehåll({
                         {boostad ? <BoostStjärna pill /> : null}
                         {härkomst ? (
                             <View style={[styles.härkomstBadge, event.isTip ? styles.tipsBadge : styles.egetBadge]}>
+                                {/* Glödlampan och glittret är symboler, inte 💡/✨ (VADKUL#439). */}
+                                <Ikon namn={event.isTip ? 'tips' : 'glitter'} storlek={10} färg={event.isTip ? '#b45309' : '#ffffff'} />
                                 <Text style={[styles.härkomstText, event.isTip ? styles.tipsText : styles.egetText]} numberOfLines={1}>
                                     {härkomst}
                                 </Text>
@@ -1562,7 +1570,10 @@ function EventInnehåll({
                     {pris ? (
                         <View style={styles.prisKol}>
                             <Text style={styles.kolRubrik}>PRIS</Text>
-                            <Text style={styles.prisText} numberOfLines={1}>🎟 {pris}</Text>
+                            <View style={styles.prisRad}>
+                                <Ikon namn="pris" storlek={13} färg="#0f172a" />
+                                <Text style={styles.prisText} numberOfLines={1}>{pris}</Text>
+                            </View>
                         </View>
                     ) : null}
                 </View>
@@ -1817,9 +1828,10 @@ function FlerEvent({
                             MÅNADEN · {totalt(alla)}
                         </Text>
                     </Pressable>
-                    <Pressable onPress={() => setFlik('populärt')} style={[styles.flerChip, flik === 'populärt' && styles.flerChipVald]}>
+                    <Pressable onPress={() => setFlik('populärt')} style={[styles.flerChip, styles.flerChipMedIkon, flik === 'populärt' && styles.flerChipVald]}>
+                        <Ikon namn="eld" storlek={11} färg={flik === 'populärt' ? '#c2410c' : '#64748b'} />
                         <Text style={[styles.flerChipText, flik === 'populärt' && styles.flerChipTextEld]}>
-                            🔥 POPULÄRT · {totalt(populära)}
+                            POPULÄRT · {totalt(populära)}
                         </Text>
                     </Pressable>
                 </View>
@@ -1856,7 +1868,10 @@ function FlerEvent({
                 <View>
                     <View style={[styles.dagRubrik, styles.utvaldaRubrik]}>
                         <View style={[styles.dagStreck, styles.utvaldaStreck]} />
-                        <Text style={styles.dagRubrikText}>⭐ Boostade</Text>
+                        <View style={styles.utvaldaEtikett}>
+                            <Ikon namn="stjärna" storlek={13} färg={BOOST_GULD} />
+                            <Text style={styles.dagRubrikText}>Boostade</Text>
+                        </View>
                     </View>
                     {pinnade.map(e => (
                         <ListRad
@@ -2034,6 +2049,8 @@ const styles = StyleSheet.create({
     nästaDagRam: { borderWidth: 2, borderColor: '#FECC02', paddingLeft: 15, paddingRight: 5 },
     nästaText: { fontSize: 12, fontWeight: '900', color: '#ffffff', letterSpacing: 1.2 },
     nästaSymbol: { width: 28, textAlign: 'center', fontSize: 16, color: '#ffffff' },
+    /** Dagbytets kalender (symbol, inte 📅 - VADKUL#439) i pilens plats. */
+    nästaSymbolYta: { width: 28, alignItems: 'center', justifyContent: 'center' },
     navEmojiYta: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
     navEmojiText: { fontSize: 18 },
     pilBadge: {
@@ -2110,10 +2127,10 @@ const styles = StyleSheet.create({
     },
     stangText: { fontSize: 15, fontWeight: '700', color: '#64748b' },
     härkomstRad: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 6 },
-    härkomstBadge: { flexShrink: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+    härkomstBadge: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
     egetBadge: { backgroundColor: '#10b981' },
     tipsBadge: { backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a' },
-    härkomstText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+    härkomstText: { flexShrink: 1, fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
     egetText: { color: '#ffffff' },
     tipsText: { color: '#b45309' },
     rytm: { marginLeft: 'auto', flexShrink: 1, fontSize: 12, fontWeight: '700', color: '#64748b' },
@@ -2153,7 +2170,8 @@ const styles = StyleSheet.create({
      *  färgen på strecket är iOS-bara - Android stryker i textfärgen). */
     värdNamnLänk: { textDecorationLine: 'underline', textDecorationColor: '#cbd5e1' },
     prisKol: { alignItems: 'flex-end', gap: 4 },
-    prisText: { fontSize: 14, fontWeight: '900', color: '#0f172a' },
+    prisRad: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    prisText: { flexShrink: 1, fontSize: 14, fontWeight: '900', color: '#0f172a' },
     knappRad: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 10, alignItems: 'center' },
     knappFyll: { flex: 1 },
     knapp: { borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
@@ -2271,6 +2289,8 @@ const styles = StyleSheet.create({
         padding: 2,
     },
     flerChip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+    /** Lågan före POPULÄRT (symbol, inte 🔥 - VADKUL#439). */
+    flerChipMedIkon: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     flerChipVald: {
         backgroundColor: '#ffffff',
         shadowColor: '#000',
@@ -2297,6 +2317,8 @@ const styles = StyleSheet.create({
     },
     dagStreck: { width: 4, height: 16, borderRadius: 2, backgroundColor: BLÅ },
     dagRubrikText: { fontSize: 14, fontWeight: '900', color: '#0f172a' },
+    /** Boostade-rubrikens stjärna (symbol, inte ⭐ - VADKUL#439) + ordet. */
+    utvaldaEtikett: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     /** Boostade-blocket överst i listan (4/11): dagrubrikens form i guld. */
     utvaldaRubrik: { backgroundColor: '#fffbeb', borderBottomColor: '#fde68a' },
     utvaldaStreck: { backgroundColor: BOOST_GULD },

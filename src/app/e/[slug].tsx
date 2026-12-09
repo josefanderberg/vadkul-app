@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { slåUppSlug } from '@/api/djuplank';
+import { Ikon } from '@/components/Ikon';
 
 export default function Delningslänk() {
     const { slug, inb, fran } = useLocalSearchParams<{ slug: string; inb?: string; fran?: string }>();
@@ -30,7 +31,7 @@ export default function Delningslänk() {
         <View style={styles.root}>
             {borta ? (
                 <>
-                    <Text style={styles.moln}>☁️</Text>
+                    <Ikon namn="moln" storlek={52} färg="#94a3b8" />
                     <Text style={styles.rubrik}>Eventet har flugit vidare</Text>
                     <Text style={styles.text}>
                         Länken pekar på ett event som inte längre finns kvar - men kartan är full av annat kul.
@@ -48,7 +49,6 @@ export default function Delningslänk() {
 
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center', padding: 24 },
-    moln: { fontSize: 48 },
     rubrik: { marginTop: 14, fontSize: 20, fontWeight: '900', color: '#006AA7', textAlign: 'center' },
     text: { marginTop: 8, fontSize: 14, fontWeight: '500', color: '#475569', textAlign: 'center' },
     knapp: { marginTop: 20, borderRadius: 16, backgroundColor: '#006AA7', paddingHorizontal: 22, paddingVertical: 13 },

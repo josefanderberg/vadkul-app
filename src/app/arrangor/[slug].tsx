@@ -18,6 +18,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { CITIES, type AppFeedEvent } from '@vadkul/kontrakt';
 import { REGIONER, useAppFeeds } from '@/api/appFeed';
 import { EventRad } from '@/components/EventRad';
+import { Ikon } from '@/components/Ikon';
 import { arrangörUrFlöde } from '@/lib/arrangorFlode';
 import { begärKartHopp } from '@/lib/kartHopp';
 import { läsListLäge, raderAttRendera, returParametrar } from '@/lib/listRetur';
@@ -97,7 +98,8 @@ export default function ArrangörScreen() {
                 <View style={styles.knappRad}>
                     {hemstad ? (
                         <Pressable style={({ pressed }) => [styles.kartKnapp, pressed && styles.tryckt]} onPress={visaPåKartan}>
-                            <Text style={styles.kartKnappText}>🗺️ Visa {hemstad.name} på kartan</Text>
+                            <Ikon namn="karta" storlek={14} färg="#ffffff" />
+                            <Text style={styles.kartKnappText}>Visa {hemstad.name} på kartan</Text>
                         </Pressable>
                     ) : null}
                     {a.domains[0] ? (
@@ -154,7 +156,7 @@ const styles = StyleSheet.create({
     },
     stangText: { fontSize: 13, fontWeight: '700', color: '#475569' },
     knappRad: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 14 },
-    kartKnapp: { flex: 1, borderRadius: 999, backgroundColor: '#0f172a', paddingVertical: 11, alignItems: 'center' },
+    kartKnapp: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6, borderRadius: 999, backgroundColor: '#0f172a', paddingVertical: 11, alignItems: 'center' },
     kartKnappText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
     webbKnapp: { borderRadius: 999, backgroundColor: '#e2e8f0', paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center' },
     webbText: { color: '#0f172a', fontSize: 14, fontWeight: '700' },

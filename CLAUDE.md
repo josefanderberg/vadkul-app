@@ -12,7 +12,7 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
 - **APPEN SÄLJER INGENTING.** Ingen boost-knapp, inga priser, ingen länk till
   köp. Betalningar sker på webben (Apples IAP-regler; hela resonemanget i
   plattformsplanen). STATUSORDET "Boostad" får däremot stå på boostade event
-  (pillen på kortet, "⭐ Boostade"-blocket i listan) - ägarbeslut 4/11 2026,
+  (pillen på kortet, "Boostade"-blocket i listan) - ägarbeslut 4/11 2026,
   Josef: "jag ser hellre att det står boostad" (ersätter "Utvald"). Det
   berättar bara vad som hänt på webben och säljer inget.
 - **Eventflödet läses ALDRIG ur Firestore.** Event kommer via CDN-flödet
@@ -136,12 +136,22 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Vilken emoji som får vilken ikon skrivs av ur webbens
   `apps/web/src/utils/brickaIcons.ts` till `src/lib/ikonNycklar.generated.ts`
   - ändra aldrig tabellerna här, ändra på webben och baka om. `lib/symbol`
-  är porten av uppslaget (emojins egen ikon, annars kategorins, annars emojin).
+  är porten av uppslaget (emojins egen ikon, annars kategorins, annars
+  `RESERVIKON` = Övrigts glitter - aldrig emojin, VADKUL#421/#439).
   I listor, kort och kategorirader ritar `components/SymbolIkon` den lösa ikonen
   (`assets/ikoner/<namn>.png`, vit, färgad med tintColor): appen har ingen
   SVG-modul, och en ny native-modul går inte ut som OTA. Lägg inte tillbaka
   emojin på brickor, i kategorirader eller framför titlar. Guldtestet i
   `emojiBricka.test` (kropp + ikon = webbens bricka) håller ihop kedjan.
+- **Inga emojis någonstans** (josefanderberg/VADKUL#439, ägarbeslut 9/12
+  2026, Josef: "jag vill inte ha några emoji ikoner kvar någonstans, på varken
+  webb eller app"). Gränssnittets symboler ritas med `components/Ikon` (SF
+  Symbols / Material Symbols) eller `SymbolIkon`, vädret via `lib/vaderIkon`.
+  Alert-titlar, delningstexter och tomtexter har ingen emoji. Emojin lever bara
+  kvar som DATA som väljer ikonen (eventens emoji, `kategorier`, `kartFilter`).
+  Textglyfer som ✕ ✓ ★ ♥ ← → räknas inte som emoji. De bakade stjärnbrickorna
+  (`bricka-*-stjarna*`, `kropp-*-stjarna*`) har ⭐ inbakad tills
+  `scripts/baka-brickor.mjs` körs mot webbens nya ritkod (VADKUL 839c735b).
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar
@@ -204,7 +214,7 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   installationer. Ta inte bort den.
 - **Vädret i stadsplattan är webbens** (josefanderberg/VADKUL#237, 15/11 2026;
   webbens #202 och #221). Dagchipet visar SMHI-vädret för ORTEN i plattan
-  på samma rad som dagen, i liten stil ("IDAG ⛅ 3°", VADKUL#344; stod på
+  på samma rad som dagen, i liten stil ("IDAG", vädersymbol och "3°", VADKUL#344; stod på
   egen rad under dagen 3/12, #342) - aldrig användarens position, och inte i "Sverige" eller
   veckovyn. Veckomärket "1v+" står upphöjt efter dagen i plattan och i
   dagväljaren från 7 dagar fram (`lib/veckorFram`, `components/VeckoMarke`,

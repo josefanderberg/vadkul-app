@@ -93,7 +93,7 @@ function Notiser({ uid, harStad }: { uid: string; harStad: boolean }) {
             <Text style={styles.sektion}>Notiser</Text>
             <View style={styles.kort}>
                 <View style={styles.växelRad}>
-                    <Text style={[styles.växelText, styles.växelEtikett]}>🔔 Notiser på den här telefonen</Text>
+                    <Text style={[styles.växelText, styles.växelEtikett]}>Notiser på den här telefonen</Text>
                     <Switch value={push === 'på'} onValueChange={() => void växlaPush()} disabled={push === null || upptagen} />
                 </View>
                 <Text style={styles.kortHjalp}>Påminnelse en timme innan event du sparat med hjärtat.</Text>
@@ -243,7 +243,7 @@ export default function ProfilScreen() {
                                                 hitSlop={8}
                                                 accessibilityLabel="Redigera eventet"
                                             >
-                                                <Text style={styles.minaIkon}>✎</Text>
+                                                <Ikon namn="redigera" storlek={17} färg="#475569" style={styles.minaIkon} />
                                             </Pressable>
                                             <Pressable
                                                 onPress={() => taBortRad(rad.docIds, rad.evt.title, ärSerie(rad.evt))}
@@ -254,7 +254,7 @@ export default function ProfilScreen() {
                                                     ? `Ta bort alla ${rad.docIds.length} tillfällen`
                                                     : 'Ta bort eventet'}
                                             >
-                                                <Text style={styles.minaIkon}>🗑</Text>
+                                                <Ikon namn="radera" storlek={17} färg="#475569" style={styles.minaIkon} />
                                             </Pressable>
                                         </View>
                                     }
@@ -397,7 +397,8 @@ const styles = StyleSheet.create({
         paddingVertical: 3,
         overflow: 'hidden',
     },
-    minaIkon: { fontSize: 18, color: '#475569', paddingHorizontal: 2 },
+    /** Penna och papperskorg (systemsymboler, VADKUL#439). */
+    minaIkon: { marginHorizontal: 2 },
     knapp: { marginTop: 12, borderRadius: 999, backgroundColor: '#0f172a', paddingVertical: 10, alignItems: 'center' },
     tryckt: { opacity: 0.85 },
     knappText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },

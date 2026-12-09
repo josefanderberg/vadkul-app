@@ -28,6 +28,7 @@ import { fetchEventSomFlöde } from '@/api/eventDetalj';
 import { hittaAnvändarEvent } from '@/api/useEvent';
 import { formatEventTid } from '@/lib/eventTid';
 import { kategoriFor } from '@/lib/kategorier';
+import { Ikon } from '@/components/Ikon';
 import { bucketFriendRows, type FriendRow } from '@/lib/vanStatus';
 import { genitiv, sorteraBlockerade, type BlockRad } from '@/lib/moderering';
 import { friendRsvpVisible, upcomingFriendEvents, type FriendUpcomingEvent } from '@/lib/vanEvent';
@@ -236,7 +237,8 @@ export function VannerSektion({ uid, onVälj }: {
     return (
         <View style={styles.kort}>
             <Pressable onPress={växlaUtfälld} style={({ pressed }) => [styles.huvudRad, pressed && styles.tryckt]}>
-                <Text style={styles.huvudText}>👥 Vänner och förfrågningar</Text>
+                <Ikon namn="vänner" storlek={15} färg="#475569" />
+                <Text style={styles.huvudText}>Vänner och förfrågningar</Text>
                 {förfrågningsBadge ? (
                     <View style={styles.badge}>
                         <Text style={styles.badgeText}>{hinkar.incoming.length}</Text>
@@ -255,10 +257,11 @@ export function VannerSektion({ uid, onVälj }: {
                             style={({ pressed }) => [styles.bjudInKnapp, pressed && styles.tryckt]}
                             accessibilityRole="button"
                         >
-                            <Text style={styles.bjudInText}>👋 Bjud in en vän</Text>
+                            <Ikon namn="vinka" storlek={14} färg="#ffffff" />
+                            <Text style={styles.bjudInText}>Bjud in en vän</Text>
                         </Pressable>
                         <Text style={styles.bjudInHjälp}>
-                            Ni får en stjärna var ⭐ när en vän skapar konto via länken (upp till 5).
+                            Ni får en stjärna var när en vän skapar konto via länken (upp till 5).
                         </Text>
                         {/* Förfrågningar TILL mig - överst, de kräver svar. */}
                         {hinkar.incoming.map(row => (
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
     vänNamn: { fontSize: 13, fontWeight: '700', color: '#0f172a' },
     vänUnder: { fontSize: 11, fontWeight: '600', color: '#94a3b8', marginTop: 1 },
     accepteraKnapp: { borderRadius: 999, backgroundColor: BLÅ, paddingHorizontal: 11, paddingVertical: 7 },
-    bjudInKnapp: { borderRadius: 999, backgroundColor: BLÅ, paddingVertical: 10, alignItems: 'center', marginTop: 4 },
+    bjudInKnapp: { flexDirection: 'row', justifyContent: 'center', gap: 6, borderRadius: 999, backgroundColor: BLÅ, paddingVertical: 10, alignItems: 'center', marginTop: 4 },
     bjudInText: { fontSize: 13, fontWeight: '900', color: '#ffffff' },
     bjudInHjälp: { fontSize: 11, fontWeight: '600', color: '#94a3b8', textAlign: 'center', paddingTop: 6, paddingBottom: 8 },
     accepteraText: { fontSize: 11, fontWeight: '900', color: '#ffffff' },

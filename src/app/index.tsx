@@ -866,7 +866,7 @@ export default function KartScreen() {
                 : []),
             { text: 'Stäng', style: 'cancel' as const },
         ];
-        Alert.alert(`✨ ${w.title}`, `Önskat av ${w.hostName} · ligger på kartan t.o.m. ${tOm}.`, knappar);
+        Alert.alert(w.title, `Önskat av ${w.hostName} · ligger på kartan t.o.m. ${tOm}.`, knappar);
     };
 
     // ── Prompten ovanför väljaren ─────────────────────────────────────────
@@ -1341,14 +1341,20 @@ export default function KartScreen() {
             ) : banner ? (
                 <View style={styles.promptYta} pointerEvents="box-none">
                     <View style={styles.banner}>
+                        {/* Symbolen före texten i stället för 🔥/🔍 (VADKUL#439). */}
                         <Pressable style={styles.bannerTryck} onPress={() => bannerTryck(banner)}>
+                            <Ikon
+                                namn={banner.typ === 'populärVecka' ? 'eld' : 'sok'}
+                                storlek={14}
+                                färg={banner.typ === 'populärVecka' ? ELD : '#006AA7'}
+                            />
                             <Text
                                 style={[styles.bannerText, banner.typ === 'populärVecka' ? styles.bannerEld : styles.bannerBlå]}
                                 numberOfLines={1}
                             >
                                 {banner.typ === 'populärVecka'
-                                    ? `🔥 Visa alla ${banner.antal} populära event i veckan →`
-                                    : `🔍 Zooma in över ${kartOrt?.name ?? city.name} →`}
+                                    ? `Visa alla ${banner.antal} populära event i veckan →`
+                                    : `Zooma in över ${kartOrt?.name ?? city.name} →`}
                             </Text>
                         </Pressable>
                         <Pressable style={styles.bannerStäng} onPress={stängBanner} hitSlop={8} accessibilityLabel="Stäng">
@@ -1403,6 +1409,8 @@ export default function KartScreen() {
 
 const KNAPP = 46;
 const MÖRK = 'rgba(36,42,51,0.92)';
+/** Populäras eldfärg: bannerns text och lågan (VADKUL#439). */
+const ELD = '#ea580c';
 
 const styles = StyleSheet.create({
     root: { flex: 1 },
@@ -1548,9 +1556,9 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 3 },
         elevation: 6,
     },
-    bannerTryck: { flexShrink: 1, paddingVertical: 11 },
-    bannerText: { fontSize: 14, fontWeight: '800' },
-    bannerEld: { color: '#ea580c' },
+    bannerTryck: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 11 },
+    bannerText: { flexShrink: 1, fontSize: 14, fontWeight: '800' },
+    bannerEld: { color: ELD },
     bannerBlå: { color: '#006AA7' },
     bannerStäng: { marginLeft: 6, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     bannerStängText: { fontSize: 13, color: '#94a3b8', fontWeight: '700' },

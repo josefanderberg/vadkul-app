@@ -213,8 +213,8 @@ describe('PNG och sammansättning', () => {
         expect(värst).toBeLessThanOrEqual(3);
     }, 60_000);
 
-    // Emojin ritas fortfarande när ingen ikon finns (gröna kroppar, Marknad):
-    // lagret ska ligga i kroppens ruta, i båda upplösningarna.
+    // De bakade emojilagren (används inte av brickorna sedan VADKUL#439, men
+    // ligger kvar i bakningen) ska ligga i kroppens ruta, i båda upplösningarna.
     it('emoji-lagren ryms i kropparnas ruta', () => {
         for (const [id, l] of Object.entries(EMOJI_LÄGE).slice(0, 40)) {
             const e = png(`emoji/${id}`);

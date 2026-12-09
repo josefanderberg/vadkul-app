@@ -251,7 +251,7 @@ export default function SkapaScreen() {
                 });
                 await qc.invalidateQueries({ queryKey: ['onskningar'] });
                 router.dismissTo('/');
-                Alert.alert('Önskan ligger på kartan ✨', 'Den syns som en drömsk bricka i 7 dagar - kanske nappar någon.');
+                Alert.alert('Önskan ligger på kartan', 'Den syns som en drömsk bricka i 7 dagar - kanske nappar någon.');
             } catch (fel) {
                 console.warn('[önskan] sparandet stoppades:', skapaFelKod(fel));
                 Alert.alert('Kunde inte skapa önskan', skapaFelText(skapaFelKod(fel)));

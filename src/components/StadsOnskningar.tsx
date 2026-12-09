@@ -12,6 +12,7 @@
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ikon } from '@/components/Ikon';
 import { kategoriFor } from '@/lib/kategorier';
 import { ÖNSKE_LIVSLÄNGD_DAGAR, önskansÅlder, type Önskan } from '@/lib/onskningar';
 
@@ -35,7 +36,11 @@ export function StadsOnskningar({
 
     return (
         <View style={styles.ruta}>
-            <Text style={styles.rubrik}>✨ Önskas i {stadsnamn}</Text>
+            {/* Glittret är en symbol, inte ✨ (VADKUL#439). */}
+            <View style={styles.rubrikRad}>
+                <Ikon namn="glitter" storlek={18} färg="#7c3aed" />
+                <Text style={styles.rubrik}>Önskas i {stadsnamn}</Text>
+            </View>
             {önskningar.length === 0 ? (
                 <>
                     <Text style={styles.text}>
@@ -44,7 +49,8 @@ export function StadsOnskningar({
                         Kanske är det någon annan som ordnar det.
                     </Text>
                     <Pressable onPress={onÖnska} style={({ pressed }) => [styles.knapp, pressed && styles.tryckt]}>
-                        <Text style={styles.knappText}>Önska ett event ✨</Text>
+                        <Text style={styles.knappText}>Önska ett event</Text>
+                        <Ikon namn="glitter" storlek={13} färg="#ffffff" />
                     </Pressable>
                 </>
             ) : (
@@ -96,9 +102,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 18,
         paddingVertical: 20,
     },
-    rubrik: { fontSize: 20, fontWeight: '900', color: '#0f172a' },
+    rubrikRad: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    rubrik: { flexShrink: 1, fontSize: 20, fontWeight: '900', color: '#0f172a' },
     text: { marginTop: 8, fontSize: 14, lineHeight: 21, fontWeight: '500', color: '#475569' },
-    knapp: { marginTop: 14, alignSelf: 'flex-start', borderRadius: 999, backgroundColor: BLÅ, paddingHorizontal: 18, paddingVertical: 10 },
+    knapp: { marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: BLÅ, paddingHorizontal: 18, paddingVertical: 10 },
     knappText: { color: '#ffffff', fontSize: 14, fontWeight: '900' },
     lista: { marginTop: 14, gap: 8 },
     rad: {

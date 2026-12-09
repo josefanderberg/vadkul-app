@@ -1,5 +1,5 @@
 /**
- * Vädret i stadsplattans dagchip, "⛅ 3°" PÅ SAMMA RAD SOM DAGEN, i liten stil
+ * Vädret i stadsplattans dagchip, symbol + "3°" PÅ SAMMA RAD SOM DAGEN, i liten stil
  * (josefanderberg/VADKUL#344, Josef 3/12: "dag och tempratur är på samma rad
  * igen. så tempratur behöver inte vara så stor"; stod på egen rad under dagen
  * i större stil 3/12, #342) - port av väder-spannet i webbens platta
@@ -16,14 +16,21 @@
  * under laddningen. Rita därför alltid texten, även när den inte ska synas,
  * och töm aldrig vädret medan en ny ort laddas.
  *
- * Egen Text bredvid dagen (inte nästlad i den): genomskinligheten sitter då
- * på en riktig vy och gäller även emojin på båda plattformarna. Toningen är
- * webbens 300 ms. Bara Animated, ingen ny native-modul (OTA-säkert).
+ * Egen vy bredvid dagen (inte nästlad i texten): genomskinligheten sitter då
+ * på en riktig vy och gäller både symbolen och temperaturen på båda
+ * plattformarna. Toningen är webbens 300 ms. Bara Animated, ingen ny
+ * native-modul (OTA-säkert).
+ *
+ * SYMBOLEN, INTE EMOJIN (VADKUL#439, Josef 9/12: "jag vill inte ha några
+ * emoji ikoner kvar någonstans"): kontraktets väderemoji översätts till en
+ * systemsymbol i textens färg (lib/vaderIkon), lika hög som texten.
  */
 import { useEffect, useState } from 'react';
-import { Animated, type StyleProp, type TextStyle } from 'react-native';
+import { Animated, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 import type { CityWeather } from '@vadkul/kontrakt';
+import { Ikon } from '@/components/Ikon';
 import { väderOpacitet } from '@/lib/stadsVader';
+import { väderIkon } from '@/lib/vaderIkon';
 
 export function PlattVader({ väder, stil }: { väder: CityWeather; stil: StyleProp<TextStyle> }) {
     const mål = väderOpacitet(väder.state);
@@ -34,16 +41,23 @@ export function PlattVader({ väder, stil }: { väder: CityWeather; stil: StyleP
         return () => toning.stop();
     }, [mål, opacitet]);
 
+    // Marginalen hör till raden, färgen och storleken till symbolen.
+    const { marginLeft, color, fontSize } = StyleSheet.flatten(stil) ?? {};
     return (
         // Skärmläsaren får vädret ur plattans egen text (lib/stadsVader
         // plattansLästext) - där läses det bara när det är ortens eget.
-        <Animated.Text
-            style={[stil, { opacity: opacitet }]}
-            numberOfLines={1}
+        <Animated.View
+            style={[styles.rad, { marginLeft, opacity: opacitet }]}
             accessibilityElementsHidden
             importantForAccessibility="no"
         >
-            {`${väder.emoji} ${väder.temp}`}
-        </Animated.Text>
+            <Ikon namn={väderIkon(väder.emoji)} storlek={fontSize ?? 12} färg={typeof color === 'string' ? color : '#ffffff'} />
+            <Text style={[stil, styles.temp]} numberOfLines={1}>{väder.temp}</Text>
+        </Animated.View>
     );
 }
+
+const styles = StyleSheet.create({
+    rad: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+    temp: { marginLeft: 3 },
+});

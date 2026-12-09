@@ -32,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CITIES, type AppFeedEvent } from '@vadkul/kontrakt';
 import { useAnvändarEvent, useEvent } from '@/api/useEvent';
 import { EventRad } from '@/components/EventRad';
+import { Ikon } from '@/components/Ikon';
 import { KategoriRad } from '@/components/KategoriRad';
 import { StadsHero } from '@/components/StadsHero';
 import { StadsOnskningar } from '@/components/StadsOnskningar';
@@ -217,7 +218,7 @@ export default function StadScreen() {
                 onLayout={ev => setChipsY(ev.nativeEvent.layout.y)}
             />
             <View style={styles.sök}>
-                <Text style={styles.sökIkon}>🔎</Text>
+                <Ikon namn="sok" storlek={14} färg="#64748b" />
                 <TextInput
                     value={sök}
                     onChangeText={setSök}
@@ -410,7 +411,6 @@ const styles = StyleSheet.create({
         backgroundColor: '#ffffff',
         paddingHorizontal: 12,
     },
-    sökIkon: { fontSize: 13 },
     sökFält: { flex: 1, paddingVertical: 10, fontSize: 15, color: '#0f172a' },
     sökRensa: { fontSize: 13, fontWeight: '900', color: '#64748b' },
     dagLuft: { height: CHIPS_H },

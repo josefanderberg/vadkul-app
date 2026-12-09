@@ -4,8 +4,10 @@
  * istället. byt på både app och web" och "byt dem i alla kategorier och
  * framför titeln på eventen på alla sidor"). Port av webbens
  * apps/web/src/components/ui/EventSymbol.tsx: samma ikon som kartans bricka
- * visar - emojins egen, annars kategorins (lib/symbol). Finns ingen ikon
- * skrivs emojin som förut, i `textStyle`.
+ * visar - emojins egen, annars kategorins, annars Övrigts (lib/symbol).
+ * Emojin skrivs aldrig (VADKUL#439, Josef 9/12: "jag vill inte ha några emoji
+ * ikoner kvar någonstans") - `textStyle` finns kvar för anroparnas skull men
+ * används inte.
  *
  * Ikonerna är vita PNG:er (assets/ikoner/, bakade ur webbens former av
  * scripts/baka-brickor.mjs) som färgas med tintColor: appen har ingen
@@ -16,10 +18,10 @@
  * Bilden är React Natives egen Image: den kan stå i en rad OCH inuti en
  * <Text> (framför en titel som bryter rad).
  */
-import { Image, Text, type ImageStyle, type StyleProp, type TextStyle } from 'react-native';
+import { Image, type ImageStyle, type StyleProp, type TextStyle } from 'react-native';
 import { IKON_KÄLLOR } from '@/lib/ikonBilder.generated';
 import { kategoriFor } from '@/lib/kategorier';
-import { symbolIkon } from '@/lib/symbol';
+import { RESERV_IKON, symbolIkon } from '@/lib/symbol';
 
 export function SymbolIkon({
     emoji,
@@ -27,7 +29,6 @@ export function SymbolIkon({
     storlek = 18,
     färg,
     style,
-    textStyle,
 }: {
     /** Eventets (eller kategorins) emoji - väljer ikonen, och är reserven. */
     emoji?: string | null;
@@ -38,12 +39,11 @@ export function SymbolIkon({
     /** Ikonens färg. Utelämnad = kategorins. */
     färg?: string;
     style?: StyleProp<ImageStyle>;
-    /** Stilen för emojin när ikon saknas. */
+    /** Används inte längre: emojin skrivs aldrig (VADKUL#439). */
     textStyle?: StyleProp<TextStyle>;
 }) {
-    const namn = symbolIkon(emoji, category);
-    const källa = namn ? IKON_KÄLLOR[namn] : undefined;
-    if (!källa) return <Text style={textStyle}>{emoji ?? ''}</Text>;
+    const källa = IKON_KÄLLOR[symbolIkon(emoji, category)] ?? IKON_KÄLLOR[RESERV_IKON];
+    if (!källa) return null;
     return (
         <Image
             source={källa}

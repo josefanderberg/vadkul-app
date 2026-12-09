@@ -16,6 +16,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { router } from 'expo-router';
 import { CITIES, type City } from '@vadkul/kontrakt';
 import { useStadsAntal } from '@/api/stadsAntal';
+import { Ikon } from '@/components/Ikon';
 import { useRegionVal } from '@/lib/regionContext';
 import { useModalTopp } from '@/lib/useModalTopp';
 import {
@@ -72,7 +73,8 @@ export default function StaderScreen() {
             />
             {manuell || (valdStartstad !== null && !fromGps) ? (
                 <Pressable style={({ pressed }) => [styles.gpsKnapp, pressed && styles.tryckt]} onPress={tillGpsStad}>
-                    <Text style={styles.gpsText}>📡 Återgå till min plats</Text>
+                    <Ikon namn="minPlats" storlek={14} färg="#0369a1" />
+                    <Text style={styles.gpsText}>Återgå till min plats</Text>
                 </Pressable>
             ) : null}
             <View>
@@ -174,7 +176,10 @@ const styles = StyleSheet.create({
         backgroundColor: '#e0f2fe',
         borderRadius: 14,
         paddingVertical: 10,
+        flexDirection: 'row',
+        justifyContent: 'center',
         alignItems: 'center',
+        gap: 6,
     },
     gpsText: { fontSize: 14, fontWeight: '700', color: '#0369a1' },
     sortRad: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },

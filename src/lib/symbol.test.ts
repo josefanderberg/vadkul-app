@@ -42,6 +42,8 @@ describe('symbolIkon (listor, kort, kategorirader)', () => {
         expect(symbolIkon('🦄')).toBe(RESERV_IKON);
         expect(symbolIkon('🦄', 'constructor')).toBe(RESERV_IKON);
         expect(symbolIkon('constructor')).toBe(RESERV_IKON);
+        expect(symbolIkon(null, null)).toBe(RESERV_IKON);
+        expect(IKON_NAMN).toContain(RESERV_IKON);
     });
     it('fåglarna har en egen ikon (VADKUL#421)', () => {
         for (const e of ['🐦', '🕊️', '🦅', '🦆']) expect(symbolIkon(e, 'other'), e).toBe('bird');
@@ -56,5 +58,6 @@ describe('brickIkon (kartans bricka, som webbens)', () => {
         // webben) pekar inte ut någon kategori: Övrigts ikon, aldrig emojin (VADKUL#421).
         expect(brickIkon('🦄', 'sport', true)).toBe(RESERV_IKON);
         expect(brickIkon('🦄', 'market', false)).toBe(RESERV_IKON);
+        expect(brickIkon('🦄', 'constructor', false)).toBe(RESERV_IKON);
     });
 });

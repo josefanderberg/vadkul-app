@@ -75,10 +75,10 @@ const INTRO_KATEGORIER = EVENT_CATEGORY_KEYS.filter(k => k !== 'other');
 const SNABBVAL = snabbvalsStäder(8);
 
 /** Kontosidans fördelar - symboler, inte emojier, för profil och plats (ägarbeslut 28/10). */
-const FÖRDELAR: [IkonNamn | '✨', string][] = [
+const FÖRDELAR: [IkonNamn, string][] = [
     ['profil', 'Samma konto här och på vadkul.se'],
     ['plats', 'Din stad sparas - kartan och tipsen blir dina'],
-    ['✨', 'Önska och skapa egna event'],
+    ['glitter', 'Önska och skapa egna event'],
 ];
 
 export default function IntroScreen() {
@@ -168,7 +168,7 @@ export default function IntroScreen() {
                     <SvävandeTelefon bild={INTRO_SÖK} höjd={telefonHöjd} lutning={-4} />
                     <Text style={styles.rubrik}>Hitta rätt direkt</Text>
                     <Text style={styles.text}>
-                        Sök på event eller ort - "jazz i Göteborg" funkar. Filtrera på kategori eller 🔥 Populära,
+                        Sök på event eller ort - "jazz i Göteborg" funkar. Filtrera på kategori eller Populära,
                         och spara det du gillar med hjärtat.
                     </Text>
                 </Sida>
@@ -230,7 +230,7 @@ export default function IntroScreen() {
                         {' '}Välj ingen så ser du allt.
                     </Text>
                     <View style={styles.valChipRad}>
-                        <ValChip text="🔥 Populära" vald={filter.populärt} onPress={filter.växlaPopulärt} />
+                        <ValChip text="Populära" eld vald={filter.populärt} onPress={filter.växlaPopulärt} />
                         {INTRO_KATEGORIER.map(k => (
                             <ValChip
                                 key={k}
@@ -255,9 +255,7 @@ export default function IntroScreen() {
                             {FÖRDELAR.map(([ikon, text]) => (
                                 <View key={text} style={styles.fördelRad}>
                                     <View style={styles.fördelIkon}>
-                                        {ikon === '✨'
-                                            ? <Text style={styles.fördelEmoji}>✨</Text>
-                                            : <Ikon namn={ikon} storlek={18} färg="#ffffff" />}
+                                        <Ikon namn={ikon} storlek={18} färg="#ffffff" />
                                     </View>
                                     <Text style={styles.fördel}>{text}</Text>
                                 </View>
@@ -312,13 +310,21 @@ function Sida({ width, topp, children }: { width: number; topp?: boolean; childr
 }
 
 /** Valbart chip på den blå botten (orter, kategorier, källor). */
-/** `symbol`: kategorins ikon före texten (VADKUL#371), i textens färg. */
-function ValChip({ text, vald, onPress, symbol }: { text: string; vald: boolean; onPress: () => void; symbol?: { emoji: string; category?: string } }) {
+/** `symbol`: kategorins ikon före texten (VADKUL#371), i textens färg.
+ *  `eld`: Populäras låga som systemsymbol, inte 🔥 (VADKUL#439). */
+function ValChip({ text, vald, onPress, symbol, eld = false }: {
+    text: string;
+    vald: boolean;
+    onPress: () => void;
+    symbol?: { emoji: string; category?: string };
+    eld?: boolean;
+}) {
     return (
         <Pressable
             onPress={onPress}
-            style={({ pressed }) => [styles.valChip, symbol && styles.valChipMedSymbol, vald && styles.valChipVald, pressed && styles.tryckt]}
+            style={({ pressed }) => [styles.valChip, (symbol || eld) && styles.valChipMedSymbol, vald && styles.valChipVald, pressed && styles.tryckt]}
         >
+            {eld ? <Ikon namn="eld" storlek={15} färg={vald ? '#ea580c' : '#fdba74'} /> : null}
             {symbol ? (
                 <SymbolIkon
                     emoji={symbol.emoji}
@@ -385,7 +391,6 @@ const styles = StyleSheet.create({
     fördelar: { marginTop: 18, marginBottom: 26, gap: 10, alignSelf: 'stretch' },
     fördelRad: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     fördelIkon: { width: 26, height: 22, alignItems: 'center', justifyContent: 'center' },
-    fördelEmoji: { fontSize: 18 },
     fördel: { flex: 1, color: '#ffffff', fontSize: 16, fontWeight: '600', lineHeight: 22 },
     knappVit: {
         marginTop: 26,

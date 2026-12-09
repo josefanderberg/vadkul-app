@@ -1,5 +1,5 @@
 /**
- * Kategoriraden - webbens CategoryChipRow (sökpanelen sedan 16/9): 🔥 Populära
+ * Kategoriraden - webbens CategoryChipRow (sökpanelen sedan 16/9): Populära
  * FÖRST (ägarbeslut 24/9, ersatte hörnknappen), sedan kategorierna med event
  * (flest först, Övrigt sist, den valda även på noll) och FLER längst till
  * höger som fäller ut Svenska kyrkan/PRO/Korpen. Raden rullar i sidled.
@@ -8,6 +8,7 @@
 import { SymbolIkon } from '@/components/SymbolIkon';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Ikon } from '@/components/Ikon';
 import { EVENT_CATEGORY_KEYS, type AppFeedEvent, type EventCategoryType } from '@vadkul/kontrakt';
 import {
     planeraKategoriChips,
@@ -35,7 +36,7 @@ export function KategoriRad({ events }: { events: readonly AppFeedEvent[] }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.rad}
         >
-            <Chip vald={f.populärt} onPress={f.växlaPopulärt} text={`🔥 Populära · ${antalPop}`} />
+            <Chip vald={f.populärt} onPress={f.växlaPopulärt} eld text={`Populära · ${antalPop}`} />
             {chips.map(c => {
                 const k = kategoriFor(c.key);
                 return (
@@ -67,10 +68,18 @@ export function KategoriRad({ events }: { events: readonly AppFeedEvent[] }) {
 }
 
 /** `symbol`: kategorins eller källans ikon före texten (VADKUL#371) - i
- *  kategorins färg, vit i ett valt chip. Utan ikon skrivs emojin. */
-function Chip({ text, vald, onPress, symbol }: { text: string; vald: boolean; onPress: () => void; symbol?: { emoji: string; category?: string } }) {
+ *  kategorins färg, vit i ett valt chip. `eld`: Populäras låga (webbens
+ *  Flamma) som systemsymbol, inte 🔥 (VADKUL#439). */
+function Chip({ text, vald, onPress, symbol, eld = false }: {
+    text: string;
+    vald: boolean;
+    onPress: () => void;
+    symbol?: { emoji: string; category?: string };
+    eld?: boolean;
+}) {
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.chip, vald && styles.chipVald, pressed && styles.tryckt]}>
+            {eld ? <Ikon namn="eld" storlek={14} färg={vald ? '#fb923c' : '#ea580c'} /> : null}
             {symbol ? (
                 <SymbolIkon
                     emoji={symbol.emoji}

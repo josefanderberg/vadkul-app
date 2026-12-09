@@ -15,6 +15,7 @@
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ikon } from '@/components/Ikon';
 import { Image } from 'expo-image';
 import { ärEgetVadkulEvent } from '@/lib/appEvent';
 import type { AppEvent } from '@/lib/appEvent';
@@ -41,7 +42,8 @@ export function StadsSpotlight({
     if (rader.length === 0) {
         return (
             <View style={styles.inbjudan}>
-                <Text style={styles.inbjudanEmoji}>🚀</Text>
+                {/* Megafonen är en symbol, inte 🚀 (VADKUL#439). */}
+                <Ikon namn="synas" storlek={20} färg={BLÅ} />
                 <Text style={styles.inbjudanText}>
                     <Text style={styles.fet}>Ditt event överst här. </Text>
                     Quizkväll, kurs, popup-marknad - testa din eventidé gratis, den visas först på den här sidan.
@@ -137,7 +139,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 12,
     },
-    inbjudanEmoji: { fontSize: 20 },
     inbjudanText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#475569', fontWeight: '500' },
     inbjudanKnapp: { borderRadius: 999, backgroundColor: BLÅ, paddingHorizontal: 13, paddingVertical: 8 },
     inbjudanKnappText: { color: '#ffffff', fontSize: 12, fontWeight: '900' },

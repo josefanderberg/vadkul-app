@@ -3,8 +3,9 @@
  * 28/10: "jag tycker inte om emoji för platser och tid. det blir för många
  * sådana emoji ikoner. även profilknappen ... ha vanlig symbol bara").
  * SF Symbols på iOS, Material Symbols på Android (expo-symbols - finns i
- * bygget sedan MVP:n, ingen ny native-modul). Kategori-emojierna på titlar
- * och brickor är kvar: de är eventens egna tecken, inte ikoner.
+ * bygget sedan MVP:n, ingen ny native-modul). Eventens och kategoriernas
+ * symboler ritar components/SymbolIkon (VADKUL#371); sedan VADKUL#439 står
+ * ingen emoji kvar i gränssnittet - allt annat ritas här.
  *
  * Symbolen är en View, inte text - den kan inte stå inuti en <Text>. Lägg den
  * bredvid texten i en rad (flexDirection: 'row', alignItems: 'center').
@@ -23,6 +24,41 @@ const SYMBOLER = {
     sok: { ios: 'magnifyingglass', android: 'search' },
     /** Tillbaka till där du är - knappen vid plattan (josefanderberg/VADKUL#380). */
     minPlats: { ios: 'location.fill', android: 'my_location' },
+    // ── INGA EMOJIS KVAR (josefanderberg/VADKUL#439, Josef 9/12: "jag vill
+    //    inte ha några emoji ikoner kvar någonstans, på varken webb eller
+    //    app"). Webbens lucide-ikoner i samma roller (#387).
+    /** Populära (webbens Flamma). Ritas i eldfärgen. */
+    eld: { ios: 'flame.fill', android: 'local_fire_department' },
+    /** Boost och stjärnor. Ritas i guld. */
+    stjärna: { ios: 'star.fill', android: 'star' },
+    /** Önskningar och "Skapat på VADKUL". */
+    glitter: { ios: 'sparkles', android: 'auto_awesome' },
+    notis: { ios: 'bell.fill', android: 'notifications' },
+    redigera: { ios: 'pencil', android: 'edit' },
+    radera: { ios: 'trash', android: 'delete' },
+    /** Nästa-kapselns dagbyte. */
+    kalender: { ios: 'calendar', android: 'calendar_today' },
+    /** Tipsat av en VADKUL-användare. */
+    tips: { ios: 'lightbulb.fill', android: 'lightbulb' },
+    chatt: { ios: 'bubble.left.fill', android: 'chat_bubble' },
+    lås: { ios: 'lock.fill', android: 'lock' },
+    vänner: { ios: 'person.2.fill', android: 'group' },
+    vinka: { ios: 'hand.wave.fill', android: 'waving_hand' },
+    karta: { ios: 'map.fill', android: 'map' },
+    nål: { ios: 'pin.fill', android: 'push_pin' },
+    /** Boosten i stadens spotlight (förut 🚀). */
+    synas: { ios: 'megaphone.fill', android: 'campaign' },
+    // Vädret (kontraktets weatherEmoji -> lib/vaderIkon).
+    sol: { ios: 'sun.max.fill', android: 'sunny' },
+    måne: { ios: 'moon.fill', android: 'bedtime' },
+    solOchMoln: { ios: 'cloud.sun.fill', android: 'partly_cloudy_day' },
+    moln: { ios: 'cloud.fill', android: 'cloud' },
+    skurar: { ios: 'cloud.sun.rain.fill', android: 'rainy_light' },
+    åska: { ios: 'cloud.bolt.rain.fill', android: 'thunderstorm' },
+    regn: { ios: 'cloud.rain.fill', android: 'rainy' },
+    snö: { ios: 'snowflake', android: 'ac_unit' },
+    snöfall: { ios: 'cloud.snow.fill', android: 'weather_snowy' },
+    termometer: { ios: 'thermometer', android: 'thermostat' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;
