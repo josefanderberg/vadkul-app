@@ -149,9 +149,11 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Symbols / Material Symbols) eller `SymbolIkon`, vädret via `lib/vaderIkon`.
   Alert-titlar, delningstexter och tomtexter har ingen emoji. Emojin lever bara
   kvar som DATA som väljer ikonen (eventens emoji, `kategorier`, `kartFilter`).
-  Textglyfer som ✕ ✓ ★ ♥ ← → räknas inte som emoji. De bakade stjärnbrickorna
-  (`bricka-*-stjarna*`, `kropp-*-stjarna*`) har ⭐ inbakad tills
-  `scripts/baka-brickor.mjs` körs mot webbens nya ritkod (VADKUL 839c735b).
+  Textglyfer som ✕ ✓ ★ ♥ ← → räknas inte som emoji. Stjärnbrickorna
+  (`bricka-*-stjarna*`, `kropp-*-stjarna*`) är bakade med webbens ritade
+  guldstjärna (VADKUL 8af3d017). Webben ritar märket FÖRE ikonen, samma
+  ordning som sammansättningen här - annars går guldtestet rött där stjärnan
+  når in i ikonens hörn (Fest, Familj).
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar

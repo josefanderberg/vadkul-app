@@ -4,7 +4,7 @@ export const BRICK_RUTA = { bredd: 208, höjd: 178 } as const;
 /** Den valda brickans ruta i px (DPR 5, #340) - vald-kropparna och 2x-emojierna. */
 export const BRICK_RUTA_2X = { bredd: 415, höjd: 355 } as const;
 /** Ändras när någon kropp eller emoji bakats om - appens diskcache byter mapp. */
-export const BAKNING = '4bd1e03295';
+export const BAKNING = 'c76ca42284';
 export const KROPP_NYCKLAR: readonly string[] = [
     'kropp-art',
     'kropp-art-gron',
