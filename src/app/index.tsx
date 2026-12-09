@@ -64,7 +64,7 @@ import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
-import { bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
+import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
 import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan } from '@/lib/kartFilter';
@@ -82,8 +82,7 @@ import { kartansOrt, rutansMitt, ORT_MIN_ZOOM } from '@/lib/kartOrt';
 import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
 import { etikettTextPt, träffadEtikett } from '@/lib/etikettLagen';
-// Titlarna når längre från spetsen än kroppen: sidolägena och över (VADKUL#417).
-const TITEL_FÖRFILTER_PT = 240;
+import { ValdBild } from '@/components/ValdBild';
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
@@ -99,6 +98,9 @@ import { useVaderSvep } from '@/lib/useVaderSvep';
 import { veckorFramEtikett } from '@/lib/veckorFram';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
 import { dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
+
+// Titlarna når längre från spetsen än kroppen: sidolägena och över (VADKUL#417).
+const TITEL_FÖRFILTER_PT = 240;
 
 /** Kortets tillstånd: valt event, eller väljarlistan (event null) över gruppen. */
 interface Kort {
@@ -646,6 +648,12 @@ export default function KartScreen() {
         () => (vald ? medSidaEn(vald.bricka, urvalsMitt, zoom ?? 11, vy) : null),
         [vald, urvalsMitt, zoom, vy],
     );
+    // DEN VALDA STOR MED BILD (VADKUL#418, components/ValdBild): eventet bakom
+    // den valda brickan - dess omslag fyller droppen ovanpå GL-brickan.
+    const valtEvent = useMemo(
+        () => (valtId ? kartPeriod.find(e => e.id === valtId) ?? null : null),
+        [kartPeriod, valtId],
+    );
     // Platserna byggs om varje minut (nuMs) - prickarna bara när något
     // synligt ändrats (lib/kartUrval.prickNyckel).
     const prickNyckeln = useMemo(() => prickNyckel(platser), [platser]);
@@ -1157,6 +1165,16 @@ export default function KartScreen() {
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
                     <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    {vald && valtEvent ? (
+                        <ValdBild
+                            lngLat={vald.bricka.geometry.coordinates as LngLat}
+                            img={valtEvent.img}
+                            category={String(valtEvent.category)}
+                            emoji={valtEvent.emoji}
+                            kvar={vald.bricka.properties.antal > 1 ? kvarAttBläddra(vald.bricka.properties.antal, bläddring.ordning, valtEvent.id) : 0}
+                            onPress={() => trycktBricka(valtEvent.id)}
+                        />
+                    ) : null}
                     {/* Önskningarna som eget drömskt lager (webbens wish-
                         brickor): kategoribrickan halvt genomskinlig med
                         "Önskas · {titel}" under. Egen källa - aldrig i
