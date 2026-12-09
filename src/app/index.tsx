@@ -81,8 +81,11 @@ import { useRegionVal } from '@/lib/regionContext';
 import { kartansOrt, rutansMitt, ORT_MIN_ZOOM } from '@/lib/kartOrt';
 import { visaTillbaka, tillbakaZoom } from '@/lib/tillbakaTillMig';
 import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, type Kandidat } from '@/lib/kartTryck';
-import { etikettTextPt, träffadEtikett } from '@/lib/etikettLagen';
+import { etikettTextPt, KROPP_S, träffadEtikett } from '@/lib/etikettLagen';
 import { ValdBild } from '@/components/ValdBild';
+import { ValdNästa } from '@/components/ValdNasta';
+import { nästaIHögen } from '@/lib/valdNasta';
+import { VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
 import { BildBricka } from '@/components/BildBricka';
 import { BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
@@ -329,11 +332,21 @@ export default function KartScreen() {
 
     // ── Kortet: val, väljarlista, Nästa/Bakåt ─────────────────────────────
     const [kort, setKort] = useState<Kort | null>(null);
+    // DEN VALDA STÅR KVAR VID KARTKLICK (VADKUL#446, webbens #431, Josef 9/12:
+    // "om jag klickar på kartan så kan väl fortfarande den man valt vara en
+    // stor bildeventmarkör. Ifall man bara vill se den"): ett tryck på tom
+    // karta stänger kortet men eventet hålls kvar och ritas som den valda.
+    // Kameran rör sig inte. Nästa tryck på tom karta tar bort det, ett tryck
+    // på det öppnar kortet igen. Ett nytt val, söket eller att eventet faller
+    // ur kartan (dagbyte, filter) tar också bort det. ✕ och svep stänger som
+    // förut - bara kartklicket håller kvar.
+    const [kvar, setKvar] = useState<AppFeedEvent | null>(null);
     const ankareRef = useRef<AppFeedEvent | null>(null);
     const [besökta, setBesökta] = useState<Set<string>>(new Set());
     const [historik, setHistorik] = useState<HistorikPost[]>([]);
 
     const öppna = (e: AppFeedEvent, underlag: readonly AppFeedEvent[]) => {
+        setKvar(null);
         const grupp = sammaPlats(underlag, e);
         ankareRef.current = grupp.length > 1 ? null : e;
         setBesökta(new Set());
@@ -573,7 +586,7 @@ export default function KartScreen() {
     // prenumeration med eventkortet (EN Firestore-lyssnare i data/stjarnor).
     const [stjärnmärkta, setStjärnmärkta] = useState<ReadonlySet<string>>(new Set());
     useEffect(() => prenumereraStjärnmärkta(setStjärnmärkta), []);
-    const valtId = kort ? kort.event?.id ?? kort.grupp[0]?.id ?? null : null;
+    const valtId = kort ? kort.event?.id ?? kort.grupp[0]?.id ?? null : kvar?.id ?? null;
     // Platserna byggs UTAN valet (Josef 11/11, VADKUL#187): ett byte av event
     // fick annars hela brickkällan att ritas om (alla brickor blinkade) och
     // multibrickorna att börja om på första bilden. Den valda platsen är en
@@ -656,6 +669,23 @@ export default function KartScreen() {
         () => (valtId ? kartPeriod.find(e => e.id === valtId) ?? null : null),
         [kartPeriod, valtId],
     );
+    // Den kvarhållna faller bort när eventet inte längre finns på kartan
+    // (Reacts "justera state när indata ändras", som bläddringen ovan).
+    if (kvar && !kartPeriod.some(e => e.id === kvar.id)) setKvar(null);
+    // NÄSTA PÅ DEN VALDA MULTIBRICKAN (#446, webbens #431 .pin-next): nästa
+    // event i högen. Kortet öppet: valet byts i kortet (kameran står still).
+    // Kortet stängt: bara markören byter event.
+    const valdHög = useMemo(
+        () => (kort ? kort.grupp : kvar ? sammaPlats(kartPeriod, kvar) : []),
+        [kort, kvar, kartPeriod],
+    );
+    const harNästaPåMarkören = valdHög.length > 1 && !!valtId;
+    const stegaPåMarkören = () => {
+        const nästa = nästaIHögen(valdHög, valtId);
+        if (!nästa) return;
+        if (kort) väljIGrupp(nästa);
+        else setKvar(nästa);
+    };
     // BILDBRICKORNA (VADKUL#443, lib/bildBrickor - webbens #383/#389/#393/
     // #404/#411): från stadszoom visar de tända brickor vars event pågår
     // eller börjar inom 2 h eventets bild; på andra dagar än idag de
@@ -872,7 +902,11 @@ export default function KartScreen() {
             return;
         }
         // Resten av tomt-tryckets beteende (stäng kortet) gäller som vanligt
-        // även när trycket tog en skylt, som på webben.
+        // även när trycket tog en skylt, som på webben. Det valda eventet står
+        // kvar som den valda markören (#446/#431); står den redan kvar tar
+        // trycket bort den.
+        if (kort?.event) setKvar(kort.event);
+        else if (kvar) setKvar(null);
         setStängNonce(n => n + 1);
         void visaTräffadSkylt(tx, ty);
     };
@@ -1229,6 +1263,14 @@ export default function KartScreen() {
                             onPress={() => trycktBricka(valtEvent.id)}
                         />
                     ) : null}
+                    {vald && harNästaPåMarkören ? (
+                        <ValdNästa
+                            lngLat={vald.bricka.geometry.coordinates as LngLat}
+                            kropp={valdBildKällor(valtEvent?.img) ? VALD_BILD_S : KROPP_S * VALD_SKALA}
+                            spetsLyft={VALD_SPETS_LYFT}
+                            onPress={stegaPåMarkören}
+                        />
+                    ) : null}
                     {/* Önskningarna som eget drömskt lager (webbens wish-
                         brickor): kategoribrickan halvt genomskinlig med
                         "Önskas · {titel}" under. Egen källa - aldrig i
@@ -1373,7 +1415,7 @@ export default function KartScreen() {
                     <SokPill
                         filterPå={filter.aktivt}
                         höjd={KNAPP}
-                        onPress={() => router.push({ pathname: '/sok', params: { dag: String(offset) } })}
+                        onPress={() => { setKvar(null); router.push({ pathname: '/sok', params: { dag: String(offset) } }); }}
                         onBredd={setPillBredd}
                     />
                 </View>
