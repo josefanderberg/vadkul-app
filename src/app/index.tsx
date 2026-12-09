@@ -1447,6 +1447,7 @@ export default function KartScreen() {
                     onVälj={väljUrLista}
                     nav={nav}
                     stängNonce={stängNonce}
+                    dagVal={{ offset, längd, maxOffset, onOffset: setOffset, onLängd: setLängd }}
                     inbjudan={inbjudan && kort.event?.id === inbjudan.eventId
                         ? { fran: inbjudan.fran, onStäng: () => setInbjudan(null) }
                         : null}

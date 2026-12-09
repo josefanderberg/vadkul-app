@@ -59,6 +59,9 @@ const SYMBOLER = {
     snö: { ios: 'snowflake', android: 'ac_unit' },
     snöfall: { ios: 'cloud.snow.fill', android: 'weather_snowy' },
     termometer: { ios: 'thermometer', android: 'thermostat' },
+    /** Dagpillens pilar ovanför kortet (VADKUL#444, webbens ChevronLeft/Right). */
+    vänster: { ios: 'chevron.left', android: 'chevron_left' },
+    höger: { ios: 'chevron.right', android: 'chevron_right' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;

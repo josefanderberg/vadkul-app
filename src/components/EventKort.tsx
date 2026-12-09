@@ -98,6 +98,8 @@ import { kanSättaStjärna } from '@/lib/stjarnor';
 import { useKonto } from '@/lib/kontoContext';
 import { EventChat } from '@/components/EventChat';
 import { VäljarRad } from '@/components/ValjarRad';
+import { DagPill, type DagVal } from '@/components/DagPill';
+import { dagPillPå } from '@/lib/dagPill';
 import { ListUtfällning } from '@/components/ListUtfallning';
 import { nästaUtfällda, utfällningsNyckel } from '@/lib/listUtfallning';
 import { FlerFran } from '@/components/FlerFran';
@@ -193,6 +195,7 @@ export function EventKort({
     stängNonce = 0,
     inbjudan = null,
     zoomUt = null,
+    dagVal = null,
     onClose,
 }: {
     /** Valt event; null = väljarlistan över `grupp`. */
@@ -224,6 +227,10 @@ export function EventKort({
     /** Listans botten zoomar ut kartan (lib/listZoom) - utelämnad på skärmar
      *  utan karta, där slutar listan som förut. */
     zoomUt?: KortZoomUt | null;
+    /** Dagpillen ovanför det uppdragna kortet (VADKUL#444, webbens #440):
+     *  samma dag och längd som dagväljaren i botten, som arket täcker.
+     *  Utelämnad = ingen pill (skärmar utan dagväljare). */
+    dagVal?: DagVal | null;
     onClose: () => void;
 }) {
     const { height: fönsterHöjd } = useWindowDimensions();
@@ -492,6 +499,10 @@ export function EventKort({
                                 )}
                             </Pressable>
                         ) : null}
+                        {/* DAGPILLEN (VADKUL#444, webbens #440): när arket står
+                            över halva skärmen ligger dagväljaren i botten bakom
+                            det, så raden tar över den bredvid Bakåt. */}
+                        {dagVal && dagPillPå(arkHöjd, fönsterHöjd) ? <DagPill val={dagVal} /> : null}
                         <View style={styles.navFyll} pointerEvents="none" />
                         {/* Pilen tillbaka till multievent-listan sitter DIREKT
                             till vänster om 1/2-pagern (ägarbeslut 7/10 kväll). */}
