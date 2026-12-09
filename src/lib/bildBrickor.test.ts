@@ -3,8 +3,8 @@ import type { AppFeedEvent } from '@vadkul/kontrakt';
 import { KROPP_S } from './etikettLagen';
 import { VALD_SKALA } from './brickor';
 import {
-    BILDBRICKA_MIN_ZOOM, BILDBRICKOR_MAX, DAG_URVAL_MAX, bildEvent, bilderVidZoom, dagRang, dagensBästa,
-    högPerBricka, ärSnart, ärÖppen, väljBildPlatser,
+    BILDBRICKA_MIN_ZOOM, BILDBRICKOR_MAX, BILDHÖG_MAX, BILDHÖG_RADIE, DAG_URVAL_MAX, bildEvent, bildEvents, bilderVidZoom,
+    dagRang, dagensBästa, högPerBricka, högRang, slåIhopHögar, världsPunkt, ärSnart, ärÖppen, väljBildPlatser,
 } from './bildBrickor';
 import { BILDBRICKA_MÅTT, BILDBRICKA_S, VALD_BILD_S, droppMått, iLådanFör } from './valdBild';
 
@@ -151,5 +151,66 @@ describe('bildbrickans droppe (webbens #404/#405)', () => {
             expect(left + r).toBeLessThanOrEqual(m.låda);
             expect(top - r).toBeGreaterThanOrEqual(0);
         }
+    });
+});
+
+describe('högen växlar (VADKUL#445, webbens soonPhotoEvents/#410)', () => {
+    it('alla öppna med bild i högens ordning, samma omslag räknas en gång', () => {
+        const a = ev('a', { img: 'https://example.se/a.jpg' });
+        const b = ev('b', { img: 'https://example.se/a.jpg' });
+        const c = ev('c', { img: 'https://example.se/c.jpg' });
+        const stängd = ev('stängd', { img: 'https://example.se/d.jpg', time: new Date(NU + 5 * 60 * MIN).toISOString() });
+        expect(bildEvents([a, b, stängd, c], NU, false).map(e => e.id)).toEqual(['a', 'c']);
+    });
+    it('platsen bär hela högen, högst BILDHÖG_MAX', () => {
+        const hög = Array.from({ length: 15 }, (_, i) => ev(`e${i}`, { img: `https://example.se/${i}.jpg` }));
+        const [p] = väljBildPlatser([{ id: 'p', lngLat: [14.8, 56.88], antal: 15 }], () => hög, NU, false);
+        expect(p.events).toHaveLength(BILDHÖG_MAX);
+        expect(p.event.id).toBe('e0');
+    });
+});
+
+describe('högar som täcker varandra slås ihop (VADKUL#445, webbens photoMergeClusters/#399)', () => {
+    it('ledarrangen: fler öppna bilder, sedan populära, sedan poängen', () => {
+        expect(högRang(2, false, 10)).toBeGreaterThan(högRang(1, true, 90));
+        expect(högRang(1, true, 0)).toBeGreaterThan(högRang(1, false, 90));
+    });
+    it('världspunkterna dubblas för varje zoomsteg', () => {
+        const a = världsPunkt(56.88, 14.8, 13);
+        const b = världsPunkt(56.88, 14.8, 14);
+        expect(b.x).toBeCloseTo(a.x * 2, 3);
+    });
+    it('grannen inom radien går till ledaren, längre bort blir egen ledare', () => {
+        // ~0,0005° longitud vid zoom 13 i Växjö: ungefär 6 punkter isär.
+        const högar = slåIhopHögar([
+            { nyckel: 'ledare', lat: 56.88, lng: 14.8, rang: 10 },
+            { nyckel: 'granne', lat: 56.88, lng: 14.8005, rang: 5 },
+            { nyckel: 'fjärran', lat: 56.95, lng: 14.9, rang: 1 },
+        ], 13, BILDHÖG_RADIE);
+        expect([...högar]).toEqual([['ledare', ['granne']]]);
+    });
+    it('väljBildPlatser: grannens bilder och antal följer med ledaren, grannen försvinner', () => {
+        const här = ev('här', { img: 'https://example.se/h.jpg', rs: 50 });
+        const nära = ev('nära', { img: 'https://example.se/n.jpg' });
+        const platser = väljBildPlatser(
+            [{ id: 'här', lngLat: [14.8, 56.88], antal: 2 }, { id: 'nära', lngLat: [14.8005, 56.88], antal: 3 }],
+            id => (id === 'här' ? [här] : [nära]),
+            NU,
+            false,
+            { zoom: 13, radie: BILDHÖG_RADIE },
+        );
+        expect(platser.map(p => p.nyckel)).toEqual(['här']);
+        expect(platser[0].events.map(e => e.id)).toEqual(['här', 'nära']);
+        expect(platser[0].antal).toBe(5);
+    });
+    it('inzoomat delas de upp igen', () => {
+        const platser = väljBildPlatser(
+            [{ id: 'här', lngLat: [14.8, 56.88], antal: 1 }, { id: 'nära', lngLat: [14.8005, 56.88], antal: 1 }],
+            id => [ev(id, { img: `https://example.se/${id}.jpg` })],
+            NU,
+            false,
+            { zoom: 18, radie: BILDHÖG_RADIE },
+        );
+        expect(platser.map(p => p.nyckel).sort()).toEqual(['här', 'nära']);
     });
 });

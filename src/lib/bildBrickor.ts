@@ -102,18 +102,106 @@ export function dagensBästa(
     return rankade.slice(0, max).map(r => r.id);
 }
 
+/** Webbens PHOTO_CAROUSEL_MAX: högst så många bilder bläddrar en hög mellan. */
+export const BILDHÖG_MAX = 12;
+/** Webbens PHOTO_CYCLE_STEP_MS och PHOTO_FADE_MS (#392/#410): en bild står
+ *  4 s och tonas över på 0,8 s. */
+export const BILD_STEG_MS = 4000;
+export const BILD_TONING_MS = 800;
+
 /**
- * Webbens soonPhotoEvent: det första eventet i platsens hög (högens ordning)
- * som är öppet, inte har varit och har en bild att visa. undefined = brickan
- * står som symbolbricka.
+ * Webbens soonPhotoEvents: ALLA event i platsens hög (högens ordning) som är
+ * öppna, inte har varit och har en bild att visa - två med samma omslag
+ * räknas som ett. Det första är brickans ansikte; fler än ett växlar i
+ * brickan (#410). Tom = brickan står som symbolbricka.
  */
+export function bildEvents<T extends AppFeedEvent>(
+    grupp: readonly T[],
+    nuMs: number,
+    öppna: ÖppnaPåDagen,
+    harVarit: (e: T) => boolean = () => false,
+): T[] {
+    const sedda = new Set<string>();
+    const ut: T[] = [];
+    for (const e of grupp) {
+        if (harVarit(e) || !ärÖppen(e, nuMs, öppna)) continue;
+        const k = valdBildKällor(e.img);
+        if (!k || sedda.has(k.bild)) continue;
+        sedda.add(k.bild);
+        ut.push(e);
+    }
+    return ut;
+}
+
+/** Webbens soonPhotoEvent: det första av bildEvents. */
 export function bildEvent<T extends AppFeedEvent>(
     grupp: readonly T[],
     nuMs: number,
     öppna: ÖppnaPåDagen,
     harVarit: (e: T) => boolean = () => false,
 ): T | undefined {
-    return grupp.find(e => !harVarit(e) && ärÖppen(e, nuMs, öppna) && valdBildKällor(e.img) !== null);
+    return bildEvents(grupp, nuMs, öppna, harVarit)[0];
+}
+
+/**
+ * Webbens photoMergeRank: fler öppna bilder i högen först, sedan populära,
+ * sedan pipelinens poäng.
+ */
+export function högRang(antalÖppna: number, pop: boolean, rang?: number): number {
+    const poäng = typeof rang === 'number' && Number.isFinite(rang) ? Math.max(0, Math.min(rang, 99_999)) : 0;
+    return antalÖppna * 1_000_000 + (pop ? 100_000 : 0) + poäng;
+}
+
+/**
+ * Sammanslagningens radie i punkter (#445, webbens PHOTO_MERGE_RADIUS): två
+ * bildbrickor närmare än droppens bredd täcker varandra. Droppen är lika
+ * bred som den valda symbolbrickan (lib/valdBild.BILDBRICKA_S, 80 pt).
+ */
+export const BILDHÖG_RADIE = 80;
+
+/** Webbens worldPx: punkten i världspunkter vid `zoom` (MapLibres 512-rutor;
+ *  på telefonen är en världspunkt en skärmpunkt). */
+export function världsPunkt(lat: number, lng: number, zoom: number): { x: number; y: number } {
+    const storlek = 512 * Math.pow(2, zoom);
+    const s = Math.max(-0.9999, Math.min(0.9999, Math.sin((lat * Math.PI) / 180)));
+    return {
+        x: ((lng + 180) / 360) * storlek,
+        y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * storlek,
+    };
+}
+
+/**
+ * Webbens photoMergeClusters (#399): ledarens nyckel -> grannarnas nycklar
+ * (i rangordning), bara högar med minst en granne. Girigt i rangordning:
+ * varje bildbricka går med i den närmaste ledaren inom `radie` (punkter),
+ * annars blir den själv ledare. Räknas i världspunkter vid zoomen, så
+ * högarna ändras bara när man zoomar, aldrig när man panorerar.
+ */
+export function slåIhopHögar(
+    kandidater: readonly { nyckel: string; lat: number; lng: number; rang: number }[],
+    zoom: number,
+    radie: number,
+): Map<string, string[]> {
+    const ordning = [...kandidater].sort((a, b) => b.rang - a.rang || (a.nyckel < b.nyckel ? -1 : a.nyckel > b.nyckel ? 1 : 0));
+    const ledare: { nyckel: string; x: number; y: number; grannar: string[] }[] = [];
+    const r2 = radie * radie;
+    for (const k of ordning) {
+        if (!Number.isFinite(k.lat) || !Number.isFinite(k.lng)) continue;
+        const p = världsPunkt(k.lat, k.lng, zoom);
+        let bäst = -1;
+        let bästD = Infinity;
+        for (let i = 0; i < ledare.length; i++) {
+            const dx = ledare[i].x - p.x;
+            const dy = ledare[i].y - p.y;
+            const d = dx * dx + dy * dy;
+            if (d <= r2 && d < bästD) { bäst = i; bästD = d; }
+        }
+        if (bäst >= 0) ledare[bäst].grannar.push(k.nyckel);
+        else ledare.push({ nyckel: k.nyckel, x: p.x, y: p.y, grannar: [] });
+    }
+    const ut = new Map<string, string[]>();
+    for (const l of ledare) if (l.grannar.length) ut.set(l.nyckel, l.grannar);
+    return ut;
 }
 
 /**
@@ -141,35 +229,71 @@ export interface BildPlats<T> {
     /** Brickans id (platsens representant) - nyckeln på kartan. */
     nyckel: string;
     lngLat: [number, number];
-    /** Eventet vars bild brickan visar - trycket öppnar det. */
+    /** Eventet vars bild brickan visar först - trycket öppnar det som syns. */
     event: T;
-    /** Platsens antal event ("+N"). */
+    /** Alla öppna event med bild i högen (högst BILDHÖG_MAX) - fler än ett
+     *  växlar i brickan (#410), även grannarnas när högar slagits ihop (#399). */
+    events: T[];
+    /** Högens antal event ("+N"), grannarnas inräknade. */
     antal: number;
 }
 
 /**
- * Bildbrickorna bland de tända brickorna: de med ett öppet event med bild,
- * utom den valda platsen (den har sin egen stora bild), närmast `mitt`
- * först, högst `max`. `grupp` ger platsens hög för en bricka.
+ * Bildbrickorna bland de tända brickorna: de med öppna event med bild, utom
+ * den valda platsen (den har sin egen stora bild). Med `zoom` och `radie`
+ * slås bildbrickor som täcker varandra ihop till en hög på ledarens plats
+ * (#399): grannarnas bilder följer med i växlingen och deras antal i "+N".
+ * Sist närmast `mitt` först, högst `max`. `grupp` ger platsens hög.
  */
 export function väljBildPlatser<T extends AppFeedEvent>(
     brickor: readonly { id: string; lngLat: [number, number]; antal: number }[],
     grupp: (id: string) => readonly T[],
     nuMs: number,
     öppna: ÖppnaPåDagen,
-    opts: { valdId?: string | null; mitt?: LatLng | null; max?: number; harVarit?: (e: T) => boolean } = {},
+    opts: { valdId?: string | null; mitt?: LatLng | null; max?: number; harVarit?: (e: T) => boolean; zoom?: number | null; radie?: number } = {},
 ): BildPlats<T>[] {
-    const ut: (BildPlats<T> & { d: number })[] = [];
+    const alla: (BildPlats<T> & { rang: number })[] = [];
     const sedda = new Set<string>();
     for (const b of brickor) {
         if (sedda.has(b.id) || b.id === opts.valdId) continue;
         sedda.add(b.id);
-        const event = bildEvent(grupp(b.id), nuMs, öppna, opts.harVarit);
-        if (!event) continue;
-        const [lng, lat] = b.lngLat;
-        const d = opts.mitt ? (lat - opts.mitt.lat) ** 2 + ((lng - opts.mitt.lng) * Math.cos((lat * Math.PI) / 180)) ** 2 : 0;
-        ut.push({ nyckel: b.id, lngLat: b.lngLat, event, antal: b.antal, d });
+        const events = bildEvents(grupp(b.id), nuMs, öppna, opts.harVarit);
+        if (events.length === 0) continue;
+        const pop = events.some(e => e.pop === true);
+        const poäng = Math.max(0, ...events.map(e => (typeof e.rs === 'number' ? e.rs : 0)));
+        alla.push({ nyckel: b.id, lngLat: b.lngLat, event: events[0], events: events.slice(0, BILDHÖG_MAX), antal: b.antal, rang: högRang(events.length, pop, poäng) });
     }
-    ut.sort((a, b) => a.d - b.d || (a.nyckel < b.nyckel ? -1 : a.nyckel > b.nyckel ? 1 : 0));
-    return ut.slice(0, opts.max ?? BILDBRICKOR_MAX).map(({ d: _d, ...p }) => p);
+    let platser = alla;
+    if (typeof opts.zoom === 'number' && Number.isFinite(opts.zoom) && (opts.radie ?? 0) > 0 && alla.length > 1) {
+        const högar = slåIhopHögar(
+            alla.map(p => ({ nyckel: p.nyckel, lat: p.lngLat[1], lng: p.lngLat[0], rang: p.rang })),
+            opts.zoom,
+            opts.radie!,
+        );
+        if (högar.size > 0) {
+            const perNyckel = new Map(alla.map(p => [p.nyckel, p]));
+            const grannar = new Set([...högar.values()].flat());
+            platser = alla.filter(p => !grannar.has(p.nyckel)).map(p => {
+                const g = högar.get(p.nyckel);
+                if (!g) return p;
+                const medlemmar = g.map(n => perNyckel.get(n)!).filter(Boolean);
+                const events = [...p.events, ...medlemmar.flatMap(m => m.events)];
+                const unika = events.filter((e, i) => events.findIndex(x => x.img === e.img) === i);
+                return {
+                    ...p,
+                    events: unika.slice(0, BILDHÖG_MAX),
+                    antal: p.antal + medlemmar.reduce((n, m) => n + m.antal, 0),
+                };
+            });
+        }
+    }
+    const avstånd = (p: BildPlats<T>) => {
+        if (!opts.mitt) return 0;
+        const [lng, lat] = p.lngLat;
+        return (lat - opts.mitt.lat) ** 2 + ((lng - opts.mitt.lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
+    };
+    return [...platser]
+        .sort((a, b) => avstånd(a) - avstånd(b) || (a.nyckel < b.nyckel ? -1 : a.nyckel > b.nyckel ? 1 : 0))
+        .slice(0, opts.max ?? BILDBRICKOR_MAX)
+        .map(({ rang: _rang, ...p }) => p);
 }

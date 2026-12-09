@@ -112,6 +112,7 @@ export function BildDroppe({
     emoji,
     antal,
     etikett,
+    toning = 150,
 }: {
     mått: DroppMått;
     /** Bilden (originalet) och miniatyren som platshållare (lib/valdBild.valdBildKällor). */
@@ -122,6 +123,8 @@ export function BildDroppe({
     /** "+N"-siffran; 0 = ingen. */
     antal: number;
     etikett: string;
+    /** Övertoningen när bilden byts (ms) - högens växling tonar längre (#445). */
+    toning?: number;
 }) {
     const st = stilarFör(mått);
     const färg = kategoriFor(category).hex;
@@ -139,7 +142,7 @@ export function BildDroppe({
                     source={{ uri: bild }}
                     placeholder={platshållare ? { uri: platshållare } : undefined}
                     contentFit="cover"
-                    transition={150}
+                    transition={toning}
                     style={st.bild}
                     accessible={false}
                 />

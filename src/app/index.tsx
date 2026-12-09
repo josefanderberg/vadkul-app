@@ -84,7 +84,7 @@ import { avståndPt, FÖRFILTER_PT, PRICK_RADIE, träffadBricka, träffadPrick, 
 import { etikettTextPt, träffadEtikett } from '@/lib/etikettLagen';
 import { ValdBild } from '@/components/ValdBild';
 import { BildBricka } from '@/components/BildBricka';
-import { bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
+import { BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
@@ -677,12 +677,16 @@ export default function KartScreen() {
             lngLat: f.geometry.coordinates as [number, number],
             antal: f.properties.antal,
         }));
+        // Bildbrickor som täcker varandra slås ihop till en hög (#445,
+        // webbens #399): radien är droppens bredd, räknat vid zoomen.
         return väljBildPlatser(tända, högFör, nuMs, öppnaPåDagen, {
             valdId: vald?.basId ?? null,
             mitt: urvalsMitt,
             harVarit: e => isEventPast(e, nuMs),
+            zoom,
+            radie: BILDHÖG_RADIE,
         });
-    }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt]);
+    }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt, zoom]);
     const bildHinder = useMemo(() => {
         const ids = new Set(bildPlatser.map(p => p.nyckel));
         return {
@@ -1208,12 +1212,9 @@ export default function KartScreen() {
                             key={p.nyckel}
                             nyckel={p.nyckel}
                             lngLat={p.lngLat as LngLat}
-                            img={p.event.img}
-                            category={String(p.event.category)}
-                            emoji={p.event.emoji}
+                            events={p.events}
                             antal={p.antal}
-                            titel={p.event.title}
-                            onPress={() => trycktBricka(p.event.id)}
+                            onPress={e => trycktBricka(e.id)}
                         />
                     ))}
                     {vald && valtEvent ? (
