@@ -31,7 +31,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { CITIES, type AppFeedEvent } from '@vadkul/kontrakt';
 import { useAnvändarEvent, useEvent } from '@/api/useEvent';
-import { EventRad } from '@/components/EventRad';
+import { ListRad } from '@/components/ListRad';
+import { ListUtfällning } from '@/components/ListUtfallning';
 import { Ikon } from '@/components/Ikon';
 import { KategoriRad } from '@/components/KategoriRad';
 import { StadsHero } from '@/components/StadsHero';
@@ -47,6 +48,8 @@ import { begärKartHopp } from '@/lib/kartHopp';
 import { läsListLäge, läsPeriod, raderAttRendera, returParametrar } from '@/lib/listRetur';
 import { önskningarNära, type Önskan } from '@/lib/onskningar';
 import { useRegionVal } from '@/lib/regionContext';
+import { distanceKm } from '@/lib/regionVal';
+import { nästaUtfällda } from '@/lib/listUtfallning';
 import { normalizeSearchQuery } from '@/lib/sok';
 import { stadsRadieKm } from '@/lib/stadsHero';
 import { iPeriod, periodFras, räknaIPeriod, type Period } from '@/lib/stadsPeriod';
@@ -76,7 +79,12 @@ export default function StadScreen() {
     // Öppnad som retur från kartans eventkort (lib/listRetur): där man var.
     const [returLäge] = useState(() => läsListLäge({ y, id }));
     const stad = CITIES.find(c => c.slug === slug);
-    const { väljStad } = useRegionVal();
+    const { väljStad, minPos } = useRegionVal();
+    // STADSSIDANS RADER I LISTANS NYA STIL (VADKUL#444, webbens #442):
+    // samma bildrad som listan under kortet, och ett tryck fäller ut
+    // eventet på plats (en i taget) med Öppna eventet, Hitta hit,
+    // beskrivningen och svarsraden.
+    const [utfälld, setUtfälld] = useState<string | null>(null);
     const filter = useFilter();
     const feed = useEvent(stad?.region ?? '');
     const användarEvent = useAnvändarEvent();
@@ -340,8 +348,18 @@ export default function StadScreen() {
                             <Text style={styles.dagRubrik}>{section.label}</Text>
                         </View>
                     )}
-                    renderItem={({ item }) => (
-                        <EventRad event={item} fråga={qNorm || undefined} visaPris onPress={() => öppna(item as AppEvent)} />
+                    renderItem={({ item, index }) => (
+                        <ListRad
+                            event={item}
+                            km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
+                            nuMs={nuMs}
+                            visaBild
+                            radkort
+                            band={index > 0}
+                            utfälld={utfälld === item.id}
+                            utfällning={<ListUtfällning event={item as AppEvent} onÖppna={() => öppna(item as AppEvent)} />}
+                            onPress={() => setUtfälld(u => nästaUtfällda(u, item.id))}
+                        />
                     )}
                 />
                 {chipsY !== null && chipsY > 0 ? (

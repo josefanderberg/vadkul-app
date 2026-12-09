@@ -17,13 +17,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { CITIES, type AppFeedEvent } from '@vadkul/kontrakt';
 import { REGIONER, useAppFeeds } from '@/api/appFeed';
-import { EventRad } from '@/components/EventRad';
+import { ListRad } from '@/components/ListRad';
+import { ListUtfällning } from '@/components/ListUtfallning';
+import { nästaUtfällda } from '@/lib/listUtfallning';
+import { useNu } from '@/lib/useNu';
 import { Ikon } from '@/components/Ikon';
 import { arrangörUrFlöde } from '@/lib/arrangorFlode';
 import { begärKartHopp } from '@/lib/kartHopp';
 import { läsListLäge, raderAttRendera, returParametrar } from '@/lib/listRetur';
 import { isEventPast } from '@/lib/harVarit';
 import { useRegionVal } from '@/lib/regionContext';
+import { distanceKm } from '@/lib/regionVal';
 import { grupperaPerDag } from '@/lib/stadsUtbud';
 import { useListRetur } from '@/lib/useListRetur';
 
@@ -37,7 +41,7 @@ export default function ArrangörScreen() {
     // landat där delas (inget nytt nätanrop när man kommer från kortet).
     const flöden = useAppFeeds(REGIONER, true);
     const laddar = flöden.some(f => !f);
-    const { väljStad } = useRegionVal();
+    const { väljStad, minPos } = useRegionVal();
 
     const a = useMemo(
         () => arrangörUrFlöde(slug, flöden.flatMap(f => f?.events ?? []), { namn, domän: doman }),
@@ -52,6 +56,8 @@ export default function ArrangörScreen() {
     const listRetur = useListRetur(listRef, returLäge);
     const [förstaRader] = useState(() => raderAttRendera(sektioner, returLäge));
 
+    const nuMs = useNu();
+    const [utfälld, setUtfälld] = useState<string | null>(null);
     const öppna = (e: AppFeedEvent) => {
         begärKartHopp({
             event: e,
@@ -131,7 +137,21 @@ export default function ArrangörScreen() {
                         </Text>
                     }
                     renderSectionHeader={({ section }) => <Text style={styles.dagRubrik}>{section.label}</Text>}
-                    renderItem={({ item }) => <EventRad event={item} onPress={() => öppna(item)} />}
+                    // Arrangörssidans rader i listans nya stil (VADKUL#444,
+                    // webbens #442), med utfällningen på plats.
+                    renderItem={({ item, index }) => (
+                        <ListRad
+                            event={item}
+                            km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
+                            nuMs={nuMs}
+                            visaBild
+                            radkort
+                            band={index > 0}
+                            utfälld={utfälld === item.id}
+                            utfällning={<ListUtfällning event={item} onÖppna={() => öppna(item)} />}
+                            onPress={() => setUtfälld(u => nästaUtfällda(u, item.id))}
+                        />
+                    )}
                     contentContainerStyle={styles.lista}
                 />
             )}

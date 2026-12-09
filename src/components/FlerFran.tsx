@@ -111,30 +111,31 @@ const styles = StyleSheet.create({
     rubrik: { flex: 1, fontSize: 11, fontWeight: '800', color: '#64748b', letterSpacing: 1 },
     sidLänk: { fontSize: 11, fontWeight: '800', color: '#006AA7', letterSpacing: 1 },
     brickRad: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+    // BILDEN KANT I KANT (VADKUL#444, webbens #428/#432): ingen luft i
+    // brickan - bildkolumnen går från över- till underkant och ut i
+    // vänsterkanten, klippt av brickans rundning, som väljarlistan (#422).
+    // En fyrkant på 64 pt i stället för 48 med luft runt; texten har luften.
     bricka: {
         width: 210,
+        minHeight: 64,
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
+        alignItems: 'stretch',
         borderRadius: 12,
         borderWidth: 1,
         borderColor: '#e2e8f0',
         backgroundColor: '#f8fafc',
-        padding: 8,
+        overflow: 'hidden',
     },
-    bild: { width: 48, height: 48, borderRadius: 8, backgroundColor: '#e2e8f0' },
+    bild: { width: 64, alignSelf: 'stretch', backgroundColor: '#e2e8f0' },
     emojiFyrkant: {
-        width: 48,
-        height: 48,
-        borderRadius: 8,
+        width: 64,
+        alignSelf: 'stretch',
         backgroundColor: '#f1f5f9',
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
         alignItems: 'center',
         justifyContent: 'center',
     },
     emoji: { fontSize: 22 },
-    brickText: { flex: 1 },
+    brickText: { flex: 1, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8 },
     brickTid: { fontSize: 10, fontWeight: '800', color: '#64748b', letterSpacing: 0.8 },
     brickTitel: { marginTop: 2, fontSize: 12, fontWeight: '700', color: '#1e293b', lineHeight: 16 },
     arrangörKnapp: {

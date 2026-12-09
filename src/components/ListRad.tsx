@@ -70,6 +70,7 @@ export function ListRad({
     band = false,
     utfälld = false,
     utfällning = null,
+    radkort = false,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -95,6 +96,9 @@ export function ListRad({
      *  överst, samma text under och `utfällning` sist. */
     utfälld?: boolean;
     utfällning?: React.ReactNode;
+    /** Stads- och arrangörssidornas rad (VADKUL#444, webbens EventRowCard
+     *  #442): alltid bildradens form, med symbolen i rutan utan bild. */
+    radkort?: boolean;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -102,6 +106,7 @@ export function ListRad({
     const [bildFel, setBildFel] = useState(false);
     const medBild = visaBild && bildOk;
     if (baraMedBild && !medBild) return null;
+    const visarBild = medBild && !bildFel;
 
     const k = kategoriFor(String(e.category));
     const emoji = e.emoji || k.emoji;
@@ -172,7 +177,7 @@ export function ListRad({
         </>
     );
 
-    if (medBild) {
+    if (medBild || radkort) {
         // WEBBENS #427: bilden | titel, inforad och brickor. Tiden först i
         // sökradens form, sedan avstånd, plats och pris (Gratis står som
         // bricka i stället). Platsen är det enda som kortas.
@@ -182,7 +187,7 @@ export function ListRad({
         const harBrickor = !!bricka || gratis || vadkul;
         const bild = (
             <>
-                {!bildFel ? (
+                {visarBild ? (
                     <Image
                         source={{ uri: e.img }}
                         style={StyleSheet.absoluteFill}
@@ -195,6 +200,10 @@ export function ListRad({
                             setBildFel(true);
                         }}
                     />
+                ) : !medBild ? (
+                    <View style={styles.bildRutaSymbol}>
+                        <SymbolIkon emoji={emoji} category={String(e.category)} storlek={30} textStyle={styles.kolumnEmoji} />
+                    </View>
                 ) : null}
                 {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
             </>
@@ -241,7 +250,7 @@ export function ListRad({
             return (
                 <View style={[styles.utfälldRad, band && styles.bildRadBand]}>
                     <Pressable style={({ pressed }) => [pressed && styles.tryckt]} onPress={onPress} accessibilityState={{ expanded: true }}>
-                        <View style={styles.utfälldBild}>{bild}</View>
+                        {medBild ? <View style={styles.utfälldBild}>{bild}</View> : null}
                         {textBlock}
                     </Pressable>
                     {utfällning}
@@ -313,6 +322,8 @@ const styles = StyleSheet.create({
     bildRadBand: { borderTopWidth: 8, borderTopColor: KANT },
     /** Webbens w-24 self-stretch: 96 pt i radens hela höjd. */
     bildRuta: { width: 96, backgroundColor: KANT, overflow: 'hidden' },
+    /** Bildlös radkort-rad (#444): symbolen mitt i rutan. */
+    bildRutaSymbol: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
     bildText: { flex: 1, minWidth: 0, justifyContent: 'center', paddingLeft: 12, paddingRight: 14, paddingVertical: 8 },
     /** Utfälld (#436): webbens aspect-[16/9] kant i kant, texten under. */
     utfälldRad: { backgroundColor: '#ffffff' },
