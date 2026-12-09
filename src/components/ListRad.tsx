@@ -44,7 +44,7 @@
  * där tiden bär dagen ("imorgon 06:00").
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
@@ -71,6 +71,7 @@ export function ListRad({
     utfälld = false,
     utfällning = null,
     radkort = false,
+    onUtfälldVy,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -99,11 +100,18 @@ export function ListRad({
     /** Stads- och arrangörssidornas rad (VADKUL#444, webbens EventRowCard
      *  #442): alltid bildradens form, med symbolen i rutan utan bild. */
     radkort?: boolean;
+    /** Utfälld rad har fått sin layout - listan scrollar fram den (#445). */
+    onUtfälldVy?: (vy: View) => void;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
     const [bildOk] = useState(() => harBild(e));
     const [bildFel, setBildFel] = useState(false);
+    // Den utfällda raden anmäler sig EN gång per utfällning, när den fått sin
+    // layout - beskrivningen som landar senare scrollar inte igen.
+    const utfälldVy = useRef<View>(null);
+    const anmäld = useRef(false);
+    useEffect(() => { if (!utfälld) anmäld.current = false; }, [utfälld]);
     const medBild = visaBild && bildOk;
     if (baraMedBild && !medBild) return null;
     const visarBild = medBild && !bildFel;
@@ -248,7 +256,16 @@ export function ListRad({
         // och utfällningen sist. Trycket på bilden eller texten fäller ihop.
         if (utfälld) {
             return (
-                <View style={[styles.utfälldRad, band && styles.bildRadBand]}>
+                <View
+                    ref={utfälldVy}
+                    style={[styles.utfälldRad, band && styles.bildRadBand]}
+                    onLayout={() => {
+                        if (anmäld.current || !onUtfälldVy || !utfälldVy.current) return;
+                        anmäld.current = true;
+                        const vy = utfälldVy.current;
+                        requestAnimationFrame(() => onUtfälldVy(vy));
+                    }}
+                >
                     <Pressable style={({ pressed }) => [pressed && styles.tryckt]} onPress={onPress} accessibilityState={{ expanded: true }}>
                         {medBild ? <View style={styles.utfälldBild}>{bild}</View> : null}
                         {textBlock}

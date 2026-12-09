@@ -28,3 +28,26 @@ export function utfällningsNyckel(eventId: string, boostadBlock = false): strin
 export function nästaUtfällda(nu: string | null, tryckt: string): string | null {
     return nu === tryckt ? null : tryckt;
 }
+
+/** Luft under en nyss utfälld rad mot skärmens nederkant (hemindikatorn). */
+export const UTFÄLLD_BOTTENLUFT = 40;
+
+/**
+ * Webbens expandScrollBy (#430): hur långt listan ska scrollas så att en
+ * nyss utfälld rad syns - inget om den redan ryms, annars så att
+ * nederkanten kommer fram (med lite luft), men aldrig så långt att radens
+ * överkant hamnar under det klistrade huvudet. 0 = scrolla inte.
+ */
+export function utfälldScroll(
+    radTopp: number,
+    radBotten: number,
+    vyTopp: number,
+    vyBotten: number,
+    klister: number,
+    luft = 12,
+): number {
+    if (radBotten + luft <= vyBotten) return 0;
+    const förBotten = radBotten + luft - vyBotten;
+    const tillToppgräns = radTopp - (vyTopp + klister);
+    return Math.max(0, Math.min(förBotten, tillToppgräns));
+}

@@ -166,9 +166,13 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   alltid störst. Krockytorna ritas i källan `events-bild` i
   `components/KartBrickor`, så grannarnas titlar viker undan. Brickkällan
   rörs inte (#187). Högst `BILDBRICKOR_MAX` (12) samtidigt, närmast mitten -
-  varje bildbricka är en egen vy med en bild att ladda. Kvar mot webben:
-  bilderna växlar inte i högar (#410), högar som täcker varandra slås inte
-  ihop (#399), och titelraden saknar tidschipen (#425).
+  varje bildbricka är en egen vy med en bild att ladda. Högens bilder växlar
+  i brickan (4 s per bild, 0,8 s övertoning, VADKUL#445 - webbens #410), och
+  bildbrickor närmare än droppens bredd slås ihop till en hög på ledarens
+  plats (`slåIhopHögar`, webbens #399), räknat i världspunkter vid zoomen.
+  Grannarnas vanliga GL-brickor står kvar under droppen. Kvar mot webben:
+  titelraden saknar tidschipen (#425) - appens titlar har ingen tidsrad
+  alls, och en tidsrad i brickkällan skulle skicka om den var femte minut.
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar

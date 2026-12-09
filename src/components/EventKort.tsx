@@ -73,6 +73,7 @@ import {
     Alert,
     Animated,
     BackHandler,
+    Dimensions,
     Linking,
     PanResponder,
     Platform,
@@ -100,6 +101,7 @@ import { EventChat } from '@/components/EventChat';
 import { VäljarRad } from '@/components/ValjarRad';
 import { DagPill, type DagVal } from '@/components/DagPill';
 import { dagPillPå } from '@/lib/dagPill';
+import { UTFÄLLD_BOTTENLUFT, utfälldScroll } from '@/lib/listUtfallning';
 import { ListUtfällning } from '@/components/ListUtfallning';
 import { nästaUtfällda, utfällningsNyckel } from '@/lib/listUtfallning';
 import { FlerFran } from '@/components/FlerFran';
@@ -594,6 +596,7 @@ export function EventKort({
                         onVälj={onVälj}
                         inbjudan={inbjudan}
                         zoomUt={zoomUt}
+                        sänkArket={() => { if (höjdRef.current > stopp[0]) gåTill(stopp[0]); }}
                         onClose={onClose}
                         panHandlers={pan.panHandlers}
                         grepp={grepp}
@@ -646,6 +649,9 @@ type DagRegister = {
     anmälFlikrad: (vy: View | null) => void;
     flikradKopia: (nod: ReactNode | null) => void;
     anmälBotten: (fn: ((scrollY: number) => void) | null) => void;
+    /** En nyss utfälld listrad (VADKUL#445, webbens expandScrollBy): scrolla
+     *  så att den syns, men aldrig upp under det klistrade huvudet. */
+    visaUtfälld: (vy: View) => void;
 };
 const DagRegisterCtx = createContext<DagRegister | null>(null);
 
@@ -786,6 +792,23 @@ function ArkScroll({
             },
             flikradKopia: setFlikradNod,
             anmälBotten: fn => { bottenFn.current = fn; },
+            visaUtfälld: vy => {
+                const inre = inreRef.current;
+                if (!inre) return;
+                // Skrollytans synliga del i fönstret: innehållets topp plus
+                // scrolläget, lika hög som vyn - men aldrig under skärmens
+                // nederkant (arket kan stå lägre än taket).
+                inre.measureInWindow((_ix, innerY) => {
+                    vy.measureInWindow((_x, radY, _b, radH) => {
+                        const y = scrollYRef.current;
+                        const vyTopp = innerY + y;
+                        const vyBotten = Math.min(vyTopp + vyH.current, Dimensions.get('window').height - UTFÄLLD_BOTTENLUFT);
+                        const klister = (toppPåRef.current ? toppHRef.current : 0) + (flikradPlats.current?.höjd ?? 0) + rubrikHöjd.current;
+                        const by = utfälldScroll(radY, radY + radH, vyTopp, vyBotten, klister);
+                        if (by > 0) scrollRef.current?.scrollTo({ y: y + by, animated: true });
+                    });
+                });
+            },
         };
         // Refs och setState - registret byggs en gång per scrollyta.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1083,6 +1106,7 @@ function EventInnehåll({
     onVälj,
     inbjudan,
     zoomUt,
+    sänkArket,
     onClose,
     panHandlers,
     grepp,
@@ -1110,6 +1134,8 @@ function EventInnehåll({
     onVälj?: (e: AppFeedEvent) => void;
     inbjudan: { fran: string | null; onStäng: () => void } | null;
     zoomUt?: KortZoomUt | null;
+    /** Sänker arket till sin vanliga höjd (utfällningens Öppna eventet, #445). */
+    sänkArket?: () => void;
     onClose: () => void;
     panHandlers: PanHandlers;
     grepp: ArkGrepp;
@@ -1666,6 +1692,7 @@ function EventInnehåll({
                             sök={sök}
                             bildflödesLäge={!listLäge}
                             onVälj={onVälj}
+                            onÖppna={onVälj ? e => { sänkArket?.(); onVälj(e); } : undefined}
                             zoomUt={zoomUt}
                         />
                     </View>
@@ -1719,6 +1746,7 @@ function FlerEvent({
     sök = '',
     bildflödesLäge = false,
     onVälj,
+    onÖppna,
     zoomUt = null,
 }: {
     lista: AppFeedEvent[];
@@ -1727,6 +1755,9 @@ function FlerEvent({
     sök?: string;
     bildflödesLäge?: boolean;
     onVälj: (e: AppFeedEvent) => void;
+    /** Utfällningens Öppna eventet (VADKUL#445, webbens showOnMap): väljer
+     *  eventet och sänker arket till sin vanliga höjd. Utelämnad = onVälj. */
+    onÖppna?: (e: AppFeedEvent) => void;
     zoomUt?: KortZoomUt | null;
 }) {
     const { minPos } = useRegionVal();
@@ -1900,7 +1931,8 @@ function FlerEvent({
                             key={`utvald:${e.id}`}
                             band={j > 0}
                             utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id, true)}
-                            utfällning={<ListUtfällning event={e} onÖppna={() => onVälj(e)} />}
+                            utfällning={<ListUtfällning event={e} onÖppna={() => (onÖppna ?? onVälj)(e)} />}
+                            onUtfälldVy={vy => register?.visaUtfälld(vy)}
                             event={e}
                             km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                             nuMs={nuMs}
@@ -1930,7 +1962,8 @@ function FlerEvent({
                                 baraMedBild={bildflödesLäge}
                                 band={j > 0}
                                 utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id)}
-                                utfällning={<ListUtfällning event={e} onÖppna={() => onVälj(e)} />}
+                                utfällning={<ListUtfällning event={e} onÖppna={() => (onÖppna ?? onVälj)(e)} />}
+                                onUtfälldVy={vy => register?.visaUtfälld(vy)}
                                 boostad={ärBoostad(e, boostar, nuMs)}
                                 onPress={radTryck(e, utfällningsNyckel(e.id))}
                             />
