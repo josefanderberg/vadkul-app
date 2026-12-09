@@ -60,7 +60,8 @@ import { synligVarjeDag } from '@/lib/boost';
 import { useBoostar } from '@/lib/useBoostar';
 import { BRICKA_IMAGES } from '@/lib/brickBilder.generated';
 import { HINDER_IMAGES } from '@/lib/hinderBilder';
-import { CHIP_BILDER } from '@/lib/chipBilder.generated';
+import { CHIP_FASTA } from '@/lib/chipBilder.generated';
+import { useChipBilder } from '@/lib/useChipBilder';
 import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
@@ -812,8 +813,14 @@ export default function KartScreen() {
         [brickor],
     );
     const emojiBrickor = useEmojiBrickor(önskadeBilder, förladdadeBilder);
-    // Chipen i titlarnas tidsrad (#446, scripts/baka-chip.mjs).
-    const kartBilder = useMemo(() => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_BILDER, ...emojiBrickor.bilder }), [emojiBrickor.bilder]);
+    // Chipen i titlarnas tidsrad (#446): Gratis och bildplatsen som vanliga
+    // bilder, tidschipen och klockslagen utklippta ur sina ark (lib/useChipBilder)
+    // - klockarket bara när kartan visar en annan dag.
+    const chipBilder = useChipBilder(offset > 0);
+    const kartBilder = useMemo(
+        () => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA, ...chipBilder, ...emojiBrickor.bilder }),
+        [emojiBrickor.bilder, chipBilder],
+    );
     const dolda = useMemo(() => prickFilter([...brickIds]) as unknown as FilterSpecification, [brickIds]);
 
     // ── Önskningarna (webbens drömska wish-brickor) ───────────────────────

@@ -187,11 +187,15 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   (chip, gratisChip, rad, radGul, harRad). Titellagrens text är ett
   format-uttryck med chipen som BILDER (`lib/titelUttryck`, testat med
   MapLibres egen tolk). Chipen är förbakade med webbens ritkod:
-  `node scripts/baka-chip.mjs` skriver assets/chip/ (@2x, webbens
-  CHIP_PIXEL_RATIO) + `chipBilder.generated` (bilderna) +
-  `chipTexter.generated` (texterna, utan require - logiken och testerna läser
-  dem). 25 tidstexter, Gratis och klockslag i femminuterssteg; ett annat
-  klockslag står som gul text. Inget npm-script (OTA-avtrycket). Brickor med
+  `node scripts/baka-chip.mjs` skriver assets/chip/ + `chipBilder.generated`
+  (arken, cellerna och de fasta) + `chipTexter.generated` (texterna, utan
+  require - logiken och testerna läser dem). 25 tidstexter och klockslag i
+  femminuterssteg ligger i TVÅ ARK (EAS Update tar HÖGST 1000 bilder per
+  uppdatering - 316 lösa chip gav 1199 och nekades 9/12) som
+  `lib/useChipBilder` klipper ut till cachemappen och registrerar i skala 2
+  (webbens CHIP_PIXEL_RATIO); klockarket bara när kartan visar en annan dag.
+  Gratis och den genomskinliga bildplatsen (chip:none) är vanliga bilder som
+  finns från start. Ett klockslag utanför stegen står som gul text. Inget npm-script (OTA-avtrycket). Brickor med
   rad får bara de raka titellägena (#415). Den valda har sin inforad
   "19:00 · Arrangör · pris" under titeln (#377, `valdInfo`). Bildbrickornas
   etikett ritas i vyn (se ovan).
