@@ -26,6 +26,8 @@ import { eventEmoji, kategoriFor } from './kategorier';
 import type { Önskan } from './onskningar';
 import { isTicketmasterEvent } from './ticketmaster';
 import { platsNyckel } from './vy';
+import { brickRad, INGEN_RAD, valdInfo } from './brickRad';
+import type { ÖppnaPåDagen } from './bildBrickor';
 
 /** Webbens LABEL_MAX_CHARS: en rad under en 40 px-bricka - längre läses inte. */
 export const ETIKETT_MAX_TECKEN = 18;
@@ -91,6 +93,17 @@ export interface BrickProps {
     /** Var i bildens bredd brickan står (kontraktets TitleSide, #262): sätts
      *  av lib/kartUrval.medSida när kartan stannat, saknas annars. */
     side?: TitleSide;
+    /** TIDSRADEN UNDER TITELN (VADKUL#446, lib/brickRad - webbens #270/#425):
+     *  tidschipets och Gratis-chipets bild-id (eller chip:none), texten efter
+     *  dem, om texten är varm gul, och om brickan har en rad alls (då bara
+     *  raka titellägen, #415). */
+    chip: string;
+    gratisChip: string;
+    rad: string;
+    radGul: boolean;
+    harRad: boolean;
+    /** Den valdas inforad under titeln (#377): "19:00 · Arrangör · 420 kr". */
+    info?: string;
     /** Multibrickans växling (lib/brickCykel), tom när brickan står still:
      *  ensam, vald, boostad/stjärnmärkt, passerad eller bara en synlig bild. */
     ramar?: BrickRam[];
@@ -120,6 +133,9 @@ export interface BrickVal {
      *  - samma guldbricka + lyftning som stjärnan (webbens boostedRep,
      *  Josef 4/11: "så de syns ännu längre"). */
     boostar?: Boostar;
+    /** Kartan visar en annan dag än idag: de populära och de bästa i bild
+     *  får klockslaget som chip (lib/brickRad, webbens #389/#393). */
+    öppna?: ÖppnaPåDagen;
 }
 
 export function byggBrickor(
@@ -197,6 +213,7 @@ export function byggBrickor(
                 valdEmojiBild: vald ? '' : emojiBild(brickaIkon({ ...tillstånd, vald: true }), kortets, brickans),
                 label: kategoriFor(String(rep.category)).kort,
                 titel: kapaEtikett(rep.title ?? ''),
+                ...(past ? INGEN_RAD : brickRad(rep, opts.nowMs, opts.öppna ?? false)),
                 antal: grupp.length,
                 antalIkon: antalIkon(grupp.length),
                 past,
@@ -254,9 +271,11 @@ export function valdPlats(
     const { antal } = byggd.properties;
     // Den valdas "+N" i dubbel upplösning (antal-*-2x, VADKUL#340): den valda
     // brickan ritas dubbelt så stor och siffran ska vara lika skarp.
+    // Den valdas inforad under titeln (#377, webbens selectedPinInfo).
+    const info = valdInfo(valt);
     const bricka = antal > 1
-        ? { ...byggd, properties: { ...byggd.properties, antalIkon: `${kvarIkon(kvarAttBläddra(antal, ordning, valtId), antal)}-2x` } }
-        : byggd;
+        ? { ...byggd, properties: { ...byggd.properties, info, antalIkon: `${kvarIkon(kvarAttBläddra(antal, ordning, valtId), antal)}-2x` } }
+        : { ...byggd, properties: { ...byggd.properties, info } };
     return { bricka, basId: bas.properties.id };
 }
 

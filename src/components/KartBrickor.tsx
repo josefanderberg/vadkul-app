@@ -94,6 +94,7 @@ import {
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
 import { BILDETIKETT_B, BILDETIKETT_TOPP } from '@/lib/bildEtikett';
 import { bySideExpression } from '@vadkul/kontrakt';
+import { TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
 import {
     ETIKETT_LÄGEN,
     HINDER_BADGE,
@@ -157,6 +158,9 @@ const SPÄRR: SymbolLayerStyle = {
 // kanterna - kontraktets match-uttryck på brickans `side`.
 const ANKARE_I = (i: number) => bySideExpression(o => o[i][0]) as unknown as Expression;
 const FÖRSKJUTNING_I = (i: number) => bySideExpression(o => ['literal', [o[i][1][0], o[i][1][1]]]) as unknown as Expression;
+// Titlarnas text med tidsraden och filtren med bara raka lägen för brickor
+// med rad (VADKUL#446) bor i lib/titelUttryck (testade med MapLibres tolk).
+const TITEL_FILTER = TITEL_FILTER_RÅ as unknown as FilterSpecification[];
 // Fasta stilar - samma objekt vid varje rendering. Lager i = läge i.
 // Första lagret (under spetsen) får stå även om spärren inte får plats -
 // de andra kräver den, annars kunde en bricka få titel i två lager.
@@ -164,7 +168,7 @@ const TITEL_STILAR = ETIKETT_LÄGEN.map((_, i) => ({
     ...ETIKETT_STIL,
     ...SPÄRR,
     iconOptional: i === 0,
-    textField: ['get', 'titel'] as unknown as Expression,
+    textField: TITEL_TEXT as unknown as Expression,
     textAnchor: ANKARE_I(i),
     textOffset: FÖRSKJUTNING_I(i),
     textJustify: 'auto' as const,
@@ -275,11 +279,12 @@ const BILD_ETIKETT_HINDER_STIL: SymbolLayerStyle = {
 // Den bär spärren (alltid placerad), så platsens titel inte dyker upp en gång
 // till vid sidan eller ovanför i ett senare lager.
 // Under spetsen, utdragen inåt i bildens kanter (#262) - sidans första läge.
+// Den valdas titel med inforaden under (#446, webbens #377, lib/titelUttryck).
 const VALD_TITEL_STIL = {
     ...ETIKETT_STIL,
     ...SPÄRR,
     iconAllowOverlap: true,
-    textField: ['get', 'titel'] as unknown as Expression,
+    textField: VALD_TITEL_TEXT as unknown as Expression,
     textAnchor: ANKARE_I(0),
     textOffset: FÖRSKJUTNING_I(0),
     textJustify: 'auto' as const,
@@ -386,7 +391,7 @@ export function KartBrickor({
                     (resten är prickar utan etikett). */}
                 <Layer type="symbol" id="etikett-kategori" filter={ETIKETT_FILTER} style={KATEGORI_STIL} />
                 {TITEL_STILAR.map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
-                    <Layer key={i} type="symbol" id={titelLagerId('etikett', i)} filter={ETIKETT_FILTER} style={stil} />
+                    <Layer key={i} type="symbol" id={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hinder-vanster" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="hinder-hoger" filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />
@@ -416,7 +421,7 @@ export function KartBrickor({
                     samma läge (beforeId = strax under det lagret), och dess
                     krockytor bland brickornas - före alla titlar. */}
                 {(hålTitlar ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_DOLDA).map((stil, i) => (
-                    <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={ETIKETT_FILTER} style={stil} />
+                    <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hal-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="hal-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_HÖGER_STIL} />

@@ -60,6 +60,7 @@ import { synligVarjeDag } from '@/lib/boost';
 import { useBoostar } from '@/lib/useBoostar';
 import { BRICKA_IMAGES } from '@/lib/brickBilder.generated';
 import { HINDER_IMAGES } from '@/lib/hinderBilder';
+import { CHIP_BILDER } from '@/lib/chipBilder.generated';
 import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
@@ -623,9 +624,22 @@ export default function KartScreen() {
     // fick annars hela brickkällan att ritas om (alla brickor blinkade) och
     // multibrickorna att börja om på första bilden. Den valda platsen är en
     // egen bricka som kartan ritar överst (lib/kartlager.valdPlats).
+    // ÖPPNA PÅ ANDRA DAGAR (webbens #389/#393, lib/bildBrickor): de populära
+    // och de högst rankade i kartans bild. De får klockslaget som chip under
+    // titeln (#446, lib/brickRad) och bild från stadszoom (#443). Mängden
+    // byggs om bara när id:na byts (strängnyckel), så en panorering som
+    // inte ändrar urvalet inte bygger om brickorna.
+    const dagensBästaNyckel = useMemo(
+        () => (offset === 0 ? '' : dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)).join('\n')),
+        [offset, kartPeriod, ruta, nuMs],
+    );
+    const öppnaPåDagen = useMemo<ÖppnaPåDagen>(
+        () => (offset === 0 ? false : new Set(dagensBästaNyckel.split('\n').filter(Boolean))),
+        [offset, dagensBästaNyckel],
+    );
     const platser = useMemo(
-        () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar }),
-        [kartPeriod, nuMs, ärSparad, stjärnmärkta, boostar],
+        () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: öppnaPåDagen }),
+        [kartPeriod, nuMs, ärSparad, stjärnmärkta, boostar, öppnaPåDagen],
     );
     // +N RÄKNAR NER (VADKUL#190, webbens visitedOrderRef): ordningen man valt
     // eventen på den valda platsen. Härleds ur valet under renderingen
@@ -637,8 +651,8 @@ export default function KartScreen() {
     const nyBläddring = bläddraTill(bläddring, aktuellt);
     if (nyBläddring !== bläddring) setBläddring(nyBläddring);
     const vald = useMemo(
-        () => valdPlats(kartPeriod, valtId, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar }, bläddring.ordning),
-        [kartPeriod, valtId, nuMs, ärSparad, stjärnmärkta, boostar, bläddring.ordning],
+        () => valdPlats(kartPeriod, valtId, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: öppnaPåDagen }, bläddring.ordning),
+        [kartPeriod, valtId, nuMs, ärSparad, stjärnmärkta, boostar, bläddring.ordning, öppnaPåDagen],
     );
     // BRICKOR KRING MITTEN, PRICKAR ANNARS (Josef 19/10, lib/kartUrval -
     // webbens reveal-urval): de ~50 platserna närmast kartans mitt är
@@ -725,12 +739,6 @@ export default function KartScreen() {
     // ovanpå GL-brickan (components/BildBricka), krockytorna ritas i
     // KartBrickor. Brickkällan rörs inte (#187).
     const bilderPå = bilderVidZoom(zoom);
-    const öppnaPåDagen = useMemo<ÖppnaPåDagen>(
-        () => (offset === 0 || !bilderPå
-            ? false
-            : new Set(dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)))),
-        [offset, bilderPå, kartPeriod, ruta, nuMs],
-    );
     const högFör = useMemo(() => högPerBricka(kartPeriod), [kartPeriod]);
     const bildPlatser = useMemo(() => {
         if (!bilderPå) return [];
@@ -804,7 +812,8 @@ export default function KartScreen() {
         [brickor],
     );
     const emojiBrickor = useEmojiBrickor(önskadeBilder, förladdadeBilder);
-    const kartBilder = useMemo(() => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...emojiBrickor.bilder }), [emojiBrickor.bilder]);
+    // Chipen i titlarnas tidsrad (#446, scripts/baka-chip.mjs).
+    const kartBilder = useMemo(() => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_BILDER, ...emojiBrickor.bilder }), [emojiBrickor.bilder]);
     const dolda = useMemo(() => prickFilter([...brickIds]) as unknown as FilterSpecification, [brickIds]);
 
     // ── Önskningarna (webbens drömska wish-brickor) ───────────────────────

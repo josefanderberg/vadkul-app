@@ -178,6 +178,23 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   `hinder-bildetikett` (källan events-bild) håller undan grannarnas titlar
   och platsens vanliga titel; ändras etikettens mått ska bilden göras om
   (etikettLagen.test kontrollerar den).
+- **Tidsraden under titlarna är webbens** (josefanderberg/VADKUL#446, webbens
+  #270/#383/#389/#393/#415/#419/#425). Under varje titel: det som pågår
+  eller börjar inom 2 h har tiden som GUL CHIP, Gratis som GRÖN CHIP och
+  sedan bara ett pris som inte är gratis; 2-5 h står "om 3 h" ljusgrått; på
+  andra dagar får de populära och de bästa i bild klockslaget som chip.
+  Raden räknas i `lib/brickRad` (testad) och står i brickans egenskaper
+  (chip, gratisChip, rad, radGul, harRad). Titellagrens text är ett
+  format-uttryck med chipen som BILDER (`lib/titelUttryck`, testat med
+  MapLibres egen tolk). Chipen är förbakade med webbens ritkod:
+  `node scripts/baka-chip.mjs` skriver assets/chip/ (@2x, webbens
+  CHIP_PIXEL_RATIO) + `chipBilder.generated` (bilderna) +
+  `chipTexter.generated` (texterna, utan require - logiken och testerna läser
+  dem). 25 tidstexter, Gratis och klockslag i femminuterssteg; ett annat
+  klockslag står som gul text. Inget npm-script (OTA-avtrycket). Brickor med
+  rad får bara de raka titellägena (#415). Den valda har sin inforad
+  "19:00 · Arrangör · pris" under titeln (#377, `valdInfo`). Bildbrickornas
+  etikett ritas i vyn (se ovan).
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar

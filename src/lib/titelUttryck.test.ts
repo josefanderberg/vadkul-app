@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { expression, featureFilter, latest } from '@maplibre/maplibre-gl-style-spec';
+import { RAD_GUL, TITEL_FILTER, TITEL_TEXT, VALD_TITEL_TEXT } from './titelUttryck';
+
+/** Tolka text-field som MapLibre gör och plocka ut avsnitten. */
+function avsnitt(uttryck: unknown, egenskaper: Record<string, unknown>) {
+    const tolkad = expression.createExpression(uttryck, 'layers[0].layout.text-field', latest.layout_symbol['text-field'] as never);
+    expect(tolkad.result, JSON.stringify((tolkad as { value?: unknown }).value)).toBe('success');
+    const värde = (tolkad as { value: { evaluate: (g: unknown, f: unknown) => { sections: { text: string; image?: { name: string } | null; textColor?: unknown }[] } } })
+        .value.evaluate({ zoom: 14 }, { properties: egenskaper, type: 'Point' });
+    return värde.sections.map(s => ({ text: s.text, bild: s.image?.name ?? null, färg: s.textColor ?? null }));
+}
+
+describe('titlarnas tidsrad (VADKUL#446) tolkas av MapLibre', () => {
+    it('titel, radbrytning, tidschip, gratischip och pris', () => {
+        const s = avsnitt(TITEL_TEXT, { titel: 'Jazz', harRad: true, chip: 'chip:t:om 45 min', gratisChip: 'chip:none', rad: ' 160 kr', radGul: false });
+        expect(s.map(x => x.text || x.bild)).toEqual(['Jazz', '\n', 'chip:t:om 45 min', 'chip:none', ' 160 kr']);
+    });
+    it('utan rad: bara titeln och de genomskinliga bildplatserna', () => {
+        const s = avsnitt(TITEL_TEXT, { titel: 'Jazz' });
+        expect(s.filter(x => x.text).map(x => x.text)).toEqual(['Jazz']);
+        expect(s.filter(x => x.bild).map(x => x.bild)).toEqual(['chip:none', 'chip:none']);
+    });
+    it('ett klockslag utan chip är varmt gult', () => {
+        const s = avsnitt(TITEL_TEXT, { titel: 'Jazz', harRad: true, rad: '19:07', radGul: true });
+        const sista = s[s.length - 1];
+        expect(sista.text).toBe('19:07');
+        expect(JSON.stringify(sista.färg)).toContain(String(parseInt(RAD_GUL.slice(1, 3), 16) / 255).slice(0, 4));
+    });
+    it('den valdas inforad på egen rad', () => {
+        const s = avsnitt(VALD_TITEL_TEXT, { titel: 'Jazz', info: '19:00 · Pustervik · 420 kr' });
+        expect(s.map(x => x.text)).toEqual(['Jazz', '\n', '19:00 · Pustervik · 420 kr']);
+        expect(avsnitt(VALD_TITEL_TEXT, { titel: 'Jazz' }).map(x => x.text).join('')).toBe('Jazz');
+    });
+});
+
+describe('bara raka lägen för titlar med rad (VADKUL#446, webbens #415)', () => {
+    const ok = (i: number, p: Record<string, unknown>) =>
+        featureFilter(TITEL_FILTER[i] as never, `layers[${i}].filter`).filter({ zoom: 14 } as never, { properties: p, type: 'Point' } as never);
+    it('utan rad: alla åtta lägen', () => {
+        for (let i = 0; i < TITEL_FILTER.length; i++) expect(ok(i, { past: false, side: 0 })).toBe(true);
+    });
+    it('med rad: bara de fyra raka, och aldrig för passerade', () => {
+        const tillåtna = TITEL_FILTER.map((_, i) => ok(i, { past: false, side: 0, harRad: true }));
+        expect(tillåtna.filter(Boolean)).toHaveLength(4);
+        expect(ok(0, { past: true, harRad: true })).toBe(false);
+    });
+});
