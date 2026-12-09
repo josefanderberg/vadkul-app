@@ -215,11 +215,12 @@ export default function SokScreen() {
                     )
                 }
                 // Listans rader = kortlistans KOMPAKTA rad (ListRad), raderna
-                // tätt ihop (VADKUL#334). Kolumnen till vänster visar eventets
-                // SYMBOL, inte bilden, och klockslaget står som etikett där
-                // kategoriordet stod (VADKUL#395, Josef 8/12: "så att man kan
-                // se vilken symbol eventen i listan har") - som webbens sökrad.
-                // Inforaden är "06:00 · arrangör · avstånd" (#400, Josef 9/12).
+                // tätt ihop (VADKUL#334). Kolumnen till vänster visar bilden
+                // (symbolen när den saknas) och eventets SYMBOL står framför
+                // varje titel (VADKUL#437, Josef 9/12: "det ska ju vara med
+                // bild om det finns och symbolen ska vara före varje titel") -
+                // som webbens sökrad. Inforaden är "06:00 · arrangör ·
+                // avstånd" (#400, Josef 9/12).
                 renderItem={({ item }) => (
                     <ListRad
                         event={item}
@@ -227,7 +228,7 @@ export default function SokScreen() {
                         km={minPos ? distanceKm(minPos.lat, minPos.lng, item.lat, item.lng) : null}
                         nuMs={nuMs}
                         visaBild={false}
-                        symbolKolumn
+                        sökRad
                         // Textsöket har ingen dagrubrik - tiden bär dagen (#400).
                         daterad={!filterLista}
                         onPress={() => öppna(item)}

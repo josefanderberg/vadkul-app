@@ -27,10 +27,11 @@
  * `boostad` (Josef 4/11): guldstjärnan uppe till vänster - på bilden, eller
  * i bildkolumnen i den kompakta raden (webbens BoostStar i NearbyRow).
  *
- * `symbolKolumn` (sökskärmen, josefanderberg/VADKUL#395, Josef 8/12: "sök kan
- * ju ha symbolen där ... så slipper det stå. sen klockan kan ju vara som en
- * sån chip"): kolumnen visar ALLTID eventets symbol, aldrig bilden, så man ser
- * vilken symbol varje event har. Kategoriordet behövs då inte i inforaden.
+ * `sökRad` (sökskärmen): eventets symbol står FRAMFÖR TITELN på varje rad,
+ * och kolumnen visar bilden som alla kompakta rader (josefanderberg/
+ * VADKUL#437, Josef 9/12: "det ska ju vara med bild om det finns och
+ * symbolen ska vara före varje titel"). #395 lät symbolen ersätta bilden i
+ * kolumnen. Kategoriordet behövs inte i inforaden - symbolen säger det.
  * Inforaden är sedan #400 (Josef 9/12: "Det räcker att bara 06:00 står man
  * fattar om det är tid. sen arrangör och sen hur långt det är dit") bara
  * "06:00 · arrangör · 2,3 km" - utan ikoner, som webbens sökrad (NearbyRow
@@ -58,7 +59,7 @@ export function ListRad({
     baraMedBild = false,
     boostad = false,
     fråga,
-    symbolKolumn = false,
+    sökRad = false,
     daterad = false,
     onPress,
 }: {
@@ -73,10 +74,10 @@ export function ListRad({
     boostad?: boolean;
     /** Normaliserad söktext (sökskärmen) - träffen i titeln i fetstil. */
     fråga?: string;
-    /** Sökskärmen (#395, #400): symbolen i kolumnen i stället för bilden,
-     *  ingen kategorietikett och inforaden "06:00 · arrangör · avstånd".
-     *  Bara kompakta raden. */
-    symbolKolumn?: boolean;
+    /** Sökskärmen (#400, #437): symbolen framför titeln, ingen
+     *  kategorietikett och inforaden "06:00 · arrangör · avstånd". Kolumnen
+     *  visar bilden som vanligt. Bara kompakta raden. */
+    sökRad?: boolean;
     /** Sökraden utan dagrubrik ovanför (textsöket): tiden bär dagen. */
     daterad?: boolean;
     onPress: () => void;
@@ -97,7 +98,7 @@ export function ListRad({
     // KATEGORIN FÖRST i den kompakta raden, före avståndet (VADKUL#334, Josef
     // 1/12: "gärna vilken kategori det är åt vänster om hur långt det är till
     // eventet") - kortformen, samma ord som under markörerna. Bildlayouten har
-    // den redan på bilden. Sökskärmen (#395) visar symbolen i kolumnen i
+    // den redan på bilden. Sökskärmen (#437) visar symbolen framför titeln i
     // stället och har en egen inforad (sökInfo nedan).
     const info = (medKategori: boolean) => (
         <View style={styles.infoRad}>
@@ -122,8 +123,8 @@ export function ListRad({
         </View>
     );
     // SÖKETS INFORAD (#400, Josef 9/12): "06:00 · arrangör · 2,3 km", utan
-    // ikoner och kategorietikett - symbolen i kolumnen säger redan vad det
-    // är. Arrangören är det enda som kortas när det blir trångt, så tiden och
+    // ikoner och kategorietikett - symbolen framför titeln säger redan vad
+    // det är. Arrangören är det enda som kortas när det blir trångt, så tiden och
     // avståndet alltid syns. Port av webbens NearbyRow searchRow.
     const sökInfo = () => {
         const tid = sökTid(e, nuMs, daterad);
@@ -133,7 +134,7 @@ export function ListRad({
         if (arrangör) delar.push({ nyckel: 'a', text: arrangör, kortas: true });
         if (km != null) delar.push({ nyckel: 'k', text: formatKm(km), kortas: false });
         return (
-            <View style={styles.sökRad}>
+            <View style={styles.sökInfoRad}>
                 {delar.map((d, i) => (
                     <View key={d.nyckel} style={[styles.sökDel, d.kortas && styles.sökDelKortas]}>
                         {i > 0 ? <Text style={styles.sökPrick}>·</Text> : null}
@@ -203,7 +204,9 @@ export function ListRad({
         );
     }
 
-    const tumme = !symbolKolumn && bildOk && !bildFel ? e.img : undefined;
+    // Sökraderna har också bilden i kolumnen (#437) - symbolen står framför
+    // titeln i stället, även när kolumnen redan visar den (bildlösa event).
+    const tumme = bildOk && !bildFel ? e.img : undefined;
     return (
         <Pressable style={({ pressed }) => [styles.kompakt, pressed && styles.tryckt]} onPress={onPress}>
             <View style={[styles.bildKolumn, vadkul && styles.bildKolumnVadkul]}>
@@ -228,6 +231,9 @@ export function ListRad({
             <View style={styles.kompaktInnehåll}>
                 <View style={styles.flex}>
                     <View style={styles.titelRad}>
+                        {sökRad ? (
+                            <SymbolIkon emoji={emoji} category={String(e.category)} storlek={15} textStyle={styles.titelSymbol} />
+                        ) : null}
                         <Text style={styles.titel} numberOfLines={1}>
                             {fråga
                                 ? highlightSegments(e.title, fråga).map((seg, i) => (
@@ -237,7 +243,7 @@ export function ListRad({
                         </Text>
                         {brickor(false)}
                     </View>
-                    {symbolKolumn ? sökInfo() : info(true)}
+                    {sökRad ? sökInfo() : info(true)}
                 </View>
                 <Text style={styles.chevron}>›</Text>
             </View>
@@ -306,6 +312,8 @@ const styles = StyleSheet.create({
     },
     titelRad: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
     titel: { flexShrink: 1, fontSize: 14, fontWeight: '900', color: '#000000' },
+    /** Sökradens symbol framför titeln (#437) - emojin när ikon saknas. */
+    titelSymbol: { fontSize: 14 },
     /** Sökträffen - titeln är redan 900, så träffen får en kartblå färg. */
     träff: { color: '#006AA7' },
     bricka: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
@@ -325,7 +333,7 @@ const styles = StyleSheet.create({
     infoPlats: { fontWeight: '700' },
     infoTid: { fontSize: 11, fontWeight: '700', color: '#64748b' },
     /** Sökets inforad (#400): delarna med en prick emellan, bara arrangören krymper. */
-    sökRad: { flexDirection: 'row', alignItems: 'center', minWidth: 0 },
+    sökInfoRad: { flexDirection: 'row', alignItems: 'center', minWidth: 0 },
     sökDel: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
     sökDelKortas: { flexShrink: 1, minWidth: 0 },
     sökKortas: { flexShrink: 1 },
