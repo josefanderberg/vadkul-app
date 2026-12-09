@@ -34,7 +34,7 @@ import { IKON_RUTA, KROPP_BLÄCK } from '@/lib/ikonNycklar.generated';
 import { antalIkon } from '@/lib/kartlager';
 import { eventEmoji, kategoriFor } from '@/lib/kategorier';
 import { HERO_STÄDER, heroBildUrl, väljHeroMarkörer } from '@/lib/stadsHero';
-import { PERIODER, type Period } from '@/lib/stadsPeriod';
+import { stadsPerioder, type Period } from '@/lib/stadsPeriod';
 import { THEMEPARK_LAND_COLOR_NEAR } from '@/lib/themeParkStyle';
 import { isTicketmasterEvent } from '@/lib/ticketmaster';
 
@@ -106,7 +106,8 @@ export function StadsHero({
 
     const chips = (
         <View style={[styles.chipRad, !bild && styles.chipRadFristående]}>
-            {PERIODER.map(p => {
+            {/* Ett dagchip: Idag, efter kl 20 Imorgon (#446, webbens #398). */}
+            {stadsPerioder(new Date(nuMs)).map(p => {
                 const vald = p.key === period;
                 return (
                     <Pressable

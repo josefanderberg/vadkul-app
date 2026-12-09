@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PERIODER, iPeriod, periodFras, periodOffsets, räknaIPeriod } from './stadsPeriod';
+import { PERIODER, iPeriod, periodFras, periodOffsets, räknaIPeriod, dagenSlut, stadsPerioder } from './stadsPeriod';
 
 // Tisdag 13 oktober 2026, eftermiddag.
 const TISDAG = new Date(2026, 9, 13, 14, 0);
@@ -62,5 +62,21 @@ describe('räknaIPeriod + periodFras', () => {
     it('tomlägets fras (webbens unit, "just nu" för Alla)', () => {
         expect(periodFras('alla')).toBe('just nu');
         expect(periodFras('helgen')).toBe('i helgen');
+    });
+});
+
+describe('ett dagchip och söndagskvällen (VADKUL#446, webbens #398)', () => {
+    // Söndag 13 december 2026.
+    const söndagEftermiddag = new Date(2026, 11, 13, 15, 0);
+    const söndagKväll = new Date(2026, 11, 13, 20, 30);
+    it('Idag fram till kl 20, sedan Imorgon', () => {
+        expect(dagenSlut(söndagEftermiddag)).toBe(false);
+        expect(dagenSlut(söndagKväll)).toBe(true);
+        expect(stadsPerioder(söndagEftermiddag).map(p => p.key)).toEqual(['alla', 'idag', 'helgen', 'veckan']);
+        expect(stadsPerioder(söndagKväll).map(p => p.key)).toEqual(['alla', 'imorgon', 'helgen', 'veckan']);
+    });
+    it('söndag kväll pekar I helgen på nästa helg', () => {
+        expect(periodOffsets('helgen', söndagEftermiddag)).toEqual([0]);
+        expect(periodOffsets('helgen', söndagKväll)).toEqual([6, 7]);
     });
 });
