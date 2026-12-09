@@ -409,6 +409,7 @@ export const EMOJI_KÄLLOR: Record<string, ImageRequireSource> = {
     '1f97f': require('../../assets/brickor/emoji/1f97f.png'),
     '1f981': require('../../assets/brickor/emoji/1f981.png'),
     '1f984': require('../../assets/brickor/emoji/1f984.png'),
+    '1f985': require('../../assets/brickor/emoji/1f985.png'),
     '1f986': require('../../assets/brickor/emoji/1f986.png'),
     '1f989': require('../../assets/brickor/emoji/1f989.png'),
     '1f98b': require('../../assets/brickor/emoji/1f98b.png'),

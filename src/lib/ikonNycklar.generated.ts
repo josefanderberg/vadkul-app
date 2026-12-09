@@ -6,6 +6,7 @@ export const IKON_NAMN: readonly string[] = [
     'basketball',
     'beer',
     'bike',
+    'bird',
     'blocks',
     'book-marked',
     'book-open',
@@ -16,6 +17,7 @@ export const IKON_NAMN: readonly string[] = [
     'church',
     'clapperboard',
     'coffee',
+    'dancer',
     'dices',
     'disc',
     'disc-3',
@@ -139,6 +141,12 @@ export const EMOJI_IKON: Record<string, string> = {
     "🚲": "bike",
     "⛸": "skate",
     "🏆": "trophy",
+    "💃": "dancer",
+    "🕺": "dancer",
+    "👯": "dancer",
+    "👯‍♀": "dancer",
+    "👯‍♂": "dancer",
+    "🩰": "dancer",
     "⛷": "mountain-snow",
     "🎿": "mountain-snow",
     "🏂": "mountain-snow",
@@ -168,7 +176,25 @@ export const EMOJI_IKON: Record<string, string> = {
     "🔍": "search",
     "✨": "sparkles",
     "🎫": "ticket",
-    "🎟": "ticket"
+    "🎟": "ticket",
+    "🐦": "bird",
+    "🐦‍⬛": "bird",
+    "🕊": "bird",
+    "🦅": "bird",
+    "🦆": "bird",
+    "🦉": "bird",
+    "🦢": "bird",
+    "🪿": "bird",
+    "🦜": "bird",
+    "🦩": "bird",
+    "🦚": "bird",
+    "🐧": "bird",
+    "🐔": "bird",
+    "🐓": "bird",
+    "🐤": "bird",
+    "🐥": "bird",
+    "🐣": "bird",
+    "🦃": "bird"
 };
 /** Kategorins reservikon. Webbens CATEGORY_ICON. */
 export const KATEGORI_IKON: Record<string, string> = {
@@ -334,27 +360,53 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
             "h": 96
         }
     },
+    "bird": {
+        "vit": {
+            "x": 73,
+            "y": 62,
+            "ax": 620,
+            "ay": 0,
+            "w": 62,
+            "h": 57
+        },
+        "mask": {
+            "x": 75,
+            "y": 64,
+            "ax": 682,
+            "ay": 0,
+            "w": 57,
+            "h": 51
+        },
+        "mask2x": {
+            "x": 152,
+            "y": 128,
+            "ax": 565,
+            "ay": 0,
+            "w": 111,
+            "h": 101
+        }
+    },
     "blocks": {
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 620,
-            "ay": 0,
+            "ax": 0,
+            "ay": 63,
             "w": 62,
             "h": 62
         },
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 682,
-            "ay": 0,
+            "ax": 62,
+            "ay": 63,
             "w": 56,
             "h": 56
         },
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 565,
+            "ax": 678,
             "ay": 0,
             "w": 111,
             "h": 111
@@ -364,7 +416,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 78,
             "y": 60,
-            "ax": 0,
+            "ax": 124,
             "ay": 63,
             "w": 52,
             "h": 62
@@ -372,7 +424,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 81,
             "y": 61,
-            "ax": 62,
+            "ax": 186,
             "ay": 63,
             "w": 46,
             "h": 56
@@ -380,7 +432,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 162,
             "y": 123,
-            "ax": 678,
+            "ax": 791,
             "ay": 0,
             "w": 91,
             "h": 111
@@ -390,7 +442,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 124,
+            "ax": 248,
             "ay": 63,
             "w": 62,
             "h": 57
@@ -398,7 +450,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 186,
+            "ax": 310,
             "ay": 63,
             "w": 56,
             "h": 51
@@ -406,7 +458,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 791,
+            "ax": 904,
             "ay": 0,
             "w": 111,
             "h": 101
@@ -416,7 +468,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 248,
+            "ax": 372,
             "ay": 63,
             "w": 57,
             "h": 57
@@ -424,7 +476,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 310,
+            "ax": 434,
             "ay": 63,
             "w": 51,
             "h": 51
@@ -432,8 +484,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 904,
-            "ay": 0,
+            "ax": 0,
+            "ay": 114,
             "w": 101,
             "h": 101
         }
@@ -442,7 +494,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 372,
+            "ax": 496,
             "ay": 63,
             "w": 62,
             "h": 62
@@ -450,7 +502,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 75,
             "y": 61,
-            "ax": 434,
+            "ax": 558,
             "ay": 63,
             "w": 57,
             "h": 56
@@ -458,7 +510,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 0,
+            "ax": 113,
             "ay": 114,
             "w": 111,
             "h": 111
@@ -468,7 +520,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 84,
             "y": 61,
-            "ax": 496,
+            "ax": 620,
             "ay": 63,
             "w": 39,
             "h": 58
@@ -476,7 +528,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 87,
             "y": 62,
-            "ax": 558,
+            "ax": 682,
             "ay": 63,
             "w": 34,
             "h": 53
@@ -484,7 +536,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 174,
             "y": 125,
-            "ax": 113,
+            "ax": 226,
             "ay": 114,
             "w": 67,
             "h": 104
@@ -494,23 +546,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 80,
             "y": 60,
-            "ax": 620,
-            "ay": 63,
+            "ax": 0,
+            "ay": 126,
             "w": 47,
             "h": 62
         },
         "mask": {
             "x": 83,
             "y": 61,
-            "ax": 682,
-            "ay": 63,
+            "ax": 62,
+            "ay": 126,
             "w": 41,
             "h": 56
         },
         "mask2x": {
             "x": 167,
             "y": 123,
-            "ax": 226,
+            "ax": 339,
             "ay": 114,
             "w": 81,
             "h": 111
@@ -520,7 +572,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 0,
+            "ax": 124,
             "ay": 126,
             "w": 62,
             "h": 59
@@ -528,7 +580,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 62,
+            "ax": 186,
             "ay": 126,
             "w": 56,
             "h": 54
@@ -536,7 +588,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 339,
+            "ax": 452,
             "ay": 114,
             "w": 111,
             "h": 106
@@ -546,7 +598,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 124,
+            "ax": 248,
             "ay": 126,
             "w": 59,
             "h": 59
@@ -554,7 +606,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 186,
+            "ax": 310,
             "ay": 126,
             "w": 53,
             "h": 54
@@ -562,7 +614,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 452,
+            "ax": 565,
             "ay": 114,
             "w": 106,
             "h": 106
@@ -572,7 +624,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 248,
+            "ax": 372,
             "ay": 126,
             "w": 60,
             "h": 59
@@ -580,7 +632,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 310,
+            "ax": 434,
             "ay": 126,
             "w": 54,
             "h": 54
@@ -588,17 +640,43 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 123,
-            "ax": 565,
+            "ax": 678,
             "ay": 114,
             "w": 106,
             "h": 106
+        }
+    },
+    "dancer": {
+        "vit": {
+            "x": 85,
+            "y": 59,
+            "ax": 496,
+            "ay": 126,
+            "w": 45,
+            "h": 61
+        },
+        "mask": {
+            "x": 87,
+            "y": 60,
+            "ax": 558,
+            "ay": 126,
+            "w": 40,
+            "h": 56
+        },
+        "mask2x": {
+            "x": 175,
+            "y": 121,
+            "ax": 791,
+            "ay": 114,
+            "w": 78,
+            "h": 111
         }
     },
     "dices": {
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 372,
+            "ax": 620,
             "ay": 126,
             "w": 61,
             "h": 62
@@ -606,7 +684,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 434,
+            "ax": 682,
             "ay": 126,
             "w": 56,
             "h": 56
@@ -614,7 +692,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 678,
+            "ax": 904,
             "ay": 114,
             "w": 111,
             "h": 111
@@ -624,58 +702,6 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 496,
-            "ay": 126,
-            "w": 62,
-            "h": 62
-        },
-        "mask": {
-            "x": 76,
-            "y": 61,
-            "ax": 558,
-            "ay": 126,
-            "w": 56,
-            "h": 56
-        },
-        "mask2x": {
-            "x": 152,
-            "y": 123,
-            "ax": 791,
-            "ay": 114,
-            "w": 111,
-            "h": 111
-        }
-    },
-    "disc-3": {
-        "vit": {
-            "x": 73,
-            "y": 60,
-            "ax": 620,
-            "ay": 126,
-            "w": 62,
-            "h": 62
-        },
-        "mask": {
-            "x": 76,
-            "y": 61,
-            "ax": 682,
-            "ay": 126,
-            "w": 56,
-            "h": 56
-        },
-        "mask2x": {
-            "x": 152,
-            "y": 123,
-            "ax": 904,
-            "ay": 114,
-            "w": 111,
-            "h": 111
-        }
-    },
-    "drama": {
-        "vit": {
-            "x": 73,
-            "y": 60,
             "ax": 0,
             "ay": 189,
             "w": 62,
@@ -690,9 +716,61 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
             "h": 56
         },
         "mask2x": {
-            "x": 151,
+            "x": 152,
             "y": 123,
             "ax": 0,
+            "ay": 228,
+            "w": 111,
+            "h": 111
+        }
+    },
+    "disc-3": {
+        "vit": {
+            "x": 73,
+            "y": 60,
+            "ax": 124,
+            "ay": 189,
+            "w": 62,
+            "h": 62
+        },
+        "mask": {
+            "x": 76,
+            "y": 61,
+            "ax": 186,
+            "ay": 189,
+            "w": 56,
+            "h": 56
+        },
+        "mask2x": {
+            "x": 152,
+            "y": 123,
+            "ax": 113,
+            "ay": 228,
+            "w": 111,
+            "h": 111
+        }
+    },
+    "drama": {
+        "vit": {
+            "x": 73,
+            "y": 60,
+            "ax": 248,
+            "ay": 189,
+            "w": 62,
+            "h": 62
+        },
+        "mask": {
+            "x": 76,
+            "y": 61,
+            "ax": 310,
+            "ay": 189,
+            "w": 56,
+            "h": 56
+        },
+        "mask2x": {
+            "x": 151,
+            "y": 123,
+            "ax": 226,
             "ay": 228,
             "w": 112,
             "h": 111
@@ -702,7 +780,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 124,
+            "ax": 372,
             "ay": 189,
             "w": 62,
             "h": 62
@@ -710,7 +788,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 75,
             "y": 61,
-            "ax": 186,
+            "ax": 434,
             "ay": 189,
             "w": 57,
             "h": 57
@@ -718,7 +796,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 151,
             "y": 122,
-            "ax": 113,
+            "ax": 339,
             "ay": 228,
             "w": 113,
             "h": 113
@@ -728,7 +806,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 248,
+            "ax": 496,
             "ay": 189,
             "w": 61,
             "h": 57
@@ -736,7 +814,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 310,
+            "ax": 558,
             "ay": 189,
             "w": 56,
             "h": 51
@@ -744,7 +822,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 226,
+            "ax": 452,
             "ay": 228,
             "w": 111,
             "h": 101
@@ -754,7 +832,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 372,
+            "ax": 620,
             "ay": 189,
             "w": 57,
             "h": 62
@@ -762,7 +840,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 434,
+            "ax": 682,
             "ay": 189,
             "w": 51,
             "h": 56
@@ -770,7 +848,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 123,
-            "ax": 339,
+            "ax": 565,
             "ay": 228,
             "w": 101,
             "h": 111
@@ -780,23 +858,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 496,
-            "ay": 189,
+            "ax": 0,
+            "ay": 252,
             "w": 57,
             "h": 57
         },
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 558,
-            "ay": 189,
+            "ax": 62,
+            "ay": 252,
             "w": 51,
             "h": 51
         },
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 452,
+            "ax": 678,
             "ay": 228,
             "w": 101,
             "h": 101
@@ -806,23 +884,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 620,
-            "ay": 189,
+            "ax": 124,
+            "ay": 252,
             "w": 57,
             "h": 62
         },
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 682,
-            "ay": 189,
+            "ax": 186,
+            "ay": 252,
             "w": 51,
             "h": 56
         },
         "mask2x": {
             "x": 156,
             "y": 123,
-            "ax": 565,
+            "ax": 791,
             "ay": 228,
             "w": 102,
             "h": 112
@@ -832,7 +910,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 67,
-            "ax": 0,
+            "ax": 248,
             "ay": 252,
             "w": 62,
             "h": 47
@@ -840,7 +918,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 69,
-            "ax": 62,
+            "ax": 310,
             "ay": 252,
             "w": 56,
             "h": 41
@@ -848,7 +926,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 138,
-            "ax": 678,
+            "ax": 904,
             "ay": 228,
             "w": 112,
             "h": 81
@@ -858,7 +936,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 124,
+            "ax": 372,
             "ay": 252,
             "w": 61,
             "h": 62
@@ -866,7 +944,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 186,
+            "ax": 434,
             "ay": 252,
             "w": 56,
             "h": 56
@@ -874,8 +952,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 791,
-            "ay": 228,
+            "ax": 0,
+            "ay": 342,
             "w": 111,
             "h": 111
         }
@@ -884,7 +962,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 248,
+            "ax": 496,
             "ay": 252,
             "w": 62,
             "h": 57
@@ -892,7 +970,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 310,
+            "ax": 558,
             "ay": 252,
             "w": 56,
             "h": 51
@@ -900,8 +978,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 904,
-            "ay": 228,
+            "ax": 113,
+            "ay": 342,
             "w": 111,
             "h": 102
         }
@@ -910,7 +988,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 372,
+            "ax": 620,
             "ay": 252,
             "w": 57,
             "h": 57
@@ -918,7 +996,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 434,
+            "ax": 682,
             "ay": 252,
             "w": 51,
             "h": 51
@@ -926,7 +1004,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 0,
+            "ax": 226,
             "ay": 342,
             "w": 101,
             "h": 101
@@ -936,23 +1014,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 78,
             "y": 63,
-            "ax": 496,
-            "ay": 252,
+            "ax": 0,
+            "ay": 315,
             "w": 51,
             "h": 55
         },
         "mask": {
             "x": 81,
             "y": 64,
-            "ax": 558,
-            "ay": 252,
+            "ax": 62,
+            "ay": 315,
             "w": 46,
             "h": 50
         },
         "mask2x": {
             "x": 162,
             "y": 128,
-            "ax": 113,
+            "ax": 339,
             "ay": 342,
             "w": 91,
             "h": 99
@@ -962,23 +1040,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 620,
-            "ay": 252,
+            "ax": 124,
+            "ay": 315,
             "w": 57,
             "h": 62
         },
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 682,
-            "ay": 252,
+            "ax": 186,
+            "ay": 315,
             "w": 52,
             "h": 56
         },
         "mask2x": {
             "x": 156,
             "y": 123,
-            "ax": 226,
+            "ax": 452,
             "ay": 342,
             "w": 103,
             "h": 111
@@ -988,7 +1066,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 74,
             "y": 67,
-            "ax": 0,
+            "ax": 248,
             "ay": 315,
             "w": 59,
             "h": 50
@@ -996,7 +1074,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 77,
             "y": 69,
-            "ax": 62,
+            "ax": 310,
             "ay": 315,
             "w": 53,
             "h": 43
@@ -1004,7 +1082,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 155,
             "y": 138,
-            "ax": 339,
+            "ax": 565,
             "ay": 342,
             "w": 105,
             "h": 86
@@ -1014,7 +1092,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 78,
             "y": 65,
-            "ax": 124,
+            "ax": 372,
             "ay": 315,
             "w": 52,
             "h": 52
@@ -1022,7 +1100,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 81,
             "y": 66,
-            "ax": 186,
+            "ax": 434,
             "ay": 315,
             "w": 46,
             "h": 46
@@ -1030,7 +1108,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 162,
             "y": 133,
-            "ax": 452,
+            "ax": 678,
             "ay": 342,
             "w": 91,
             "h": 91
@@ -1040,7 +1118,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 63,
-            "ax": 248,
+            "ax": 496,
             "ay": 315,
             "w": 57,
             "h": 56
@@ -1048,7 +1126,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 310,
+            "ax": 558,
             "ay": 315,
             "w": 51,
             "h": 50
@@ -1056,7 +1134,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 129,
-            "ax": 565,
+            "ax": 791,
             "ay": 342,
             "w": 101,
             "h": 99
@@ -1066,7 +1144,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 80,
             "y": 62,
-            "ax": 372,
+            "ax": 620,
             "ay": 315,
             "w": 47,
             "h": 60
@@ -1074,7 +1152,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 83,
             "y": 64,
-            "ax": 434,
+            "ax": 682,
             "ay": 315,
             "w": 41,
             "h": 53
@@ -1082,7 +1160,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 167,
             "y": 128,
-            "ax": 678,
+            "ax": 904,
             "ay": 342,
             "w": 81,
             "h": 106
@@ -1092,24 +1170,24 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 80,
             "y": 60,
-            "ax": 496,
-            "ay": 315,
+            "ax": 0,
+            "ay": 378,
             "w": 52,
             "h": 62
         },
         "mask": {
             "x": 82,
             "y": 61,
-            "ax": 558,
-            "ay": 315,
+            "ax": 62,
+            "ay": 378,
             "w": 47,
             "h": 56
         },
         "mask2x": {
             "x": 166,
             "y": 123,
-            "ax": 791,
-            "ay": 342,
+            "ax": 0,
+            "ay": 456,
             "w": 92,
             "h": 112
         }
@@ -1118,24 +1196,24 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 63,
-            "ax": 620,
-            "ay": 315,
+            "ax": 124,
+            "ay": 378,
             "w": 62,
             "h": 56
         },
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 682,
-            "ay": 315,
+            "ax": 186,
+            "ay": 378,
             "w": 56,
             "h": 51
         },
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 904,
-            "ay": 342,
+            "ax": 113,
+            "ay": 456,
             "w": 111,
             "h": 101
         }
@@ -1144,7 +1222,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 63,
-            "ax": 0,
+            "ax": 248,
             "ay": 378,
             "w": 62,
             "h": 56
@@ -1152,7 +1230,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 62,
+            "ax": 310,
             "ay": 378,
             "w": 56,
             "h": 51
@@ -1160,7 +1238,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 0,
+            "ax": 226,
             "ay": 456,
             "w": 111,
             "h": 101
@@ -1170,7 +1248,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 124,
+            "ax": 372,
             "ay": 378,
             "w": 57,
             "h": 57
@@ -1178,7 +1256,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 186,
+            "ax": 434,
             "ay": 378,
             "w": 51,
             "h": 51
@@ -1186,7 +1264,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 113,
+            "ax": 339,
             "ay": 456,
             "w": 101,
             "h": 101
@@ -1196,7 +1274,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 78,
             "y": 60,
-            "ax": 248,
+            "ax": 496,
             "ay": 378,
             "w": 49,
             "h": 62
@@ -1204,7 +1282,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 81,
             "y": 61,
-            "ax": 310,
+            "ax": 558,
             "ay": 378,
             "w": 44,
             "h": 56
@@ -1212,7 +1290,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 162,
             "y": 123,
-            "ax": 226,
+            "ax": 452,
             "ay": 456,
             "w": 86,
             "h": 111
@@ -1222,7 +1300,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 372,
+            "ax": 620,
             "ay": 378,
             "w": 62,
             "h": 62
@@ -1230,7 +1308,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 434,
+            "ax": 682,
             "ay": 378,
             "w": 56,
             "h": 56
@@ -1238,7 +1316,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 339,
+            "ax": 565,
             "ay": 456,
             "w": 111,
             "h": 111
@@ -1248,23 +1326,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 496,
-            "ay": 378,
+            "ax": 0,
+            "ay": 441,
             "w": 62,
             "h": 62
         },
         "mask": {
             "x": 75,
             "y": 61,
-            "ax": 558,
-            "ay": 378,
+            "ax": 62,
+            "ay": 441,
             "w": 57,
             "h": 56
         },
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 452,
+            "ax": 678,
             "ay": 456,
             "w": 112,
             "h": 111
@@ -1274,23 +1352,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 59,
-            "ax": 620,
-            "ay": 378,
+            "ax": 124,
+            "ay": 441,
             "w": 62,
             "h": 63
         },
         "mask": {
             "x": 76,
             "y": 60,
-            "ax": 682,
-            "ay": 378,
+            "ax": 186,
+            "ay": 441,
             "w": 56,
             "h": 57
         },
         "mask2x": {
             "x": 151,
             "y": 120,
-            "ax": 565,
+            "ax": 791,
             "ay": 456,
             "w": 112,
             "h": 114
@@ -1300,7 +1378,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 78,
             "y": 60,
-            "ax": 0,
+            "ax": 248,
             "ay": 441,
             "w": 54,
             "h": 59
@@ -1308,7 +1386,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 81,
             "y": 61,
-            "ax": 62,
+            "ax": 310,
             "ay": 441,
             "w": 48,
             "h": 54
@@ -1316,7 +1394,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 162,
             "y": 123,
-            "ax": 678,
+            "ax": 904,
             "ay": 456,
             "w": 95,
             "h": 106
@@ -1326,7 +1404,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 124,
+            "ax": 372,
             "ay": 441,
             "w": 61,
             "h": 57
@@ -1334,7 +1412,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 186,
+            "ax": 434,
             "ay": 441,
             "w": 56,
             "h": 51
@@ -1342,8 +1420,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 791,
-            "ay": 456,
+            "ax": 0,
+            "ay": 570,
             "w": 111,
             "h": 101
         }
@@ -1352,7 +1430,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 82,
             "y": 62,
-            "ax": 248,
+            "ax": 496,
             "ay": 441,
             "w": 45,
             "h": 56
@@ -1360,7 +1438,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 84,
             "y": 63,
-            "ax": 310,
+            "ax": 558,
             "ay": 441,
             "w": 40,
             "h": 51
@@ -1368,8 +1446,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 169,
             "y": 126,
-            "ax": 904,
-            "ay": 456,
+            "ax": 113,
+            "ay": 570,
             "w": 79,
             "h": 101
         }
@@ -1378,7 +1456,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 63,
-            "ax": 372,
+            "ax": 620,
             "ay": 441,
             "w": 55,
             "h": 56
@@ -1386,7 +1464,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 434,
+            "ax": 682,
             "ay": 441,
             "w": 49,
             "h": 51
@@ -1394,7 +1472,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 0,
+            "ax": 226,
             "ay": 570,
             "w": 96,
             "h": 101
@@ -1404,23 +1482,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 496,
-            "ay": 441,
+            "ax": 0,
+            "ay": 504,
             "w": 57,
             "h": 57
         },
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 558,
-            "ay": 441,
+            "ax": 62,
+            "ay": 504,
             "w": 52,
             "h": 51
         },
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 113,
+            "ax": 339,
             "ay": 570,
             "w": 101,
             "h": 101
@@ -1430,23 +1508,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 620,
-            "ay": 441,
+            "ax": 124,
+            "ay": 504,
             "w": 57,
             "h": 62
         },
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 682,
-            "ay": 441,
+            "ax": 186,
+            "ay": 504,
             "w": 51,
             "h": 56
         },
         "mask2x": {
             "x": 157,
             "y": 123,
-            "ax": 226,
+            "ax": 452,
             "ay": 570,
             "w": 101,
             "h": 111
@@ -1456,7 +1534,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 81,
             "y": 65,
-            "ax": 0,
+            "ax": 248,
             "ay": 504,
             "w": 49,
             "h": 49
@@ -1464,7 +1542,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 83,
             "y": 66,
-            "ax": 62,
+            "ax": 310,
             "ay": 504,
             "w": 44,
             "h": 44
@@ -1472,7 +1550,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 167,
             "y": 133,
-            "ax": 339,
+            "ax": 565,
             "ay": 570,
             "w": 86,
             "h": 86
@@ -1482,7 +1560,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 63,
-            "ax": 124,
+            "ax": 372,
             "ay": 504,
             "w": 61,
             "h": 56
@@ -1490,7 +1568,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 186,
+            "ax": 434,
             "ay": 504,
             "w": 56,
             "h": 51
@@ -1498,7 +1576,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 452,
+            "ax": 678,
             "ay": 570,
             "w": 111,
             "h": 101
@@ -1508,7 +1586,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 248,
+            "ax": 496,
             "ay": 504,
             "w": 57,
             "h": 57
@@ -1516,7 +1594,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 310,
+            "ax": 558,
             "ay": 504,
             "w": 51,
             "h": 51
@@ -1524,7 +1602,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 565,
+            "ax": 791,
             "ay": 570,
             "w": 101,
             "h": 101
@@ -1534,7 +1612,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 63,
-            "ax": 372,
+            "ax": 620,
             "ay": 504,
             "w": 60,
             "h": 56
@@ -1542,7 +1620,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 434,
+            "ax": 682,
             "ay": 504,
             "w": 54,
             "h": 51
@@ -1550,7 +1628,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 678,
+            "ax": 904,
             "ay": 570,
             "w": 106,
             "h": 101
@@ -1560,24 +1638,24 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 496,
-            "ay": 504,
+            "ax": 0,
+            "ay": 567,
             "w": 62,
             "h": 62
         },
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 558,
-            "ay": 504,
+            "ax": 62,
+            "ay": 567,
             "w": 56,
             "h": 56
         },
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 791,
-            "ay": 570,
+            "ax": 0,
+            "ay": 684,
             "w": 111,
             "h": 111
         }
@@ -1586,24 +1664,24 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 620,
-            "ay": 504,
+            "ax": 124,
+            "ay": 567,
             "w": 62,
             "h": 55
         },
         "mask": {
             "x": 76,
             "y": 63,
-            "ax": 682,
-            "ay": 504,
+            "ax": 186,
+            "ay": 567,
             "w": 56,
             "h": 49
         },
         "mask2x": {
             "x": 152,
             "y": 127,
-            "ax": 904,
-            "ay": 570,
+            "ax": 113,
+            "ay": 684,
             "w": 111,
             "h": 97
         }
@@ -1612,7 +1690,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 0,
+            "ax": 248,
             "ay": 567,
             "w": 57,
             "h": 57
@@ -1620,7 +1698,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 62,
+            "ax": 310,
             "ay": 567,
             "w": 51,
             "h": 51
@@ -1628,7 +1706,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 0,
+            "ax": 226,
             "ay": 684,
             "w": 101,
             "h": 101
@@ -1638,7 +1716,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 124,
+            "ax": 372,
             "ay": 567,
             "w": 62,
             "h": 59
@@ -1646,7 +1724,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 186,
+            "ax": 434,
             "ay": 567,
             "w": 56,
             "h": 54
@@ -1654,7 +1732,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 113,
+            "ax": 339,
             "ay": 684,
             "w": 111,
             "h": 106
@@ -1664,7 +1742,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 62,
-            "ax": 248,
+            "ax": 496,
             "ay": 567,
             "w": 57,
             "h": 57
@@ -1672,7 +1750,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 64,
-            "ax": 310,
+            "ax": 558,
             "ay": 567,
             "w": 51,
             "h": 51
@@ -1680,7 +1758,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 128,
-            "ax": 226,
+            "ax": 452,
             "ay": 684,
             "w": 101,
             "h": 101
@@ -1690,7 +1768,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 67,
-            "ax": 372,
+            "ax": 620,
             "ay": 567,
             "w": 62,
             "h": 47
@@ -1698,7 +1776,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 69,
-            "ax": 434,
+            "ax": 682,
             "ay": 567,
             "w": 56,
             "h": 41
@@ -1706,7 +1784,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 138,
-            "ax": 339,
+            "ax": 565,
             "ay": 684,
             "w": 111,
             "h": 81
@@ -1716,23 +1794,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 77,
             "y": 62,
-            "ax": 496,
-            "ay": 567,
+            "ax": 0,
+            "ay": 630,
             "w": 53,
             "h": 59
         },
         "mask": {
             "x": 80,
             "y": 63,
-            "ax": 558,
-            "ay": 567,
+            "ax": 62,
+            "ay": 630,
             "w": 48,
             "h": 54
         },
         "mask2x": {
             "x": 160,
             "y": 128,
-            "ax": 452,
+            "ax": 678,
             "ay": 684,
             "w": 95,
             "h": 106
@@ -1742,23 +1820,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 620,
-            "ay": 567,
+            "ax": 124,
+            "ay": 630,
             "w": 60,
             "h": 59
         },
         "mask": {
             "x": 76,
             "y": 63,
-            "ax": 682,
-            "ay": 567,
+            "ax": 186,
+            "ay": 630,
             "w": 54,
             "h": 54
         },
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 565,
+            "ax": 791,
             "ay": 684,
             "w": 108,
             "h": 106
@@ -1768,7 +1846,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 0,
+            "ax": 248,
             "ay": 630,
             "w": 62,
             "h": 62
@@ -1776,7 +1854,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 62,
+            "ax": 310,
             "ay": 630,
             "w": 56,
             "h": 56
@@ -1784,7 +1862,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 678,
+            "ax": 904,
             "ay": 684,
             "w": 111,
             "h": 111
@@ -1794,7 +1872,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 62,
-            "ax": 124,
+            "ax": 372,
             "ay": 630,
             "w": 62,
             "h": 57
@@ -1802,7 +1880,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 76,
             "y": 64,
-            "ax": 186,
+            "ax": 434,
             "ay": 630,
             "w": 56,
             "h": 51
@@ -1810,8 +1888,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 128,
-            "ax": 791,
-            "ay": 684,
+            "ax": 0,
+            "ay": 798,
             "w": 111,
             "h": 101
         }
@@ -1820,7 +1898,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 75,
             "y": 60,
-            "ax": 248,
+            "ax": 496,
             "ay": 630,
             "w": 57,
             "h": 61
@@ -1828,7 +1906,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 78,
             "y": 61,
-            "ax": 310,
+            "ax": 558,
             "ay": 630,
             "w": 51,
             "h": 56
@@ -1836,8 +1914,8 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 157,
             "y": 123,
-            "ax": 904,
-            "ay": 684,
+            "ax": 113,
+            "ay": 798,
             "w": 101,
             "h": 111
         }
@@ -1846,7 +1924,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 67,
-            "ax": 372,
+            "ax": 620,
             "ay": 630,
             "w": 62,
             "h": 47
@@ -1854,7 +1932,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 75,
             "y": 69,
-            "ax": 434,
+            "ax": 682,
             "ay": 630,
             "w": 57,
             "h": 41
@@ -1862,7 +1940,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 152,
             "y": 138,
-            "ax": 0,
+            "ax": 226,
             "ay": 798,
             "w": 111,
             "h": 81
@@ -1872,23 +1950,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 85,
             "y": 60,
-            "ax": 496,
-            "ay": 630,
+            "ax": 0,
+            "ay": 693,
             "w": 37,
             "h": 62
         },
         "mask": {
             "x": 88,
             "y": 61,
-            "ax": 558,
-            "ay": 630,
+            "ax": 62,
+            "ay": 693,
             "w": 31,
             "h": 56
         },
         "mask2x": {
             "x": 177,
             "y": 123,
-            "ax": 113,
+            "ax": 339,
             "ay": 798,
             "w": 61,
             "h": 111
@@ -1898,23 +1976,23 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 73,
             "y": 60,
-            "ax": 620,
-            "ay": 630,
+            "ax": 124,
+            "ay": 693,
             "w": 62,
             "h": 62
         },
         "mask": {
             "x": 76,
             "y": 61,
-            "ax": 682,
-            "ay": 630,
+            "ax": 186,
+            "ay": 693,
             "w": 56,
             "h": 56
         },
         "mask2x": {
             "x": 152,
             "y": 123,
-            "ax": 226,
+            "ax": 452,
             "ay": 798,
             "w": 111,
             "h": 111
@@ -1924,7 +2002,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "vit": {
             "x": 79,
             "y": 61,
-            "ax": 0,
+            "ax": 248,
             "ay": 693,
             "w": 49,
             "h": 58
@@ -1932,7 +2010,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask": {
             "x": 82,
             "y": 62,
-            "ax": 62,
+            "ax": 310,
             "ay": 693,
             "w": 44,
             "h": 52
@@ -1940,7 +2018,7 @@ export const IKON_LÄGE: Record<string, { vit: Cell; mask: Cell; mask2x: Cell }>
         "mask2x": {
             "x": 164,
             "y": 125,
-            "ax": 339,
+            "ax": 565,
             "ay": 798,
             "w": 87,
             "h": 103

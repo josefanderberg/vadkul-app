@@ -15,6 +15,14 @@ import { BRICK_RESERVIKON, EMOJI_IKON, KATEGORI_IKON } from './ikonNycklar.gener
 
 const har = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
+/**
+ * Sista reserven (josefanderberg/VADKUL#421, webbens FALLBACK_ICON, Josef 9/12:
+ * "Vi måste göra den till vår egen symbol, och inte använda emoji"): Övrigts
+ * ikon när varken emojin eller kategorin ger någon - aldrig emojin. Förut
+ * ritades emojin på gröna brickor och för okända kategorier.
+ */
+export const RESERV_IKON: string = har(KATEGORI_IKON, 'other') ? KATEGORI_IKON.other : 'sparkles';
+
 /** Emojin utan variantväljare och hudton (webbens normEmoji) - så uppslaget
  *  inte beror på hur källan skrev den. */
 export function normEmoji(emoji: string): string {
@@ -33,7 +41,7 @@ function egenIkon(emoji?: string | null): string | null {
  * egen, annars kategorins. null = ingen ikon finns - skriv emojin.
  */
 export function symbolIkon(emoji?: string | null, category?: string | null): string | null {
-    return egenIkon(emoji) ?? (category && har(KATEGORI_IKON, category) ? KATEGORI_IKON[category] : null);
+    return egenIkon(emoji) ?? (category && har(KATEGORI_IKON, category) ? KATEGORI_IKON[category] : RESERV_IKON);
 }
 
 /**
@@ -42,5 +50,5 @@ export function symbolIkon(emoji?: string | null, category?: string | null): str
  * gröna på webben), där en emoji utan egen ikon ritas som emoji.
  */
 export function brickIkon(emoji: string, brickansKategori: string, grön: boolean): string | null {
-    return egenIkon(emoji) ?? (grön ? null : (har(BRICK_RESERVIKON, brickansKategori) ? BRICK_RESERVIKON[brickansKategori] : null));
+    return egenIkon(emoji) ?? (grön ? RESERV_IKON : (har(BRICK_RESERVIKON, brickansKategori) ? BRICK_RESERVIKON[brickansKategori] ?? RESERV_IKON : RESERV_IKON));
 }

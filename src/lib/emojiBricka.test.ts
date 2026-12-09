@@ -56,13 +56,13 @@ describe('emojiBild', () => {
         expect(emojiBild('bricka-food', '🍽', '🍽️')).toBe('');
         expect(emojiBild('bricka-music', '🎵', '🎵')).toBe('');
     });
-    it('gröna kroppar och Marknad har ingen reservikon - emojin ritas som förut', () => {
-        expect(emojiBild('bricka-sport-gron', '🤿', '⚽')).toBe('bricka-sport-gron~1f93f');
-        expect(emojiBild('bricka-sport-gron-vald', '🤿', '⚽')).toBe('bricka-sport-gron-vald~1f93f');
-        expect(emojiBild('bricka-market', '🤿', '🛍️')).toBe('bricka-market~1f93f');
-        // ... och är emojin inte bakad står kategorins bricka kvar.
-        expect(emojiBild('bricka-sport-gron', 'x', '⚽')).toBe('');
-        expect(emojiBild('bricka-market', 'x', '🛍️')).toBe('');
+    it('gröna kroppar och Marknad får Övrigts ikon, aldrig emojin (VADKUL#421)', () => {
+        expect(emojiBild('bricka-sport-gron', '🤿', '⚽')).toBe('bricka-sport-gron~i-sparkles');
+        expect(emojiBild('bricka-sport-gron-vald', '🤿', '⚽')).toBe('bricka-sport-gron-vald~i-sparkles');
+        expect(emojiBild('bricka-market', '🤿', '🛍️')).toBe('bricka-market~i-sparkles');
+        // En obakad emoji får samma reserv.
+        expect(emojiBild('bricka-sport-gron', 'x', '⚽')).toBe('bricka-sport-gron~i-sparkles');
+        expect(emojiBild('bricka-market', 'x', '🛍️')).toBe('bricka-market~i-sparkles');
     });
     it('symbolens id säger om den är en ikon', () => {
         expect(ikonNamnUr('i-hockey')).toBe('hockey');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVENT_CATEGORY_KEYS } from '@vadkul/kontrakt';
 import { IKON_NAMN, EMOJI_IKON, KATEGORI_IKON } from './ikonNycklar.generated';
 import { KATEGORIER } from './kategorier';
-import { brickIkon, normEmoji, symbolIkon } from './symbol';
+import { RESERV_IKON, brickIkon, normEmoji, symbolIkon } from './symbol';
 
 describe('ikontabellerna (avskrivna ur webben av bakskriptet)', () => {
     it('varje emoji och kategori pekar på en ikon som är bakad', () => {
@@ -36,11 +36,15 @@ describe('symbolIkon (listor, kort, kategorirader)', () => {
         expect(symbolIkon(undefined, 'sport')).toBe('trophy');
         expect(symbolIkon('🦄', 'market')).toBe('store');
     });
-    it('utan känd kategori: emojins ikon, annars ingen', () => {
+    it('utan känd kategori: emojins ikon, annars Övrigts - aldrig emojin (VADKUL#421)', () => {
+        expect(RESERV_IKON).toBe('sparkles');
         expect(symbolIkon('⛪', 'svenskakyrkan')).toBe('church');
-        expect(symbolIkon('🦄')).toBeNull();
-        expect(symbolIkon('🦄', 'constructor')).toBeNull();
-        expect(symbolIkon('constructor')).toBeNull();
+        expect(symbolIkon('🦄')).toBe(RESERV_IKON);
+        expect(symbolIkon('🦄', 'constructor')).toBe(RESERV_IKON);
+        expect(symbolIkon('constructor')).toBe(RESERV_IKON);
+    });
+    it('fåglarna har en egen ikon (VADKUL#421)', () => {
+        for (const e of ['🐦', '🕊️', '🦅', '🦆']) expect(symbolIkon(e, 'other'), e).toBe('bird');
     });
 });
 
@@ -48,8 +52,9 @@ describe('brickIkon (kartans bricka, som webbens)', () => {
     it('egen ikon alltid, reservikon bara på kategorins färg', () => {
         expect(brickIkon('🏒', 'sport', true)).toBe('hockey');
         expect(brickIkon('🦄', 'sport', false)).toBe('trophy');
-        expect(brickIkon('🦄', 'sport', true)).toBeNull();
-        // Marknad delar färg med de egna eventens gröna på webben.
-        expect(brickIkon('🦄', 'market', false)).toBeNull();
+        // Gröna kroppar och Marknad (delar färg med de egna eventens gröna på
+        // webben) pekar inte ut någon kategori: Övrigts ikon, aldrig emojin (VADKUL#421).
+        expect(brickIkon('🦄', 'sport', true)).toBe(RESERV_IKON);
+        expect(brickIkon('🦄', 'market', false)).toBe(RESERV_IKON);
     });
 });
