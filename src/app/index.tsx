@@ -1214,6 +1214,8 @@ export default function KartScreen() {
                             lngLat={p.lngLat as LngLat}
                             events={p.events}
                             antal={p.antal}
+                            nuMs={nuMs}
+                            annanDag={öppnaPåDagen !== false}
                             onPress={e => trycktBricka(e.id)}
                         />
                     ))}

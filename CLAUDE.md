@@ -170,9 +170,14 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   i brickan (4 s per bild, 0,8 s övertoning, VADKUL#445 - webbens #410), och
   bildbrickor närmare än droppens bredd slås ihop till en hög på ledarens
   plats (`slåIhopHögar`, webbens #399), räknat i världspunkter vid zoomen.
-  Grannarnas vanliga GL-brickor står kvar under droppen. Kvar mot webben:
-  titelraden saknar tidschipen (#425) - appens titlar har ingen tidsrad
-  alls, och en tidsrad i brickkällan skulle skicka om den var femte minut.
+  Grannarnas vanliga GL-brickor står kvar under droppen. ETIKETTEN under
+  spetsen - titeln och raden med tiden som gul chip, Gratis som grön och
+  "Arrangör · pris" (webbens #425, `lib/bildEtikett`, testad) - ritas i
+  bildbrickans vy, inte i kartans titellager: en tidsrad i brickkällan hade
+  skickat om den var femte minut (blinket i #351). Krockytan
+  `hinder-bildetikett` (källan events-bild) håller undan grannarnas titlar
+  och platsens vanliga titel; ändras etikettens mått ska bilden göras om
+  (etikettLagen.test kontrollerar den).
 - **Döp aldrig något till `Symbol`** (josefanderberg/VADKUL#378, 8/12 2026).
   Appen byggs med React Compiler, som skriver `Symbol.for(...)` i varje
   memoiserad komponent. En import eller funktion som heter `Symbol` skuggar

@@ -10,4 +10,5 @@ export const HINDER_IMAGES: Record<string, ImageRequireSource> = {
     'hinder-halva': require('../../assets/hinder/hinder-halva.png'),
     'hinder-badge': require('../../assets/hinder/hinder-badge.png'),
     'etikett-sparr': require('../../assets/hinder/etikett-sparr.png'),
+    'hinder-bildetikett': require('../../assets/hinder/hinder-bildetikett.png'),
 };

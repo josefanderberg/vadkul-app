@@ -46,6 +46,7 @@
  */
 
 import { TITLE_PLACEMENTS, TITLE_PLACEMENTS_BY_SIDE, type TitleAnchor, type TitlePlacement } from '@vadkul/kontrakt';
+import { BILDETIKETT_B, BILDETIKETT_H } from './bildEtikett';
 
 /** MapLibres ankarnamn - sidan av texten som står på punkten. */
 export type EtikettAnkare = TitleAnchor;
@@ -132,6 +133,8 @@ export const HINDER_BILDER = {
     'hinder-halva': { width: hinderIkon(HINDER_VÄNSTER).width, height: hinderIkon(HINDER_VÄNSTER).height },
     'hinder-badge': { width: hinderIkon(HINDER_BADGE).width, height: hinderIkon(HINDER_BADGE).height },
     'etikett-sparr': { width: SPÄRR_S, height: SPÄRR_S },
+    // Bildbrickans etikett under spetsen (VADKUL#445, lib/bildEtikett).
+    'hinder-bildetikett': { width: BILDETIKETT_B, height: BILDETIKETT_H },
 } as const;
 
 /**

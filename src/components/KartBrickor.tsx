@@ -91,6 +91,7 @@ import {
     type TonPost,
 } from '@/lib/brickCykel';
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
+import { BILDETIKETT_B, BILDETIKETT_TOPP } from '@/lib/bildEtikett';
 import { bySideExpression } from '@vadkul/kontrakt';
 import {
     ETIKETT_LÄGEN,
@@ -253,6 +254,21 @@ const VALD_ANTAL_STIL: SymbolLayerStyle = {
 const VALD_HINDER_VÄNSTER_STIL: SymbolLayerStyle = { ...HINDER_VÄNSTER_STIL, iconSize: VALD_SKALA };
 const VALD_HINDER_HÖGER_STIL: SymbolLayerStyle = { ...HINDER_HÖGER_STIL, iconSize: VALD_SKALA };
 const VALD_HINDER_BADGE_STIL: SymbolLayerStyle = { ...HINDER_BADGE_STIL, iconSize: VALD_SKALA };
+// Bildbrickans etikett under spetsen (VADKUL#445): titeln och chipraden
+// ritas i bildbrickans vy (components/BildBricka), så kartan får en
+// krockyta i samma mått - grannarnas titlar och platsens vanliga titel och
+// kategori viker undan för den. Överkanten strax under koordinaten, som
+// titlarna (lib/bildEtikett.BILDETIKETT_TOPP).
+const BILD_ETIKETT_HINDER_STIL: SymbolLayerStyle = {
+    iconImage: 'hinder-bildetikett',
+    iconSize: 1,
+    iconAnchor: 'top-left',
+    iconOffset: [-BILDETIKETT_B / 2, BILDETIKETT_TOPP],
+    iconPadding: [0],
+    iconAllowOverlap: true,
+    iconIgnorePlacement: false,
+    iconOpacity: 0,
+};
 // textAllowOverlap utan textIgnorePlacement: titeln syns alltid OCH tar sin
 // plats i kollisionen - platsens vanliga etikett på samma ställe faller bort.
 // Den bär spärren (alltid placerad), så platsens titel inte dyker upp en gång
@@ -420,6 +436,7 @@ export function KartBrickor({
                 <Layer type="symbol" id="bild-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="bild-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_HÖGER_STIL} />
                 <Layer type="symbol" id="bild-hinder-badge" beforeId={FÖRSTA_BRICKLAGRET} filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
+                <Layer type="symbol" id="bild-hinder-etikett" beforeId={FÖRSTA_BRICKLAGRET} style={BILD_ETIKETT_HINDER_STIL} />
             </GeoJSONSource>
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
                 är valt - så lagren ligger kvar ovanför brickorna, deras "+N"
