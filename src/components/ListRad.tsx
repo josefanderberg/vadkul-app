@@ -2,10 +2,15 @@
  * En rad i listan under eventkortet - webbens NearbyRow (components/v2/
  * EventCard.tsx) med dess TVÅ layouter:
  *
- *  - MED BILD: bilden kant till kant överst (112 pt, webbens h-28), titeln
- *    OVANPÅ bilden med emojin till vänster och status-, VADKUL- och
- *    kategoribrickan i bildens högerkant, allt på en mörk gradient. Inforaden
- *    (avstånd · plats · tid) under bilden.
+ *  - MED BILD (josefanderberg/VADKUL#424, webbens #427, Josef 9/12: "kanske
+ *    större bild också. sen tycker jag inte den pågår, snart chipen är bra
+ *    placerad ... gratis kan ju också vara med en sådan chip"): bilden 96 pt
+ *    i radens hela höjd kant i kant mot vänster, titeln med symbolen framför
+ *    (två rader), inforaden med TIDEN FÖRST ("19:00", sökradens form) och
+ *    sedan avstånd, plats och pris, och brickraden längst ner (status,
+ *    Gratis som ramad bricka, VADKUL). Ingen kategoritagg - symbolen säger
+ *    det - och ingen pil. Mellan två bildrader ligger ett 8 pt band (#370,
+ *    `band`) så varje event är avgränsat.
  *  - KOMPAKT: bilden längst till vänster i radens HELA höjd, titel +
  *    brickor och inforaden till höger (ägarbeslut 1/12, josefanderberg/
  *    VADKUL#334, Josef: "den bilden ska vara längst åt vänster. täcka 100% av
@@ -49,6 +54,7 @@ import { ärEgetVadkulEvent, type AppEvent } from '@/lib/appEvent';
 import { formatKm } from '@/lib/flerEvent';
 import { kategoriFor } from '@/lib/kategorier';
 import { eventStatus, harBild, markeraTrasigBild, STATUS_BRICKA, sökArrangör, sökTid, tidsHint } from '@/lib/listRad';
+import { normaliseraPris } from '@/lib/skapaEvent';
 import { highlightSegments } from '@/lib/sok';
 
 export function ListRad({
@@ -61,6 +67,7 @@ export function ListRad({
     fråga,
     sökRad = false,
     daterad = false,
+    band = false,
     onPress,
 }: {
     event: AppFeedEvent;
@@ -80,6 +87,8 @@ export function ListRad({
     sökRad?: boolean;
     /** Sökraden utan dagrubrik ovanför (textsöket): tiden bär dagen. */
     daterad?: boolean;
+    /** Bildraden: 8 pt band ovanför (inte på dagens första rad, webbens #370). */
+    band?: boolean;
     onPress: () => void;
 }) {
     // Känd trasig länk vid mount → bildlös direkt (webben: 'fallback').
@@ -97,16 +106,14 @@ export function ListRad({
 
     // KATEGORIN FÖRST i den kompakta raden, före avståndet (VADKUL#334, Josef
     // 1/12: "gärna vilken kategori det är åt vänster om hur långt det är till
-    // eventet") - kortformen, samma ord som under markörerna. Bildlayouten har
-    // den redan på bilden. Sökskärmen (#437) visar symbolen framför titeln i
-    // stället och har en egen inforad (sökInfo nedan).
-    const info = (medKategori: boolean) => (
+    // eventet") - kortformen, samma ord som under markörerna. Bildraden (#427)
+    // och sökskärmen (#437) visar symbolen framför titeln i stället; sökets
+    // inforad är sökInfo nedan.
+    const info = () => (
         <View style={styles.infoRad}>
-            {medKategori ? (
-                <View style={styles.etikett}>
-                    <Text style={styles.etikettText}>{k.kort.toUpperCase()}</Text>
-                </View>
-            ) : null}
+            <View style={styles.etikett}>
+                <Text style={styles.etikettText}>{k.kort.toUpperCase()}</Text>
+            </View>
             <View style={styles.infoPost}>
                 <Ikon namn="plats" storlek={10} färg="#64748b" />
                 <Text style={styles.info} numberOfLines={1}>
@@ -144,7 +151,7 @@ export function ListRad({
             </View>
         );
     };
-    const brickor = (påBild: boolean) => (
+    const brickor = () => (
         <>
             {vadkul ? (
                 <View style={[styles.bricka, styles.vadkulBricka]}>
@@ -156,20 +163,20 @@ export function ListRad({
                     <Text style={[styles.brickText, { color: bricka.färg }]}>{bricka.text.toUpperCase()}</Text>
                 </View>
             ) : null}
-            {/* Kategorins KORTFORM nere till höger på bilden - samma ord som
-                under markörerna på kartan (webben 16/9). Bara i bildlayouten. */}
-            {påBild ? (
-                <View style={[styles.bricka, styles.glasBricka]}>
-                    <Text style={[styles.brickText, styles.glasText]}>{k.kort.toUpperCase()}</Text>
-                </View>
-            ) : null}
         </>
     );
 
     if (medBild) {
+        // WEBBENS #427: bilden | titel, inforad och brickor. Tiden först i
+        // sökradens form, sedan avstånd, plats och pris (Gratis står som
+        // bricka i stället). Platsen är det enda som kortas.
+        const tid = sökTid(e, nuMs, daterad);
+        const pris = normaliseraPris(e.price);
+        const gratis = pris === 'Gratis';
+        const harBrickor = !!bricka || gratis || vadkul;
         return (
-            <Pressable style={({ pressed }) => [styles.rad, pressed && styles.tryckt]} onPress={onPress}>
-                <View style={styles.bildRam}>
+            <Pressable style={({ pressed }) => [styles.bildRad, band && styles.bildRadBand, pressed && styles.tryckt]} onPress={onPress}>
+                <View style={styles.bildRuta}>
                     {!bildFel ? (
                         <Image
                             source={{ uri: e.img }}
@@ -184,21 +191,41 @@ export function ListRad({
                             }}
                         />
                     ) : null}
-                    <View style={styles.bildToning} pointerEvents="none">
-                        {/* Vit platta bakom emojin (Josef 13/10: "så att det är en
-                            vitbakgrund på den, så ser man den tydligare. kanske
-                            lite opacity") - på bildens mörka toning försvann den. */}
-                        <View style={styles.bildEmojiPlatta}>
-                            <SymbolIkon emoji={emoji} category={String(e.category)} storlek={18} textStyle={styles.bildEmoji} />
-                        </View>
-                        <Text style={styles.bildTitel} numberOfLines={1}>{e.title}</Text>
-                        {brickor(true)}
-                    </View>
-                    {boostad ? <BoostStjärna style={styles.bildStjärna} /> : null}
+                    {boostad ? <BoostStjärna liten style={styles.kolumnStjärna} /> : null}
                 </View>
-                <View style={styles.underBild}>
-                    <View style={styles.flex}>{info(false)}</View>
-                    <Text style={styles.chevron}>›</Text>
+                <View style={styles.bildText}>
+                    <View style={styles.bildTitelRad}>
+                        <SymbolIkon emoji={emoji} category={String(e.category)} storlek={15} textStyle={styles.titelSymbol} />
+                        <Text style={styles.bildRadTitel} numberOfLines={2}>{e.title}</Text>
+                    </View>
+                    <View style={styles.bildInfoRad}>
+                        {tid ? <Text style={styles.bildInfoFast} numberOfLines={1}>{tid}</Text> : null}
+                        <View style={styles.infoPost}>
+                            <Ikon namn="plats" storlek={10} färg="#006AA7" />
+                            <Text style={styles.bildInfoFast} numberOfLines={1}>{km != null ? formatKm(km) : 'Okänt avstånd'}</Text>
+                        </View>
+                        {e.locationName ? <Text style={styles.bildInfoPlats} numberOfLines={1}>{e.locationName}</Text> : null}
+                        {pris && !gratis ? <Text style={styles.bildInfoFast} numberOfLines={1}>{pris}</Text> : null}
+                    </View>
+                    {harBrickor ? (
+                        <View style={styles.bildBrickRad}>
+                            {bricka ? (
+                                <View style={[styles.bricka, { backgroundColor: bricka.bg }]}>
+                                    <Text style={[styles.brickText, { color: bricka.färg }]}>{bricka.text.toUpperCase()}</Text>
+                                </View>
+                            ) : null}
+                            {gratis ? (
+                                <View style={[styles.bricka, styles.gratisBricka]}>
+                                    <Text style={[styles.brickText, styles.gratisText]}>GRATIS</Text>
+                                </View>
+                            ) : null}
+                            {vadkul ? (
+                                <View style={[styles.bricka, styles.vadkulBricka]}>
+                                    <Text style={[styles.brickText, styles.vadkulText]}>VADKUL</Text>
+                                </View>
+                            ) : null}
+                        </View>
+                    ) : null}
                 </View>
             </Pressable>
         );
@@ -241,9 +268,9 @@ export function ListRad({
                                 ))
                                 : e.title}
                         </Text>
-                        {brickor(false)}
+                        {brickor()}
                     </View>
-                    {sökRad ? sökInfo() : info(true)}
+                    {sökRad ? sökInfo() : info()}
                 </View>
                 <Text style={styles.chevron}>›</Text>
             </View>
@@ -254,42 +281,24 @@ export function ListRad({
 const KANT = '#e2e8f0';
 
 const styles = StyleSheet.create({
-    rad: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: KANT, backgroundColor: '#f8fafc' },
-    tryckt: { backgroundColor: '#ffffff' },
+    tryckt: { backgroundColor: '#f1f5f9' },
+    /** Bildraden (#427): vit platta, bilden kant i kant och texten bredvid. */
+    bildRad: { flexDirection: 'row', alignItems: 'stretch', minHeight: 96, backgroundColor: '#ffffff' },
+    /** Webbens #370: 8 pt band i hela bredden mellan två event. */
+    bildRadBand: { borderTopWidth: 8, borderTopColor: KANT },
+    /** Webbens w-24 self-stretch: 96 pt i radens hela höjd. */
+    bildRuta: { width: 96, backgroundColor: KANT, overflow: 'hidden' },
+    bildText: { flex: 1, minWidth: 0, justifyContent: 'center', paddingLeft: 12, paddingRight: 14, paddingVertical: 8 },
+    bildTitelRad: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginBottom: 2 },
+    bildRadTitel: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 18, fontWeight: '900', color: '#000000' },
+    bildInfoRad: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, overflow: 'hidden' },
+    bildInfoFast: { flexShrink: 0, fontSize: 11, fontWeight: '700', color: '#64748b' },
+    bildInfoPlats: { flexShrink: 1, minWidth: 0, fontSize: 11, fontWeight: '700', color: '#64748b' },
+    bildBrickRad: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, overflow: 'hidden' },
+    /** Webbens Gratis-bricka: ramad i grönt. */
+    gratisBricka: { borderWidth: 1, borderColor: '#10b981', paddingVertical: 1 },
+    gratisText: { color: '#047857' },
     flex: { flex: 1, minWidth: 0 },
-    bildRam: { height: 112, backgroundColor: KANT, overflow: 'hidden', justifyContent: 'flex-end' },
-    /** Webbens bg-gradient-to-t from-black/75 via-black/35 to-transparent. */
-    bildToning: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 16,
-        paddingTop: 28,
-        paddingBottom: 8,
-        experimental_backgroundImage: 'linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.35) 55%, rgba(0,0,0,0))',
-    },
-    bildEmojiPlatta: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: 'rgba(255,255,255,0.85)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    bildEmoji: { fontSize: 17 },
-    /** Boost-stjärnan uppe till vänster på bilden (webbens top-2 left-2.5). */
-    bildStjärna: { position: 'absolute', top: 8, left: 10 },
-    bildTitel: {
-        flex: 1,
-        minWidth: 0,
-        fontSize: 14,
-        fontWeight: '900',
-        color: '#ffffff',
-        textShadowColor: 'rgba(0,0,0,0.8)',
-        textShadowOffset: { width: 0, height: 1 },
-        textShadowRadius: 2,
-    },
-    underBild: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
     /** Kompakta raden: bildkolumnen kant i kant, ingen luft mellan raderna -
      *  skiljelinjen står på textdelen (kompaktInnehåll), inte över kolumnen. */
     kompakt: { flexDirection: 'row', alignItems: 'stretch', backgroundColor: '#f8fafc' },
@@ -320,8 +329,6 @@ const styles = StyleSheet.create({
     brickText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.6 },
     vadkulBricka: { backgroundColor: '#10b981' },
     vadkulText: { color: '#ffffff' },
-    glasBricka: { backgroundColor: 'rgba(255,255,255,0.25)' },
-    glasText: { color: '#ffffff' },
     infoRad: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     /** Webbens kategorietikett i inforaden (bg-slate-200/80, text-[9px] versalt). */
     etikett: { flexShrink: 0, borderRadius: 999, backgroundColor: 'rgba(226,232,240,0.8)', paddingHorizontal: 6, paddingVertical: 1 },

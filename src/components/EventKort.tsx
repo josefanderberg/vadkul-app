@@ -97,7 +97,7 @@ import { normaliseraPris } from '@/lib/skapaEvent';
 import { kanSättaStjärna } from '@/lib/stjarnor';
 import { useKonto } from '@/lib/kontoContext';
 import { EventChat } from '@/components/EventChat';
-import { EventRad } from '@/components/EventRad';
+import { VäljarRad } from '@/components/ValjarRad';
 import { FlerFran } from '@/components/FlerFran';
 import { Rapportera } from '@/components/Rapportera';
 import { HelskarmsBild } from '@/components/HelskarmsBild';
@@ -1007,7 +1007,7 @@ function Väljarlista({
                 {dagar.map(d => (
                     <DagSektion key={d.offset} offset={d.offset} rubrik={dagar.length > 1}>
                         {d.events.map(e => (
-                            <EventRad key={e.id} event={e} tema="ljus" boostad={ärBoostad(e, boostar, nuMs)} onPress={() => onVälj(e)} />
+                            <VäljarRad key={e.id} event={e} boostad={ärBoostad(e, boostar, nuMs)} onPress={() => onVälj(e)} />
                         ))}
                     </DagSektion>
                 ))}
@@ -1028,7 +1028,7 @@ function Väljarlista({
                         </Pressable>
                         {visaPasserade
                             ? passerade.map(e => (
-                                <EventRad key={e.id} event={e} tema="ljus" dimmad harVarit onPress={() => onVälj(e)} />
+                                <VäljarRad key={e.id} event={e} harVarit onPress={() => onVälj(e)} />
                             ))
                             : null}
                     </>
@@ -1873,9 +1873,10 @@ function FlerEvent({
                             <Text style={styles.dagRubrikText}>Boostade</Text>
                         </View>
                     </View>
-                    {pinnade.map(e => (
+                    {pinnade.map((e, j) => (
                         <ListRad
                             key={`utvald:${e.id}`}
+                            band={j > 0}
                             event={e}
                             km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                             nuMs={nuMs}
@@ -1895,7 +1896,7 @@ function FlerEvent({
                         <ZoomRingRubrik offset={d.offset} antal={ringAntal.get(d.ring) ?? 0} />
                     ) : null}
                     <DagSektion offset={d.offset}>
-                        {d.events.map(e => (
+                        {d.events.map((e, j) => (
                             <ListRad
                                 key={e.id}
                                 event={e}
@@ -1903,6 +1904,7 @@ function FlerEvent({
                                 nuMs={nuMs}
                                 visaBild={bildflödesLäge}
                                 baraMedBild={bildflödesLäge}
+                                band={j > 0}
                                 boostad={ärBoostad(e, boostar, nuMs)}
                                 onPress={() => onVälj(e)}
                             />
