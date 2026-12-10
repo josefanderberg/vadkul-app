@@ -96,6 +96,7 @@ import { BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPl
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
+import { rutaTillParam } from '@/lib/sok';
 import { plattansLästext, plattansVäderOrt, type Punkt } from '@/lib/stadsVader';
 import { useSparade } from '@/lib/sparadeContext';
 import { stadsbyteFlyger, type KartStadsläge } from '@/lib/startstad';
@@ -1494,11 +1495,12 @@ export default function KartScreen() {
                         appens motsvarighet till webbens sökark (sökfält +
                         kategorichips, eventlistan framme direkt, VADKUL#307).
                         Blå prick när kartfiltret är på. ?dag= = kartans dag,
-                        där filterlistan börjar. */}
+                        där filterlistan börjar; ?ruta= = kartans ruta, som
+                        listan håller sig till (VADKUL#447). */}
                     <SokPill
                         filterPå={filter.aktivt}
                         höjd={KNAPP}
-                        onPress={() => { setKvar(null); router.push({ pathname: '/sok', params: { dag: String(offset) } }); }}
+                        onPress={() => { setKvar(null); router.push({ pathname: '/sok', params: { dag: String(offset), ...(ruta ? { ruta: rutaTillParam(ruta) } : {}) } }); }}
                         onBredd={setPillBredd}
                     />
                 </View>

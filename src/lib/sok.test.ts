@@ -6,11 +6,15 @@ import {
     CATEGORY_SEARCH_WORDS,
     findCity,
     highlightSegments,
+    läsRutaParam,
     längreBortStart,
     närmastPerDag,
+    områdetPerDag,
     parseCategoryQuery,
+    rutaTillParam,
     searchCities,
     sokEvent,
+    sökOrigo,
     splitCityFromQuery,
 } from './sok';
 
@@ -77,11 +81,11 @@ describe('webbens nivåer', () => {
         const lista = [e('https://kalender.se/?event=jazz12', 'Morgonbön'), e('t', 'Jazzkväll')];
         expect(sokEvent(lista, 'jazz').map(x => x.id)).toEqual(['t']);
     });
-    it('NÄROMRÅDET först inom nivån (ägarbeslut 21/10)', () => {
+    it('NÄROMRÅDET först, och långt bort följer bara med utan område (VADKUL#447)', () => {
         const växjö = { lat: 56.88, lng: 14.81 };
         const långt = e('sthlm', 'Jazz i Stockholm', { lat: 59.33, lng: 18.06, time: '2026-09-27T10:00:00.000Z' });
         const hemma = e('vxo', 'Kväll med jazz', { lat: 56.87, lng: 14.80 });
-        expect(sokEvent([långt, hemma], 'jazz', 50, växjö).map(x => x.id)).toEqual(['vxo', 'sthlm']);
+        expect(sokEvent([långt, hemma], 'jazz', 50, växjö).map(x => x.id)).toEqual(['vxo']);
         expect(sokEvent([långt, hemma], 'jazz').map(x => x.id)).toEqual(['sthlm', 'vxo']);
     });
 });
@@ -180,7 +184,9 @@ describe('längreBortStart (avdelaren Längre bort, VADKUL#435)', () => {
     const gbg = { ...ev('gbg', 'Lucia på Liseberg'), lat: 57.70, lng: 11.99 };
 
     it('står före första träffen utanför 25 km', () => {
-        const träffar = sokEvent([lund, domkyrkan, teleborg], 'lucia', 50, växjö);
+        // Kartan visar Skåne och Småland - Lund hör till området (#447).
+        const sydSverige = { west: 12.5, south: 55.3, east: 15.5, north: 57.2 };
+        const träffar = sokEvent([lund, domkyrkan, teleborg], 'lucia', 50, växjö, sydSverige);
         expect(träffar.map(e => e.id).at(-1)).toBe('lund');
         expect(längreBortStart(träffar, 'lucia', växjö)).toBe(2);
     });
@@ -197,5 +203,53 @@ describe('längreBortStart (avdelaren Längre bort, VADKUL#435)', () => {
         const träffar = sokEvent([gbg, domkyrkan], 'lucia i göteborg', 50, växjö);
         expect(träffar.map(e => e.id)).toEqual(['gbg']);
         expect(längreBortStart(träffar, 'lucia i göteborg', växjö)).toBe(-1);
+    });
+});
+
+describe('sökskärmen håller sig till området (VADKUL#447)', () => {
+    const nu = new Date(2026, 9, 20, 12, 0);
+    const kl = (dag: number, h: number) => new Date(2026, 9, dag, h, 0).toISOString();
+    const växjö = { lat: 56.8777, lng: 14.8094 };
+    // Kartans ruta över Växjö med omnejd - Alvesta med, Jönköping inte.
+    const rutaVäxjö = { west: 14.5, south: 56.75, east: 15.1, north: 57.0 };
+    const hemma = { ...ev('hemma', 'Hemma', undefined, kl(20, 21)), lat: 56.88, lng: 14.81 };
+    const alvesta = { ...ev('alvesta', 'Alvesta', undefined, kl(20, 18)), lat: 56.90, lng: 14.55 };
+    const jkpg = { ...ev('jkpg', 'Jönköping', undefined, kl(20, 13)), lat: 57.78, lng: 14.16 };
+    const jkpgImorgon = { ...jkpg, id: 'jkpg2', time: kl(21, 10) };
+
+    it('standardlistan tar bara området, inte länets andra ände', () => {
+        const s = områdetPerDag([jkpg, alvesta, hemma, jkpgImorgon], växjö, rutaVäxjö, 0, nu);
+        expect(s.map(x => x.titel)).toEqual(['Idag']);
+        expect(s[0].data.map(e => e.id)).toEqual(['hemma', 'alvesta']);
+    });
+    it('utan ruta räcker närområdet (25 km)', () => {
+        const s = områdetPerDag([jkpg, alvesta, hemma], växjö, null, 0, nu);
+        expect(s[0].data.map(e => e.id)).toEqual(['hemma', 'alvesta']);
+    });
+    it('tomt område från kartans dag = hela underlaget som förut', () => {
+        const s = områdetPerDag([hemma, jkpgImorgon], växjö, rutaVäxjö, 1, nu);
+        expect(s.map(x => x.titel)).toEqual(['Imorgon']);
+        expect(s[0].data.map(e => e.id)).toEqual(['jkpg2']);
+    });
+    it('fria söket: bara området när det har träffar', () => {
+        const a = { ...ev('a', 'Lucia i domkyrkan'), lat: 56.88, lng: 14.81 };
+        const b = { ...ev('b', 'Lucia i Jönköping'), lat: 57.78, lng: 14.16 };
+        expect(sokEvent([b, a], 'lucia', 50, växjö, rutaVäxjö).map(e => e.id)).toEqual(['a']);
+        expect(sokEvent([b], 'lucia', 50, växjö, rutaVäxjö).map(e => e.id)).toEqual(['b']);
+    });
+    it('rutan överlever ?ruta=-paramen, trasiga param ger ingen ruta', () => {
+        expect(läsRutaParam(rutaTillParam([14.5, 56.75, 15.1, 57.0]))).toEqual(rutaVäxjö);
+        expect(läsRutaParam(undefined)).toBeNull();
+        expect(läsRutaParam('1,2,3')).toBeNull();
+        expect(läsRutaParam('a,b,c,d')).toBeNull();
+        expect(läsRutaParam('15,56,14,57')).toBeNull();
+    });
+    it('"nära" = positionen i rutan, annars rutans mitt, utan ruta positionen eller staden', () => {
+        const iRutan = { lat: 56.9, lng: 14.8 };
+        const iGbg = { lat: 57.7, lng: 11.97 };
+        expect(sökOrigo(iRutan, rutaVäxjö, iGbg)).toEqual(iRutan);
+        expect(sökOrigo(iGbg, rutaVäxjö, iGbg)).toEqual({ lat: 56.875, lng: 14.8 });
+        expect(sökOrigo(iGbg, null, växjö)).toEqual(iGbg);
+        expect(sökOrigo(null, null, växjö)).toEqual(växjö);
     });
 });

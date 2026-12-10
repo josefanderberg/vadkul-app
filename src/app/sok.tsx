@@ -57,12 +57,15 @@ import { distanceKm, nearestCity } from '@/lib/regionVal';
 import {
     findCity,
     isFilterQuery,
+    läsRutaParam,
     längreBortStart,
     närmastPerDag,
     normalizeSearchQuery,
+    områdetPerDag,
     parseCategoryQuery,
     searchCities,
     sokEvent,
+    sökOrigo,
     splitCityFromQuery,
     withinCitySearch,
 } from '@/lib/sok';
@@ -75,8 +78,10 @@ export default function SokScreen() {
     const filter = useFilter();
     const nuMs = useNu();
     // ?q= = tillbaka från kortet (← ☰ "Tillbaka till sökningen"); ?dag= =
-    // kartans dag (0 = idag) - filterlistan börjar där.
-    const { q: frånKortet, dag } = useLocalSearchParams<{ q?: string; dag?: string }>();
+    // kartans dag (0 = idag) - filterlistan börjar där; ?ruta= = kartans
+    // ruta - listan håller sig till det området (VADKUL#447).
+    const { q: frånKortet, dag, ruta: rutaParam } = useLocalSearchParams<{ q?: string; dag?: string; ruta?: string }>();
+    const ruta = useMemo(() => läsRutaParam(rutaParam), [rutaParam]);
     const [fråga, setFråga] = useState(frånKortet ?? filter.sökord);
     // Termen som lämnas till kartan när skärmen stängs (#349). Hålls i en ref
     // så stängningen - vilken väg den än tar - läser den senaste.
@@ -108,10 +113,10 @@ export default function SokScreen() {
             : filter;
         return (feed.data ?? []).filter(e => matcharFilter(e, f) && !isEventPast(e, nu));
     }, [feed.data, filter, kategoriSök, sökKategorier]);
-    const nära = minPos ?? city;
+    const nära = useMemo(() => sökOrigo(minPos, ruta, city), [minPos, ruta, city]);
     const träffar = useMemo(
-        () => (filterLista ? [] : sokEvent(underlag, fråga, 50, nära)),
-        [filterLista, underlag, fråga, nära],
+        () => (filterLista ? [] : sokEvent(underlag, fråga, 50, nära, ruta)),
+        [filterLista, underlag, fråga, nära, ruta],
     );
     // Avdelaren "Längre bort" (#435): bara i textsökets rankade lista.
     const längreBort = useMemo(
@@ -120,13 +125,16 @@ export default function SokScreen() {
     );
     const sektioner = useMemo(() => {
         if (filterLista) {
-            const iOrten = sökOrt ? underlag.filter(e => withinCitySearch(e, sökOrt)) : underlag;
-            return närmastPerDag(iOrten, sökOrt ?? minPos ?? city, frånDag);
+            // Ort i söket = ortcirkeln; annars området man är i eller
+            // tittar på, resten av länet bara om där inget finns (#447).
+            return sökOrt
+                ? närmastPerDag(underlag.filter(e => withinCitySearch(e, sökOrt)), sökOrt, frånDag)
+                : områdetPerDag(underlag, nära, ruta, frånDag);
         }
         // Textsöket får EN rubriklös sektion - rankningens ordning ska inte
         // brytas av daggrupper.
         return träffar.length > 0 ? [{ titel: '', data: träffar }] : [];
-    }, [filterLista, sökOrt, underlag, minPos, city, frånDag, träffar]);
+    }, [filterLista, sökOrt, underlag, nära, ruta, frånDag, träffar]);
     const städer = searchCities(fråga);
     const markera = sökText || q;
 
@@ -138,7 +146,7 @@ export default function SokScreen() {
             kategorier: kategoriSök ? sökKategorier : null,
             retur: {
                 etikett: 'Tillbaka till sökningen',
-                href: { pathname: '/sok', params: { q: fråga, dag: String(frånDag) } },
+                href: { pathname: '/sok', params: { q: fråga, dag: String(frånDag), ...(rutaParam ? { ruta: rutaParam } : {}) } },
             },
         });
         router.dismissTo('/');
