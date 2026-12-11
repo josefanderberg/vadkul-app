@@ -39,6 +39,11 @@ describe('bildRad (webbens labelTimeWithInfo för bildbrickan, #425)', () => {
         expect(klockslag(e)).toBe('19:00');
         expect(bildRad(e, NU, true)).toEqual({ chip: '19:00', gratis: false, efter: '' });
     });
+    it('idag (VADKUL#449): öppen på dagen ger klockslaget, snart vinner', () => {
+        expect(bildRad({ ...om(180), hostName: 'Pustervik', price: '160:-' }, NU, true))
+            .toEqual({ chip: '21:00', gratis: false, efter: 'Pustervik · 160 kr' });
+        expect(bildRad({ ...om(47), price: 'Gratis' }, NU, true)).toEqual({ chip: 'om 45 min', gratis: true, efter: '' });
+    });
     it('ingen rad utan något att visa', () => {
         expect(bildRad(om(400), NU, false)).toBeNull();
     });

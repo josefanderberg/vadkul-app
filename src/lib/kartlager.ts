@@ -133,8 +133,8 @@ export interface BrickVal {
      *  - samma guldbricka + lyftning som stjärnan (webbens boostedRep,
      *  Josef 4/11: "så de syns ännu längre"). */
     boostar?: Boostar;
-    /** Kartan visar en annan dag än idag: de populära och de bästa i bild
-     *  får klockslaget som chip (lib/brickRad, webbens #389/#393). */
+    /** Dagens öppna: de populära och de bästa i bild får klockslaget som
+     *  chip (lib/brickRad, webbens #389/#393, även idag sedan VADKUL#449). */
     öppna?: ÖppnaPåDagen;
 }
 

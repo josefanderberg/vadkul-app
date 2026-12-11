@@ -7,9 +7,9 @@
  * finns från en tidigare start läses inte om. Mappen heter efter bakningen,
  * så en ny bakning börjar om och gamla mappar rensas.
  *
- * Tidsarket klipps direkt (idag behövs det); klockarket bara när kartan
- * visar en annan dag än idag (`medKlocka`) - de populära och de bästa i
- * bild får klockslaget som chip då. Chipen registreras i skala 2 (webbens
+ * Båda arken klipps direkt: de populära och de bästa i bild får klockslaget
+ * som chip även idag sedan VADKUL#449 (förut klipptes klockarket först när
+ * kartan visade en annan dag). Chipen registreras i skala 2 (webbens
  * CHIP_PIXEL_RATIO), så de blir 17 pt höga som på webben. Gratis och den
  * genomskinliga bildplatsen är vanliga assets (CHIP_FASTA) och finns från
  * start; ett chip som inte klippts än syns inte i raden, texten gör det.
@@ -76,10 +76,10 @@ async function klippArk(ark: Ark): Promise<Record<string, ChipBild>> {
     return ut;
 }
 
-export function useChipBilder(medKlocka: boolean): Readonly<Record<string, ChipBild>> {
+export function useChipBilder(): Readonly<Record<string, ChipBild>> {
     const [bilder, setBilder] = useState<Readonly<Record<string, ChipBild>>>({});
-    // Varje ark klipps EN gång per montering, även när medKlocka växlar - två
-    // körningar av samma ark hade skrivit samma filer samtidigt.
+    // Varje ark klipps EN gång per montering - två körningar av samma ark
+    // hade skrivit samma filer samtidigt.
     const startade = useRef(new Set<Ark>());
     const monterad = useRef(true);
     useEffect(() => {
@@ -87,7 +87,7 @@ export function useChipBilder(medKlocka: boolean): Readonly<Record<string, ChipB
         return () => { monterad.current = false; };
     }, []);
     useEffect(() => {
-        const behövs: Ark[] = medKlocka ? ['tid', 'klocka'] : ['tid'];
+        const behövs: Ark[] = ['tid', 'klocka'];
         for (const ark of behövs) {
             if (startade.current.has(ark)) continue;
             startade.current.add(ark);
@@ -96,6 +96,6 @@ export function useChipBilder(medKlocka: boolean): Readonly<Record<string, ChipB
                 // Chipen uteblir - raden står som text; nästa montering försöker igen.
                 .catch(() => { startade.current.delete(ark); });
         }
-    }, [medKlocka]);
+    }, []);
     return bilder;
 }

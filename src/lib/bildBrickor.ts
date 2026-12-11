@@ -7,9 +7,10 @@
  *  - apps/web/src/components/v2/v2MapLabel.ts: labelTimeLeft soon (#270).
  *
  * En bricka är ÖPPEN och visar eventets bild när eventet pågår eller börjar
- * inom 2 h (idag), eller - när kartan visar en annan dag än idag - när det är
- * 🔥-populärt eller bland de högst rankade i kartans bild (upp till fem, de
- * populära inräknade). Bara från stadszoom (13): utzoomat är det vanliga
+ * inom 2 h, eller när det är 🔥-populärt eller bland de högst rankade i
+ * kartans bild (upp till fem, de populära inräknade) - på andra dagar, och
+ * sedan VADKUL#449 även idag (Josef 11/12: "det funkar ju inte nu när man är
+ * på idag"). Bara från stadszoom (13): utzoomat är det vanliga
  * symbolbrickor. Den valda brickan har alltid sin bild (lib/valdBild).
  *
  * Appens brickor är förbakade bilder, så bilden ritas som en vy på kartan
@@ -36,8 +37,8 @@ const POP_RESERV = 40;
  */
 export const BILDBRICKOR_MAX = 12;
 
-/** Webbens OpenOnDay: false = idag (bara snart-regeln), annars de populära
- *  plus de valda id:na. */
+/** Webbens OpenOnDay: false = bara snart-regeln, annars de populära plus de
+ *  valda id:na. Kartan skickar alltid mängden (VADKUL#449). */
 export type ÖppnaPåDagen = false | ReadonlySet<string>;
 
 export function bilderVidZoom(zoom: number | null | undefined): boolean {
@@ -55,7 +56,7 @@ export function ärSnart(e: Pick<AppFeedEvent, 'time' | 'hasSpecificTime'>, nuMs
     return kvar <= SNART_MS;
 }
 
-/** Webbens isOpenOnDay: populära alltid, valda id:n också - bara på andra dagar. */
+/** Webbens isOpenOnDay: populära alltid, valda id:n också. */
 export function öppenPåDagen(e: Pick<AppFeedEvent, 'id' | 'pop'>, öppna: ÖppnaPåDagen): boolean {
     if (öppna === false) return false;
     return e.pop === true || öppna.has(e.id);

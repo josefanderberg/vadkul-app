@@ -2,8 +2,8 @@
  * BILDBRICKAN (josefanderberg/VADKUL#443, Josef 9/12: "ser inga
  * bildeventmarkörer"). Appens del av webbens bildbrickor (#383/#389/#393/
  * #404/#407/#411): en tänd bricka vars event pågår eller börjar snart, eller
- * på en annan dag är populärt eller bland de bästa i bild, visar eventets
- * bild. Vilka det blir räknar lib/bildBrickor (testad).
+ * är populärt eller bland de bästa i bild (även idag sedan VADKUL#449), visar
+ * eventets bild. Vilka det blir räknar lib/bildBrickor (testad).
  *
  * Som den valda (components/ValdBild, #418): en vy på kartan (MapLibre RN
  * Marker) ovanpå platsens vanliga GL-bricka, eftersom ett foto inte kan ritas
@@ -22,7 +22,7 @@
  *
  * ETIKETTEN MED CHIPEN (VADKUL#445, webbens #377/#414/#425): under spetsen
  * står titeln för den bild som syns och en rad med tiden som gul chip ("om
- * 45 min", på andra dagar klockslaget), Gratis som grön chip och "Arrangör ·
+ * 45 min", annars klockslaget), Gratis som grön chip och "Arrangör ·
  * pris" (lib/bildEtikett, testad). Den ritas här i vyn, inte i kartans
  * titellager: krockytan i KartBrickor (events-bild) håller undan grannarnas
  * titlar och platsens vanliga titel, och tiden räknas om med `nuMs` utan att
@@ -40,7 +40,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import { BildDroppe } from './BildDroppe';
-import { BILD_STEG_MS, BILD_TONING_MS } from '@/lib/bildBrickor';
+import { BILD_STEG_MS, BILD_TONING_MS, öppenPåDagen, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import {
     BILDETIKETT_B, BILDETIKETT_TOPP, CHIP_GRATIS_BG, CHIP_GRATIS_BLÄCK, CHIP_KANT, CHIP_TID_BG, CHIP_TID_BLÄCK,
     ETIKETT_RAD_FÄRG, bildRad,
@@ -67,7 +67,7 @@ export const BildBricka = memo(function BildBricka({
     events,
     antal,
     nuMs,
-    annanDag,
+    öppna,
     läge = 'under',
     onPress,
 }: {
@@ -80,8 +80,9 @@ export const BildBricka = memo(function BildBricka({
     antal: number;
     /** Klockan (kartskärmens minuttick) - tidschipet räknas om med den. */
     nuMs: number;
-    /** Kartan visar en annan dag än idag: chipet är klockslaget. */
-    annanDag: boolean;
+    /** Dagens öppna (de populära och de bästa i bild, VADKUL#393/#449): de
+     *  som inte börjar snart får klockslaget som chip. */
+    öppna: ÖppnaPåDagen;
     /** Var etiketten står (lib/bildEtikettLage). */
     läge?: EtikettLäge;
     onPress: (e: AppFeedEvent) => void;
@@ -103,7 +104,7 @@ export const BildBricka = memo(function BildBricka({
     const aktuell = events[steg % Math.max(1, events.length)] ?? events[0];
     const källor = useMemo(() => valdBildKällor(aktuell?.img), [aktuell?.img]);
     if (!aktuell || !källor) return null;
-    const rad = bildRad(aktuell, nuMs, annanDag);
+    const rad = bildRad(aktuell, nuMs, öppenPåDagen(aktuell, öppna));
     const justera = läge === 'hoger' ? 'flex-start' : läge === 'vanster' ? 'flex-end' : 'center';
     const textJustering = läge === 'hoger' ? 'left' : läge === 'vanster' ? 'right' : 'center';
     const droppe = (

@@ -157,8 +157,9 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
 - **Bildbrickorna är webbens** (josefanderberg/VADKUL#443, 9/12 2026, Josef:
   "ser inga bildeventmarkörer"; webbens #383/#389/#393/#404/#407/#411). Från
   zoom 13 visar en tänd bricka eventets bild när det pågår eller börjar inom
-  2 h, och på andra dagar än idag när det är populärt eller bland de fem
-  högst rankade i kartans bild (appflödets `rs`, aggregatets `ps ?? rs`).
+  2 h, och när det är populärt eller bland de fem högst rankade i kartans
+  bild (appflödets `rs`, aggregatets `ps ?? rs`) - på alla dagar, även idag
+  sedan VADKUL#449.
   Reglerna är en port i `lib/bildBrickor` (testad, webbfilerna i
   huvudkommentaren). Bilden är en vy på kartan (`components/BildBricka`,
   samma droppe som den valda i `components/BildDroppe`) ovanpå platsens
@@ -186,8 +187,9 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
 - **Tidsraden under titlarna är webbens** (josefanderberg/VADKUL#446, webbens
   #270/#383/#389/#393/#415/#419/#425). Under varje titel: det som pågår
   eller börjar inom 2 h har tiden som GUL CHIP, Gratis som GRÖN CHIP och
-  sedan bara ett pris som inte är gratis; 2-5 h står "om 3 h" ljusgrått; på
-  andra dagar får de populära och de bästa i bild klockslaget som chip.
+  sedan bara ett pris som inte är gratis; 2-5 h står "om 3 h" ljusgrått; de
+  populära och de bästa i bild som inte börjar snart får klockslaget som chip
+  (på alla dagar, även idag sedan VADKUL#449).
   Raden räknas i `lib/brickRad` (testad) och står i brickans egenskaper
   (chip, gratisChip, rad, radGul, harRad). Titellagrens text är ett
   format-uttryck med chipen som BILDER (`lib/titelUttryck`, testat med
@@ -198,7 +200,7 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   femminuterssteg ligger i TVÅ ARK (EAS Update tar HÖGST 1000 bilder per
   uppdatering - 316 lösa chip gav 1199 och nekades 9/12) som
   `lib/useChipBilder` klipper ut till cachemappen och registrerar i skala 2
-  (webbens CHIP_PIXEL_RATIO); klockarket bara när kartan visar en annan dag.
+  (webbens CHIP_PIXEL_RATIO); båda arken direkt (klockslagen behövs idag).
   Gratis och den genomskinliga bildplatsen (chip:none) är vanliga bilder som
   finns från start. Ett klockslag utanför stegen står som gul text. Inget npm-script (OTA-avtrycket). Brickor med
   rad får bara de raka titellägena (#415). Den valda har sin inforad

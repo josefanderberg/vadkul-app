@@ -70,18 +70,18 @@ export interface BildRad {
 }
 
 /**
- * Webbens labelTimeWithInfo för en bildbricka (`big`): idag tidschipet när
- * eventet pågår eller börjar snart; på andra dagar (`annanDag`, eventet är
- * öppet som populärt eller bland de bästa) klockslaget. Sedan Gratis och
- * "Arrangör · pris". null = ingen rad.
+ * Webbens labelTimeWithInfo för en bildbricka (`big`): tidschipet när
+ * eventet pågår eller börjar snart, annars klockslaget när det är öppet på
+ * dagen (`öppenPåDagen`: populärt eller bland de bästa i bild - även idag
+ * sedan VADKUL#449). Sedan Gratis och "Arrangör · pris". null = ingen rad.
  */
 export function bildRad(
     e: Pick<AppFeedEvent, 'time' | 'hasSpecificTime' | 'hostName' | 'price'>,
     nuMs: number,
-    annanDag: boolean,
+    öppenPåDagen: boolean,
 ): BildRad | null {
     const tid = tidKvar(e, nuMs);
-    const chip = tid?.snart ? tid.text : annanDag ? klockslag(e) : '';
+    const chip = tid?.snart ? tid.text : öppenPåDagen ? klockslag(e) : '';
     const värd = (e.hostName ?? '').replace(/\s+/g, ' ').trim();
     const pris = normaliseraPris(e.price) ?? '';
     const gratis = pris === 'Gratis';

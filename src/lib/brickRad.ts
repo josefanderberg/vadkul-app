@@ -9,8 +9,9 @@
  *    vara i en chip"): det som pågår eller börjar inom 2 h får tiden som GUL
  *    CHIP, Gratis som GRÖN CHIP och sedan bara ett pris som inte är gratis -
  *    brickor utan bild visar inte arrangören;
- *  - #389/#393: på andra dagar än idag får de populära och de bästa i bild
- *    klockslaget som chip.
+ *  - #389/#393: de populära och de bästa i bild får klockslaget som chip
+ *    (på andra dagar, och sedan VADKUL#449 även idag när de inte börjar
+ *    snart).
  * Chipen är förbakade bilder (scripts/baka-chip.mjs, lib/chipBilder.generated;
  * texterna i lib/chipTexter.generated)
  * som titellagren sätter in i texten (components/KartBrickor). Ett klockslag

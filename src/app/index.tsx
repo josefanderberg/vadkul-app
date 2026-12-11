@@ -627,18 +627,22 @@ export default function KartScreen() {
     // fick annars hela brickkällan att ritas om (alla brickor blinkade) och
     // multibrickorna att börja om på första bilden. Den valda platsen är en
     // egen bricka som kartan ritar överst (lib/kartlager.valdPlats).
-    // ÖPPNA PÅ ANDRA DAGAR (webbens #389/#393, lib/bildBrickor): de populära
-    // och de högst rankade i kartans bild. De får klockslaget som chip under
-    // titeln (#446, lib/brickRad) och bild från stadszoom (#443). Mängden
-    // byggs om bara när id:na byts (strängnyckel), så en panorering som
-    // inte ändrar urvalet inte bygger om brickorna.
+    // ÖPPNA PÅ DAGEN (webbens #389/#393, lib/bildBrickor): de populära och de
+    // högst rankade i kartans bild. De får klockslaget som chip under titeln
+    // (#446, lib/brickRad) och bild från stadszoom (#443). ÄVEN IDAG sedan
+    // VADKUL#449 (Josef 11/12: "det funkar ju inte nu när man är på idag ...
+    // Men sen visas inte den extra infon tid och pris på apparna"): det som
+    // pågår eller börjar inom 2 h har kvar sin "om 45 min", passerade räknas
+    // inte (nuMs räknar om urvalet). Mängden byggs om bara när id:na byts
+    // (strängnyckel), så en panorering som inte ändrar urvalet inte bygger
+    // om brickorna.
     const dagensBästaNyckel = useMemo(
-        () => (offset === 0 ? '' : dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)).join('\n')),
-        [offset, kartPeriod, ruta, nuMs],
+        () => dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)).join('\n'),
+        [kartPeriod, ruta, nuMs],
     );
     const öppnaPåDagen = useMemo<ÖppnaPåDagen>(
-        () => (offset === 0 ? false : new Set(dagensBästaNyckel.split('\n').filter(Boolean))),
-        [offset, dagensBästaNyckel],
+        () => new Set(dagensBästaNyckel.split('\n').filter(Boolean)),
+        [dagensBästaNyckel],
     );
     const platser = useMemo(
         () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: öppnaPåDagen }),
@@ -737,8 +741,8 @@ export default function KartScreen() {
     };
     // BILDBRICKORNA (VADKUL#443, lib/bildBrickor - webbens #383/#389/#393/
     // #404/#411): från stadszoom visar de tända brickor vars event pågår
-    // eller börjar inom 2 h eventets bild; på andra dagar än idag de
-    // populära och de bästa i kartans bild (upp till fem). Bilden är en vy
+    // eller börjar inom 2 h eventets bild, och de populära och de bästa i
+    // kartans bild (upp till fem, även idag sedan #449). Bilden är en vy
     // ovanpå GL-brickan (components/BildBricka), krockytorna ritas i
     // KartBrickor. Brickkällan rörs inte (#187).
     const bilderPå = bilderVidZoom(zoom);
@@ -850,8 +854,8 @@ export default function KartScreen() {
     const emojiBrickor = useEmojiBrickor(önskadeBilder, förladdadeBilder);
     // Chipen i titlarnas tidsrad (#446): Gratis och bildplatsen som vanliga
     // bilder, tidschipen och klockslagen utklippta ur sina ark (lib/useChipBilder)
-    // - klockarket bara när kartan visar en annan dag.
-    const chipBilder = useChipBilder(offset > 0);
+    // - båda arken direkt, klockslagen behövs även idag (VADKUL#449).
+    const chipBilder = useChipBilder();
     const kartBilder = useMemo(
         () => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA, ...chipBilder, ...emojiBrickor.bilder }),
         [emojiBrickor.bilder, chipBilder],
@@ -1332,7 +1336,7 @@ export default function KartScreen() {
                             events={p.events}
                             antal={p.antal}
                             nuMs={nuMs}
-                            annanDag={öppnaPåDagen !== false}
+                            öppna={öppnaPåDagen}
                             läge={bildLägen.get(p.nyckel) ?? 'under'}
                             onPress={e => trycktBricka(e.id)}
                         />
