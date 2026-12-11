@@ -66,10 +66,12 @@ import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
-import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring } from '@/lib/kartlager';
+import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring, type BrickProps } from '@/lib/kartlager';
+import { delaUnderlag, samla } from '@/lib/inzoomPlatser';
+import { useKlockaNärSynlig, useSammaLista } from '@/lib/useStillaUnderlag';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
-import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan } from '@/lib/kartFilter';
+import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, OPT_IN_KARTA_MIN_ZOOM, optInPåKartan } from '@/lib/kartFilter';
 import { kartansSökträffar } from '@/lib/kartSok';
 import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kartBanner';
 import { hoppDag, hoppPanorering, hoppStad, prenumereraKartHopp, taKartHopp, type HoppRetur, type KartHopp } from '@/lib/kartHopp';
@@ -131,6 +133,18 @@ interface HistorikPost {
 
 /** Prickens radie (webbens DOT_RADIUS_EXPR): lite större ju närmare man är. */
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
+/** Prickarnas stil - samma objekt vid varje rendering, så källorna inte
+ *  ritas om med kartskärmen (VADKUL#454). */
+const PRICK_STIL = {
+    circleRadius: PRICK_RADIE_UTTRYCK,
+    circleColor: ['get', 'farg'] as unknown as Expression,
+    circleStrokeColor: '#ffffff',
+    circleStrokeWidth: 1.5,
+    circleOpacity: ['case', ['get', 'past'], 0.5, 1] as unknown as Expression,
+    circleStrokeOpacity: ['case', ['get', 'past'], 0.45, 0.9] as unknown as Expression,
+};
+/** Inzoom-lägets del innan det räknats fram (inga platser). */
+const INGA_PLATSER: GeoJSON.FeatureCollection<GeoJSON.Point, BrickProps> = { type: 'FeatureCollection', features: [] };
 
 export default function KartScreen() {
     const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
@@ -192,29 +206,57 @@ export default function KartScreen() {
             : eventIPeriod(e.time, offset, längd, idag) || synligVarjeDag(e, boostar, nuMs, idagMs)),
         [sökAktiv, offset, längd, idag, boostar, nuMs, idagMs],
     );
-    const iPeriod = useMemo(() => filtrerade.filter(visasIPerioden), [filtrerade, visasIPerioden]);
+    // Samma lista så länge eventen är desamma (VADKUL#454, lib/
+    // useStillaUnderlag): perioden filtreras om varje minut, men det som hänger
+    // på listan - platserna, högarna, molnen - byggs bara om när den ändrats.
+    const iPeriod = useSammaLista(useMemo(() => filtrerade.filter(visasIPerioden), [filtrerade, visasIPerioden]));
     // KYRKAN, PRO OCH KORPEN INZOOMAT (VADKUL#253, webbens #240, lib/
     // kartFilter): från zoom 13 (VADKUL#386) ritar kartan även de tre källorna, som
     // om de vore ikryssade. Bara kartans brickor och prickar, molnen och
     // platsens grupp (väljarlistan, +N) läser kartUnderlag/kartPeriod. Listan
     // i kortet, plattans siffror, prompten, bannrarna och Nästa går genom
     // filtrerade/iPeriod som förut. Utzoomat är det exakt filtrerade/iPeriod
-    // (samma referens), och det beror bara på om gränsen är passerad - inte på
-    // varje zoomsteg - så brickorna byggs om en gång när gränsen passeras.
+    // (samma referens).
+    // GRÄNSEN BYGGER INGET (VADKUL#454, Josef 11/12: "Det laggar fortfarande
+    // för mycket på kartan på appen"): förut räknades underlaget om när zoomen
+    // passerade 13, och då byggdes hela landets platser och prickar om vid
+    // varje passage - in och ut. Nu räknas inzoom-läget fram oberoende av
+    // zoomen, så snart kartan stannat en nivå före gränsen (sedan står det
+    // kvar), och gränsen byter bara vilket läge som visas (lib/inzoomPlatser).
     const inzoom = optInPåKartan(zoom);
+    const [inzoomVarm, setInzoomVarm] = useState(false);
+    if (!inzoomVarm && zoom !== null && zoom >= OPT_IN_KARTA_MIN_ZOOM - 1) setInzoomVarm(true);
+    const varm = inzoomVarm || inzoom;
     const inzoomFilter = useMemo(() => medInzoomKällor(filter), [filter]);
     // Under en sökning tar inzoom-källorna samma sökning (webbens
     // mapEventsFor på searchFilteredEvents) - kyrkan visar bara sina träffar.
-    const kartUnderlag = useMemo(
-        () => (sökAktiv && inzoom
-            ? kartansSökträffar(feed.data ?? [], filter.sökord, inzoomFilter) ?? filtrerade
-            : kartansUrval(inzoom, filtrerade, feed.data ?? [], e => matcharFilter(e, inzoomFilter))),
-        [sökAktiv, inzoom, filtrerade, feed.data, filter.sökord, inzoomFilter],
+    const överUnderlag = useMemo(
+        () => (!varm
+            ? null
+            : sökAktiv
+                ? kartansSökträffar(feed.data ?? [], filter.sökord, inzoomFilter) ?? filtrerade
+                : kartansUrval(true, filtrerade, feed.data ?? [], e => matcharFilter(e, inzoomFilter))),
+        [varm, sökAktiv, filtrerade, feed.data, filter.sökord, inzoomFilter],
     );
-    const kartPeriod = useMemo(
-        () => (kartUnderlag === filtrerade ? iPeriod : kartUnderlag.filter(visasIPerioden)),
-        [kartUnderlag, filtrerade, iPeriod, visasIPerioden],
-    );
+    // Det inzoom-läget lägger till. Perioden räknas om varje minut (useNu), så
+    // bara tillägget filtreras då - inte hela flödet en gång till. Saknas
+    // något av listans underlag i inzoom-läget (en sökning kan rangordna om)
+    // räknas läget fram helt.
+    const inzoomTillägg = useMemo(() => {
+        if (överUnderlag === null || överUnderlag === filtrerade) return null;
+        const iFiltrerade = new Set(filtrerade);
+        const tillägg = överUnderlag.filter(e => !iFiltrerade.has(e));
+        return { tillägg, helt: filtrerade.length + tillägg.length !== överUnderlag.length };
+    }, [överUnderlag, filtrerade]);
+    const överPeriod = useSammaLista(useMemo(() => {
+        if (överUnderlag === null) return null;
+        if (!inzoomTillägg) return iPeriod;
+        if (inzoomTillägg.helt) return överUnderlag.filter(visasIPerioden);
+        const extra = inzoomTillägg.tillägg.filter(visasIPerioden);
+        return extra.length > 0 ? [...iPeriod, ...extra] : iPeriod;
+    }, [överUnderlag, inzoomTillägg, iPeriod, visasIPerioden]));
+    const kartUnderlag = inzoom && överUnderlag ? överUnderlag : filtrerade;
+    const kartPeriod = inzoom && överPeriod ? överPeriod : iPeriod;
     /** Platsens grupp en annan dag än den visade (listraden, Nästa-dagbytet):
      *  som kartans bricka räknar den, alltså med källorna inzoomat. */
     const kartansDag = (o: number, l: number) => kartUnderlag.filter(e => eventIPeriod(e.time, o, l));
@@ -648,11 +690,37 @@ export default function KartScreen() {
         () => new Set(dagensBästaNyckel.split('\n').filter(Boolean)),
         [dagensBästaNyckel],
     );
-    const platser = useMemo(
-        () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: BARA_POPULÄRA }),
-        [kartPeriod, nuMs, ärSparad, stjärnmärkta, boostar],
+    // Båda lägena på en gång (VADKUL#454, lib/inzoomPlatser): gränsen vid zoom
+    // 13 byter bara referens. De gemensamma platserna följer klockan, och av
+    // de platser källorna ändrar bara det visade lägets del - den andra står
+    // still tills gränsen passeras (lib/useStillaUnderlag), så minuten kostar
+    // som förut. Uppslaget per id täcker båda lägenas event.
+    const delning = useMemo(() => delaUnderlag(iPeriod, överPeriod), [iPeriod, överPeriod]);
+    const visarÖver = inzoom && delning.överBerörda !== null;
+    const underNu = useKlockaNärSynlig(nuMs, !visarÖver);
+    const överNu = useKlockaNärSynlig(nuMs, visarÖver);
+    const gemensamma = useMemo(
+        () => byggBrickor(delning.orörda, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: BARA_POPULÄRA }),
+        [delning, nuMs, ärSparad, stjärnmärkta, boostar],
     );
-    const perId = useMemo(() => eventPerId(kartPeriod), [kartPeriod]);
+    const underDel = useMemo(
+        () => byggBrickor(delning.underBerörda, { nowMs: underNu, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: BARA_POPULÄRA }),
+        [delning, underNu, ärSparad, stjärnmärkta, boostar],
+    );
+    const överDel = useMemo(
+        () => (delning.överBerörda
+            ? byggBrickor(delning.överBerörda, { nowMs: överNu, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: BARA_POPULÄRA })
+            : null),
+        [delning, överNu, ärSparad, stjärnmärkta, boostar],
+    );
+    const platser = useMemo(
+        () => (visarÖver && överDel ? samla(gemensamma, överDel) : samla(gemensamma, underDel)),
+        [visarÖver, gemensamma, underDel, överDel],
+    );
+    const perId = useMemo(
+        () => eventPerId(överPeriod && överPeriod !== iPeriod ? [...iPeriod, ...överPeriod] : iPeriod),
+        [iPeriod, överPeriod],
+    );
     // +N RÄKNAR NER (VADKUL#190, webbens visitedOrderRef): ordningen man valt
     // eventen på den valda platsen. Härleds ur valet under renderingen
     // (Reacts "justera state när indata ändras"; bläddraTill ger samma objekt
@@ -751,7 +819,9 @@ export default function KartScreen() {
     // ovanpå GL-brickan (components/BildBricka), krockytorna ritas i
     // KartBrickor. Brickkällan rörs inte (#187).
     const bilderPå = bilderVidZoom(zoom);
-    const högFör = useMemo(() => högPerBricka(kartPeriod), [kartPeriod]);
+    // Bildbrickorna finns bara från zoom 13 (BILDBRICKA_MIN_ZOOM), alltså
+    // alltid i inzoom-läget: högarna byggs på det och rörs inte av gränsen.
+    const högFör = useMemo(() => högPerBricka(överPeriod ?? iPeriod), [överPeriod, iPeriod]);
     const bildPlatser = useMemo(() => {
         if (!bilderPå) return [];
         const tända = [...brickor.features, ...hål.features].map(f => ({
@@ -817,9 +887,26 @@ export default function KartScreen() {
     }, [bildPlatser, brickor, hål]);
     // Platserna byggs om varje minut (nuMs) - prickarna bara när något
     // synligt ändrats (lib/kartUrval.prickNyckel).
-    const prickNyckeln = useMemo(() => prickNyckel(platser), [platser]);
+    // TRE PRICKKÄLLOR (VADKUL#454): de gemensamma platserna på alla zoomar,
+    // och de platser kyrkan, PRO och Korpen ändrar i två källor som kartan
+    // själv tänder och släcker vid zoom 13 (lagrens maxzoom/minzoom) - inget
+    // skickas om till den native kartan när gränsen passeras. Datan går som
+    // färdig STRÄNG (som brickorna i KartBrickor): GeoJSONSource gör annars
+    // JSON.stringify på hela landets prickar vid varje rendering.
+    const prickNyckelGemensam = useMemo(() => prickNyckel(gemensamma), [gemensamma]);
+    const prickNyckelUnder = useMemo(() => prickNyckel(underDel), [underDel]);
+    const prickNyckelÖver = useMemo(() => prickNyckel(överDel ?? INGA_PLATSER), [överDel]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const prickar = useMemo(() => byggPrickar(platser), [prickNyckeln]);
+    const prickarGemensam = useMemo(() => JSON.stringify(byggPrickar(gemensamma)), [prickNyckelGemensam]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const prickarUnder = useMemo(() => JSON.stringify(byggPrickar(underDel)), [prickNyckelUnder]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const prickarÖver = useMemo(() => JSON.stringify(byggPrickar(överDel ?? INGA_PLATSER)), [prickNyckelÖver]);
+    // Prickarna i det visade läget - trycket prövar dem (träffPåKartan). Byggs
+    // som källorna bara när något synligt ändrats.
+    const prickNyckelVisad = visarÖver ? prickNyckelÖver : prickNyckelUnder;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const prickar = useMemo(() => byggPrickar(platser), [prickNyckelGemensam, prickNyckelVisad, visarÖver]);
     // Den valda platsen kan ligga utanför urvalet (en prick): pricken göms då
     // under den valda brickan. Bara DET id:t följer valet, så ett byte inom
     // urvalet rör inte prickfiltret.
@@ -1317,20 +1404,18 @@ export default function KartScreen() {
                         kategorins färg med vit ring, passerade dämpade till
                         hälften. Monteras FÖRE brickornas källa så lagret
                         ligger under brickor och etiketter. */}
-                    <GeoJSONSource id="prickar" data={prickar}>
-                        <Layer
-                            type="circle"
-                            id="event-prickar"
-                            filter={dolda}
-                            style={{
-                                circleRadius: PRICK_RADIE_UTTRYCK,
-                                circleColor: ['get', 'farg'] as unknown as Expression,
-                                circleStrokeColor: '#ffffff',
-                                circleStrokeWidth: 1.5,
-                                circleOpacity: ['case', ['get', 'past'], 0.5, 1] as unknown as Expression,
-                                circleStrokeOpacity: ['case', ['get', 'past'], 0.45, 0.9] as unknown as Expression,
-                            }}
-                        />
+                    <GeoJSONSource id="prickar" data={prickarGemensam}>
+                        <Layer type="circle" id="event-prickar" filter={dolda} style={PRICK_STIL} />
+                    </GeoJSONSource>
+                    {/* Platserna kyrkan, PRO och Korpen ändrar (VADKUL#454):
+                        utan dem under zoom 13, med dem från 13. Alltid
+                        monterade - tomma utan sådana platser - så lagren
+                        ligger kvar under brickorna. */}
+                    <GeoJSONSource id="prickar-under" data={prickarUnder}>
+                        <Layer type="circle" id="event-prickar-under" maxzoom={OPT_IN_KARTA_MIN_ZOOM} filter={dolda} style={PRICK_STIL} />
+                    </GeoJSONSource>
+                    <GeoJSONSource id="prickar-over" data={prickarÖver}>
+                        <Layer type="circle" id="event-prickar-over" minzoom={OPT_IN_KARTA_MIN_ZOOM} filter={dolda} style={PRICK_STIL} />
                     </GeoJSONSource>
                     {/* Event-brickorna med etiketter och "+N" - egen komponent
                         som tickar: multibrickorna växlar bild och
@@ -1408,7 +1493,11 @@ export default function KartScreen() {
             {klar ? (
                 <KartMoln
                     ref={molnRef}
-                    punkter={kartPeriod}
+                    // Utan inzoom-källorna (VADKUL#454): molnen är borta från
+                    // zoom 12 och källorna tänds först på 13, så det syns
+                    // ingen skillnad - men molnvärlden byggs inte om när
+                    // gränsen passeras.
+                    punkter={iPeriod}
                     fokus={molnFokus}
                     fria={molnFria}
                     tjocklek={cloudThicknessForSymbol(svep.symbol)}

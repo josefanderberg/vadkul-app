@@ -193,6 +193,23 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Bildbrickornas vy rastreras (`shouldRasterizeIOS` /
   `renderToHardwareTextureAndroid` i components/BildBricka) - ta inte bort
   det, då ritas skuggan, masken och konturtexten om i varje bildruta.
+- **Gränsen vid zoom 13 bygger inget om** (josefanderberg/VADKUL#454, 11/12
+  2026, Josef: "Det laggar fortfarande för mycket på kartan på appen"). Från
+  `OPT_IN_KARTA_MIN_ZOOM` (13, #386) ritar kartan även kyrkan, PRO och Korpen.
+  Förut räknades underlaget om när zoomen passerade 13, och då byggdes hela
+  landets platser om och prickarna (upp till ~1 MB) skickades om till den
+  native kartan vid varje passage. Nu räknas inzoom-läget fram innan gränsen
+  (från zoom 12, sedan står det kvar), underlaget delas i gemensamma platser
+  och de platser källorna ändrar (`lib/inzoomPlatser`), och prickarna går i
+  tre källor - de två delarna tänds och släcks av kartan själv
+  (`maxzoom`/`minzoom` på lagren). Gör inte kartans platser, prickar eller
+  moln (`KartMoln` får `iPeriod`) beroende av `inzoom` igen. Prickkällornas
+  `data` är färdiga strängar och lagrens `style` konstanter (`PRICK_STIL`):
+  `GeoJSONSource` gör annars `JSON.stringify` på hela landet vid varje
+  rendering. Minuten (useNu) bygger bara det som syns: perioderna behåller
+  samma lista när eventen är desamma (`useSammaLista`), och den dolda sidans
+  del står still tills gränsen passeras (`useKlockaNärSynlig`,
+  lib/useStillaUnderlag).
 - **Tidsraden under titlarna är webbens** (josefanderberg/VADKUL#446, webbens
   #270/#383/#389/#393/#415/#419/#425). Under varje titel: det som pågår
   eller börjar inom 2 h har tiden som GUL CHIP, Gratis som GRÖN CHIP och
