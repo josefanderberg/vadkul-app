@@ -1042,8 +1042,8 @@ function Väljarlista({
             <ArkScroll grepp={grepp} contentContainerStyle={styles.innehållInre}>
                 {dagar.map(d => (
                     <DagSektion key={d.offset} offset={d.offset} rubrik={dagar.length > 1}>
-                        {d.events.map(e => (
-                            <VäljarRad key={e.id} event={e} boostad={ärBoostad(e, boostar, nuMs)} onPress={() => onVälj(e)} />
+                        {d.events.map((e, j) => (
+                            <VäljarRad key={e.id} event={e} band={j > 0} boostad={ärBoostad(e, boostar, nuMs)} onPress={() => onVälj(e)} />
                         ))}
                     </DagSektion>
                 ))}
@@ -1063,8 +1063,8 @@ function Väljarlista({
                             </Text>
                         </Pressable>
                         {visaPasserade
-                            ? passerade.map(e => (
-                                <VäljarRad key={e.id} event={e} harVarit onPress={() => onVälj(e)} />
+                            ? passerade.map((e, j) => (
+                                <VäljarRad key={e.id} event={e} band={j > 0} harVarit onPress={() => onVälj(e)} />
                             ))
                             : null}
                     </>

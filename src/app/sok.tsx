@@ -232,13 +232,12 @@ export default function SokScreen() {
                         </Text>
                     )
                 }
-                // Listans rader = kortlistans KOMPAKTA rad (ListRad), raderna
-                // tätt ihop (VADKUL#334). Kolumnen till vänster visar bilden
-                // (symbolen när den saknas) och eventets SYMBOL står framför
-                // varje titel (VADKUL#437, Josef 9/12: "det ska ju vara med
-                // bild om det finns och symbolen ska vara före varje titel") -
-                // som webbens sökrad. Inforaden är "06:00 · arrangör ·
-                // avstånd" (#400, Josef 9/12).
+                // Listans rader = SAMMA rad som alla listor (ListRad, VADKUL
+                // #451, Josef 11/12: "alla listor med event kan egentligen se
+                // likadana ut"): bilden 144 pt till vänster (symbolen när den
+                // saknas), titeln med symbolen på upp till tre rader och infon
+                // "06:00 · arrangör" (#400) och avstånd och pris, med 8 pt band
+                // mellan raderna - som webbens sökark.
                 // Textsöket har EN sektion, så index är träffens plats i
                 // rankningen - samma index som längreBortStart.
                 renderItem={({ item, index }) => (
@@ -253,6 +252,7 @@ export default function SokScreen() {
                             sökRad
                             // Textsöket har ingen dagrubrik - tiden bär dagen (#400).
                             daterad={!filterLista}
+                            band={index > 0 && index !== längreBort}
                             onPress={() => öppna(item)}
                         />
                     </Fragment>
