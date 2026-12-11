@@ -88,5 +88,17 @@ export function väljEtikettLägen(
     return ut;
 }
 
+/**
+ * Samma lägen för samma bildbrickor (VADKUL#454): kartskärmen behåller då
+ * sin förra Map, så ett stopp där inget flyttat sig inte ritar om skärmen
+ * och kartans krockytor.
+ */
+export function sammaLägen(a: ReadonlyMap<string, EtikettLäge>, b: ReadonlyMap<string, EtikettLäge>): boolean {
+    if (a === b) return true;
+    if (a.size !== b.size) return false;
+    for (const [k, v] of a) if (b.get(k) !== v) return false;
+    return true;
+}
+
 /** Inga lägen än (kartskärmens startvärde - där skuggar kartkomponenten Map). */
 export const INGA_LÄGEN: ReadonlyMap<string, EtikettLäge> = new Map();

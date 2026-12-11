@@ -184,6 +184,15 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   events-bild) följer läget och håller undan grannarnas titlar och platsens
   vanliga titel; ändras etikettens mått ska bilden göras om
   (etikettLagen.test kontrollerar den).
+- **Platserna beror aldrig på kartans ruta** (josefanderberg/VADKUL#454, 11/12
+  2026, Josef: "Appen laggar asmycket så fort man zoomar ut och in"). `platser`
+  i src/app/index.tsx är HELA landets brickor; allt som beror på rutan
+  (dagens bästa i bild, urvalet kring mitten) läggs på de tända brickorna
+  efteråt (`medDagensBästa`, `väljBrickor`). #449 lade rutans urval i
+  byggBrickor, och då byggdes alla platser i Sverige om vid varje zoomstopp.
+  Bildbrickornas vy rastreras (`shouldRasterizeIOS` /
+  `renderToHardwareTextureAndroid` i components/BildBricka) - ta inte bort
+  det, då ritas skuggan, masken och konturtexten om i varje bildruta.
 - **Tidsraden under titlarna är webbens** (josefanderberg/VADKUL#446, webbens
   #270/#383/#389/#393/#415/#419/#425). Under varje titel: det som pågår
   eller börjar inom 2 h har tiden som GUL CHIP, Gratis som GRÖN CHIP och

@@ -41,6 +41,13 @@ export const BILDBRICKOR_MAX = 12;
  *  valda id:na. Kartan skickar alltid mängden (VADKUL#449). */
 export type ÖppnaPåDagen = false | ReadonlySet<string>;
 
+/**
+ * Bara de populära öppna (en tom mängd): platserna för HELA landet byggs med
+ * den, så att de inte beror på kartans ruta (VADKUL#454). De bästa i bild
+ * läggs på de tända brickorna efteråt (lib/kartlager.medDagensBästa).
+ */
+export const BARA_POPULÄRA: ÖppnaPåDagen = new Set<string>();
+
 export function bilderVidZoom(zoom: number | null | undefined): boolean {
     return typeof zoom === 'number' && Number.isFinite(zoom) && zoom >= BILDBRICKA_MIN_ZOOM;
 }

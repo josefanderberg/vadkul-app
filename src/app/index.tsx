@@ -66,7 +66,7 @@ import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
-import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, valdPlats, type Bläddring } from '@/lib/kartlager';
+import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring } from '@/lib/kartlager';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
 import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, optInPåKartan } from '@/lib/kartFilter';
@@ -90,9 +90,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PASSA_SIDA, PASSA_TOPP, valdFlytt } from '@/lib/valdPassa';
 import { nästaIHögen } from '@/lib/valdNasta';
 import { VALD_BILD_LÅDA, VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
-import { droppRuta, INGA_LÄGEN, väljEtikettLägen, type EtikettLäge } from '@/lib/bildEtikettLage';
+import { droppRuta, INGA_LÄGEN, sammaLägen, väljEtikettLägen, type EtikettLäge } from '@/lib/bildEtikettLage';
 import { BildBricka } from '@/components/BildBricka';
-import { BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
+import { BARA_POPULÄRA, BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
 import { distanceKm, nearestCity } from '@/lib/regionVal';
 import { SKYLT_BILDER } from '@/lib/skyltBilder.generated';
@@ -634,8 +634,12 @@ export default function KartScreen() {
     // Men sen visas inte den extra infon tid och pris på apparna"): det som
     // pågår eller börjar inom 2 h har kvar sin "om 45 min", passerade räknas
     // inte (nuMs räknar om urvalet). Mängden byggs om bara när id:na byts
-    // (strängnyckel), så en panorering som inte ändrar urvalet inte bygger
-    // om brickorna.
+    // (strängnyckel).
+    // PLATSERNA BEROR INTE PÅ RUTAN (VADKUL#454, Josef 11/12: "Appen laggar
+    // asmycket så fort man zoomar ut och in"): med urvalet i byggBrickor
+    // byggdes HELA landets platser om vid varje stopp. Platserna byggs med
+    // bara de populära öppna, och de bästa i bild läggs på de tända brickorna
+    // (brickor, hål) med medDagensBästa - högst fem event.
     const dagensBästaNyckel = useMemo(
         () => dagensBästa(kartPeriod, ruta, undefined, e => isEventPast(e, nuMs)).join('\n'),
         [kartPeriod, ruta, nuMs],
@@ -645,9 +649,10 @@ export default function KartScreen() {
         [dagensBästaNyckel],
     );
     const platser = useMemo(
-        () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: öppnaPåDagen }),
-        [kartPeriod, nuMs, ärSparad, stjärnmärkta, boostar, öppnaPåDagen],
+        () => byggBrickor(kartPeriod, { nowMs: nuMs, ärSparad, stjärnor: stjärnmärkta, boostar, öppna: BARA_POPULÄRA }),
+        [kartPeriod, nuMs, ärSparad, stjärnmärkta, boostar],
     );
+    const perId = useMemo(() => eventPerId(kartPeriod), [kartPeriod]);
     // +N RÄKNAR NER (VADKUL#190, webbens visitedOrderRef): ordningen man valt
     // eventen på den valda platsen. Härleds ur valet under renderingen
     // (Reacts "justera state när indata ändras"; bläddraTill ger samma objekt
@@ -675,8 +680,8 @@ export default function KartScreen() {
     // Kantramen räknas genom kartans lutning (VADKUL#416): kurvans värde för
     // zoomen, samma lutning som kartan landar i när den stannat.
     const brickor = useMemo(
-        () => väljBrickor(platser, urvalsMitt, zoom ?? 11, vy, pitchForZoom(zoom ?? 11)),
-        [platser, urvalsMitt, zoom, vy],
+        () => medDagensBästa(väljBrickor(platser, urvalsMitt, zoom ?? 11, vy, pitchForZoom(zoom ?? 11)), öppnaPåDagen, perId, nuMs),
+        [platser, urvalsMitt, zoom, vy, öppnaPåDagen, perId, nuMs],
     );
     // MOLNHÅLET (VADKUL#233, webbens #195): ett tryck eller långtryck på
     // kartan skingrar molnen där och tänder de tio platserna närmast trycket
@@ -687,11 +692,11 @@ export default function KartScreen() {
     const [tryckPunkt, setTryckPunkt] = useState<(CloudPoint & { zoom: number }) | null>(null);
     // Hålets och den valdas titlar växer också mot mitten (VADKUL#262).
     const hål = useMemo(
-        () => medSida(
+        () => medDagensBästa(medSida(
             väljHål(platser, tryckPunkt, tryckPunkt?.zoom ?? zoom ?? 11, new Set(brickor.features.map(f => f.properties.id))),
             urvalsMitt, zoom ?? 11, vy,
-        ),
-        [platser, tryckPunkt, zoom, brickor, urvalsMitt, vy],
+        ), öppnaPåDagen, perId, nuMs),
+        [platser, tryckPunkt, zoom, brickor, urvalsMitt, vy, öppnaPåDagen, perId, nuMs],
     );
     // EN OCH EN (VADKUL#315, Josef 1/12: "de försvinner en och en snabbt på
     // det förra stället och de 10 närmsta där man är nu. så ploppar de upp 1
@@ -792,7 +797,12 @@ export default function KartScreen() {
                     hinder.push(droppRuta(q, låda, VALD_SPETS_LYFT));
                 }
                 const yta = { x0: 0, y0: insets.top + PASSA_TOPP, x1: fönster.width, y1: fönster.height };
-                if (aktiv) setBildLägen(förra => väljEtikettLägen(platserP, hinder, yta, förra));
+                if (aktiv) {
+                    setBildLägen(förra => {
+                        const nya = väljEtikettLägen(platserP, hinder, yta, förra);
+                        return sammaLägen(förra, nya) ? förra : nya;
+                    });
+                }
             } catch { /* kartan inte klar - lägena står kvar */ }
         })();
         return () => { aktiv = false; };

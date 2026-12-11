@@ -34,6 +34,13 @@
  * det är fritt. Markörens förankring byts med läget, så droppen står kvar på
  * samma ställe. Texten har en riktig kontur (components/KonturText) - en
  * skugga syntes för dåligt mot kartan på telefonen.
+ *
+ * EN FÄRDIG BILD (VADKUL#454, Josef 11/12: "Appen laggar asmycket så fort
+ * man zoomar ut och in"): kartan flyttar och skalar varje bildbricka i varje
+ * bildruta. Droppens skugga och rundade mask och konturtextens åtta kopior
+ * per rad ritades då om varje gång. Vyn rastreras (iOS) och ritas i en
+ * hårdvarutextur (Android), så att den bara ritas om när innehållet byts -
+ * bilden laddar, högen växlar - och annars flyttas som en bild.
  */
 import { Marker, type LngLat } from '@maplibre/maplibre-react-native';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -160,15 +167,17 @@ export const BildBricka = memo(function BildBricka({
             offset={fäste.offset}
             onPress={() => onPress(aktuell)}
         >
-            {läge === 'hoger' ? (
-                <View style={styles.radVy}>{droppe}{etikett}</View>
-            ) : läge === 'vanster' ? (
-                <View style={styles.radVy}>{etikett}{droppe}</View>
-            ) : läge === 'over' ? (
-                <View style={styles.vy}>{etikett}{droppe}</View>
-            ) : (
-                <View style={styles.vy}>{droppe}{etikett}</View>
-            )}
+            {/* En färdig bild som kartan flyttar (VADKUL#454): utan
+                rastreringen ritades skuggan, droppens mask och konturtextens
+                kopior om i varje bildruta medan kartan zoomade. */}
+            <View
+                style={läge === 'hoger' || läge === 'vanster' ? styles.radVy : styles.vy}
+                collapsable={false}
+                shouldRasterizeIOS
+                renderToHardwareTextureAndroid
+            >
+                {läge === 'vanster' || läge === 'over' ? <>{etikett}{droppe}</> : <>{droppe}{etikett}</>}
+            </View>
         </Marker>
     );
 });

@@ -3,9 +3,10 @@ import type { AppFeedEvent } from '@vadkul/kontrakt';
 import type { Önskan } from './onskningar';
 import {
     antalIkon, bläddraTill, BRICK_SORT_STEG, brickSort, byggBrickor, byggÖnskningar, INGEN_BLÄDDRING, kapaEtikett, kvarAttBläddra,
-    kvarIkon, valdPlats,
+    kvarIkon, medDagensBästa, valdPlats,
     type Bläddring,
 } from './kartlager';
+import { BARA_POPULÄRA } from './bildBrickor';
 
 const ev = (id: string, h: number, extra: Partial<AppFeedEvent> = {}): AppFeedEvent => ({
     id,
@@ -278,5 +279,44 @@ describe('+N räknar ner på den valda platsen (VADKUL#190, webbens visitedOrder
         expect(kvarIkon(10, 12)).toBe('antal-10');
         expect(kvarIkon(100, 140)).toBe('antal-99plus');
         expect(kvarIkon(0, 4)).toBe('');
+    });
+});
+
+describe('medDagensBästa (VADKUL#454: platserna beror inte på kartans ruta)', () => {
+    const händelser = [
+        ev('vanlig', 21),
+        ev('bäst', 21, { lat: 59.4, price: '120 kr' }),
+        ev('pop', 22, { lat: 59.5, pop: true }),
+        ev('förbi', 9, { lat: 59.6 }),
+    ];
+    const perId = new Map(händelser.map(e => [e.id, e]));
+    const bästa = new Set(['bäst', 'förbi']);
+
+    it('ger samma brickor som när urvalet låg i byggBrickor', () => {
+        const förut = byggBrickor(händelser, { nowMs: NU, öppna: bästa });
+        const nu = medDagensBästa(byggBrickor(händelser, { nowMs: NU, öppna: BARA_POPULÄRA }), bästa, perId, NU);
+        expect(nu).toEqual(förut);
+        const b = nu.features.find(f => f.properties.id === 'bäst')!;
+        expect(b.properties.harRad).toBe(true);
+    });
+    it('de populära är öppna redan utan urvalet', () => {
+        const fc = byggBrickor(händelser, { nowMs: NU, öppna: BARA_POPULÄRA });
+        expect(fc.features.find(f => f.properties.id === 'pop')!.properties.harRad).toBe(true);
+        expect(fc.features.find(f => f.properties.id === 'bäst')!.properties.harRad).toBe(false);
+    });
+    it('samma samling tillbaka när ingen tänd bricka är bland de bästa', () => {
+        const fc = byggBrickor([ev('vanlig', 21)], { nowMs: NU, öppna: BARA_POPULÄRA });
+        expect(medDagensBästa(fc, bästa, perId, NU)).toBe(fc);
+        expect(medDagensBästa(fc, false, perId, NU)).toBe(fc);
+        expect(medDagensBästa(fc, BARA_POPULÄRA, perId, NU)).toBe(fc);
+    });
+    it('rör bara de berörda brickorna', () => {
+        const fc = byggBrickor(händelser, { nowMs: NU, öppna: BARA_POPULÄRA });
+        const nu = medDagensBästa(fc, bästa, perId, NU);
+        expect(nu).not.toBe(fc);
+        nu.features.forEach((f, i) => {
+            if (f.properties.id === 'bäst') expect(f).not.toBe(fc.features[i]);
+            else expect(f).toBe(fc.features[i]);
+        });
     });
 });

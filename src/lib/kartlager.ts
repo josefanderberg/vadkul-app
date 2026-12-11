@@ -230,6 +230,41 @@ export function byggBrickor(
     return { type: 'FeatureCollection', features };
 }
 
+/**
+ * DE BÄSTA I BILD PÅ DE TÄNDA BRICKORNA (josefanderberg/VADKUL#454, Josef
+ * 11/12: "Appen laggar asmycket så fort man zoomar ut och in"). Urvalet av de
+ * bästa i kartans bild (lib/bildBrickor.dagensBästa) beror på rutan. Sedan
+ * VADKUL#449 gick det in i byggBrickor för HELA landet även på Idag, så varje
+ * zoom- eller panoreringsstopp byggde om alla platser i Sverige - och allt
+ * som hänger på dem. Nu byggs platserna med bara de populära öppna
+ * (BARA_POPULÄRA), och raden under titeln räknas om här bara för de tända
+ * brickor vars representant är bland de bästa (högst fem).
+ * Samma samling tillbaka när ingen bricka berörs.
+ */
+/** Eventen per id (medDagensBästa) - kartskärmen skuggar Map med kartan. */
+export function eventPerId(events: readonly AppEvent[]): ReadonlyMap<string, AppEvent> {
+    return new Map(events.map(e => [e.id, e]));
+}
+
+export function medDagensBästa<P extends BrickProps>(
+    fc: GeoJSON.FeatureCollection<GeoJSON.Point, P>,
+    öppna: ÖppnaPåDagen,
+    eventPerId: ReadonlyMap<string, AppEvent>,
+    nowMs: number,
+): GeoJSON.FeatureCollection<GeoJSON.Point, P> {
+    if (öppna === false || öppna.size === 0) return fc;
+    let ändrad = false;
+    const features = fc.features.map(f => {
+        const p = f.properties;
+        if (p.past || !öppna.has(p.id)) return f;
+        const e = eventPerId.get(p.id);
+        if (!e) return f;
+        ändrad = true;
+        return { ...f, properties: { ...p, ...brickRad(e, nowMs, öppna) } };
+    });
+    return ändrad ? { ...fc, features } : fc;
+}
+
 /** Den valda platsen: brickan som ritas överst och platsens id i brickkällan. */
 export interface ValdPlats {
     /** Platsens bricka som VALD (vald-varianten, valda eventet som

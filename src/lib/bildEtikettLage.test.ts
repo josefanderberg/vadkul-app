@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { droppRuta, etikettRuta, lägesOrdning, väljEtikettLägen } from './bildEtikettLage';
+import { droppRuta, etikettRuta, lägesOrdning, sammaLägen, väljEtikettLägen } from './bildEtikettLage';
 
 const YTA = { x0: 0, y0: 0, x1: 390, y1: 800 };
 
@@ -36,5 +36,21 @@ describe('bildbrickans etikett där den får plats (VADKUL#446, webbens #406)', 
     it('hinder (en vanlig bricka) räknas', () => {
         const hinder = [etikettRuta('under', { x: 195, y: 400 })];
         expect(väljEtikettLägen([{ nyckel: 'a', p: { x: 195, y: 400 } }], hinder, YTA).get('a')).not.toBe('under');
+    });
+});
+
+describe('sammaLägen (VADKUL#454)', () => {
+    it('samma lägen för samma brickor räknas som lika, så kartskärmen behåller sin Map', () => {
+        const platser = [{ nyckel: 'a', p: { x: 195, y: 400 } }, { nyckel: 'b', p: { x: 100, y: 200 } }];
+        const förra = väljEtikettLägen(platser, [], YTA);
+        const nya = väljEtikettLägen(platser, [], YTA, förra);
+        expect(nya).not.toBe(förra);
+        expect(sammaLägen(förra, nya)).toBe(true);
+    });
+    it('ett annat läge, en ny eller en borttagen bricka är en ändring', () => {
+        const a = new Map([['a', 'under' as const]]);
+        expect(sammaLägen(a, new Map([['a', 'over' as const]]))).toBe(false);
+        expect(sammaLägen(a, new Map([['a', 'under' as const], ['b', 'under' as const]]))).toBe(false);
+        expect(sammaLägen(a, new Map())).toBe(false);
     });
 });
