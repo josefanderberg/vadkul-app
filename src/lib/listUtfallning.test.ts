@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { behöverLäsMer, nästaUtfällda, organizerPageSlug, utfällningsNyckel, utfälldScroll } from './listUtfallning';
+import { behöverLäsMer, nästaUtfällda, organizerPageSlug, utfällningsNyckel, utfälldJustering } from './listUtfallning';
 
 describe('utfällningen i listan under kortet (VADKUL#436, webbens listExpand)', () => {
     it('en rad i taget: samma rad fäller ihop, en annan tar över', () => {
@@ -23,15 +23,15 @@ describe('utfällningen i listan under kortet (VADKUL#436, webbens listExpand)',
     });
 });
 
-describe('en nyss utfälld rad scrollas fram (VADKUL#445, webbens expandScrollBy)', () => {
-    it('inget när raden redan ryms', () => {
-        expect(utfälldScroll(100, 400, 0, 800, 88)).toBe(0);
+describe('utfälldJustering (#452, webbens expandAlignBy)', () => {
+    it('raden längre ner: scrolla tills bilden står under huvudet', () => {
+        expect(utfälldJustering(500, 180)).toBe(320);
     });
-    it('så att nederkanten syns, med luft', () => {
-        expect(utfälldScroll(500, 900, 0, 800, 88)).toBe(112);
+    it('raden delvis under huvudet: scrolla uppåt', () => {
+        expect(utfälldJustering(120, 180)).toBe(-60);
     });
-    it('aldrig så långt att överkanten hamnar under det klistrade huvudet', () => {
-        expect(utfälldScroll(150, 1400, 0, 800, 88)).toBe(62);
-        expect(utfälldScroll(50, 1400, 0, 800, 88)).toBe(0);
+    it('står redan där (inom en punkt): ingen scroll', () => {
+        expect(utfälldJustering(180.6, 180)).toBe(0);
+        expect(utfälldJustering(179, 180)).toBe(0);
     });
 });

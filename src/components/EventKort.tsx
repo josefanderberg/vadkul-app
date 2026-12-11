@@ -73,7 +73,6 @@ import {
     Alert,
     Animated,
     BackHandler,
-    Dimensions,
     Linking,
     PanResponder,
     Platform,
@@ -101,7 +100,7 @@ import { EventChat } from '@/components/EventChat';
 import { VäljarRad } from '@/components/ValjarRad';
 import { DagPill, type DagVal } from '@/components/DagPill';
 import { dagPillPå } from '@/lib/dagPill';
-import { UTFÄLLD_BOTTENLUFT, utfälldScroll } from '@/lib/listUtfallning';
+import { utfälldJustering } from '@/lib/listUtfallning';
 import { ListUtfällning } from '@/components/ListUtfallning';
 import { nästaUtfällda, utfällningsNyckel } from '@/lib/listUtfallning';
 import { FlerFran } from '@/components/FlerFran';
@@ -649,9 +648,10 @@ type DagRegister = {
     anmälFlikrad: (vy: View | null) => void;
     flikradKopia: (nod: ReactNode | null) => void;
     anmälBotten: (fn: ((scrollY: number) => void) | null) => void;
-    /** En nyss utfälld listrad (VADKUL#445, webbens expandScrollBy): scrolla
-     *  så att den syns, men aldrig upp under det klistrade huvudet. */
-    visaUtfälld: (vy: View) => void;
+    /** En nyss utfälld listrad (VADKUL#452, webbens expandAlignBy): scrolla
+     *  så att bilden står precis under det klistrade huvudet. `bandHöjd` =
+     *  bandet ovanför bilden i radens vy. */
+    visaUtfälld: (vy: View, bandHöjd: number) => void;
 };
 const DagRegisterCtx = createContext<DagRegister | null>(null);
 
@@ -792,22 +792,30 @@ function ArkScroll({
             },
             flikradKopia: setFlikradNod,
             anmälBotten: fn => { bottenFn.current = fn; },
-            visaUtfälld: vy => {
-                const inre = inreRef.current;
-                if (!inre) return;
-                // Skrollytans synliga del i fönstret: innehållets topp plus
-                // scrolläget, lika hög som vyn - men aldrig under skärmens
-                // nederkant (arket kan stå lägre än taket).
-                inre.measureInWindow((_ix, innerY) => {
-                    vy.measureInWindow((_x, radY, _b, radH) => {
-                        const y = scrollYRef.current;
-                        const vyTopp = innerY + y;
-                        const vyBotten = Math.min(vyTopp + vyH.current, Dimensions.get('window').height - UTFÄLLD_BOTTENLUFT);
-                        const klister = (toppPåRef.current ? toppHRef.current : 0) + (flikradPlats.current?.höjd ?? 0) + rubrikHöjd.current;
-                        const by = utfälldScroll(radY, radY + radH, vyTopp, vyBotten, klister);
-                        if (by > 0) scrollRef.current?.scrollTo({ y: y + by, animated: true });
+            // UTFÄLLD RAD UNDER DAGRUBRIKEN (VADKUL#452, webbens expandAlignBy):
+            // bildens överkant läggs precis under det klistrade huvudet
+            // (toppraden när den syns, flikraden och dagrubriken), uppåt eller
+            // nedåt - beskrivningens längd spelar ingen roll. Toppraden tänds
+            // först när man scrollat förbi kortets svarsrad, så scrollen hit
+            // kan tända den: läget rättas EN gång till när scrollen landat.
+            visaUtfälld: (vy, bandHöjd) => {
+                const justera = () => {
+                    const inre = inreRef.current;
+                    if (!inre) return;
+                    // Skrollytans överkant i fönstret: innehållets topp plus
+                    // scrolläget.
+                    inre.measureInWindow((_ix, innerY) => {
+                        vy.measureInWindow((_x, radY) => {
+                            const y = scrollYRef.current;
+                            const vyTopp = innerY + y;
+                            const klister = (toppPåRef.current ? toppHRef.current : 0) + (flikradPlats.current?.höjd ?? 0) + rubrikHöjd.current;
+                            const by = utfälldJustering(radY + bandHöjd, vyTopp + klister);
+                            if (by !== 0) scrollRef.current?.scrollTo({ y: Math.max(0, y + by), animated: true });
+                        });
                     });
-                });
+                };
+                justera();
+                setTimeout(justera, 550);
             },
         };
         // Refs och setState - registret byggs en gång per scrollyta.
@@ -1932,7 +1940,7 @@ function FlerEvent({
                             band={j > 0}
                             utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id, true)}
                             utfällning={<ListUtfällning event={e} onÖppna={() => (onÖppna ?? onVälj)(e)} />}
-                            onUtfälldVy={vy => register?.visaUtfälld(vy)}
+                            onUtfälldVy={(vy, bandHöjd) => register?.visaUtfälld(vy, bandHöjd)}
                             event={e}
                             km={minPos ? distanceKm(minPos.lat, minPos.lng, e.lat, e.lng) : null}
                             nuMs={nuMs}
@@ -1963,7 +1971,7 @@ function FlerEvent({
                                 band={j > 0}
                                 utfälld={bildflödesLäge && utfälld === utfällningsNyckel(e.id)}
                                 utfällning={<ListUtfällning event={e} onÖppna={() => (onÖppna ?? onVälj)(e)} />}
-                                onUtfälldVy={vy => register?.visaUtfälld(vy)}
+                                onUtfälldVy={(vy, bandHöjd) => register?.visaUtfälld(vy, bandHöjd)}
                                 boostad={ärBoostad(e, boostar, nuMs)}
                                 onPress={radTryck(e, utfällningsNyckel(e.id))}
                             />
