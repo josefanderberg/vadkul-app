@@ -17,6 +17,7 @@
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
+import { läggTillIDelar, type BildDel } from './bildDelar';
 import type { ImageRequireSource } from 'react-native';
 import { EMOJI_ARK_2X, EMOJI_KÄLLOR, KROPP_KÄLLOR } from './emojiBilder.generated';
 import { ärValdKropp, avkodaPng, emojiBildDelar, emojiBildFil, ikonLager, ikonNamnUr, klipp, kodaPng, läggPå, type Rgba } from './emojiBricka';
@@ -147,14 +148,15 @@ async function skapa(nyckel: string): Promise<string> {
 
 /**
  * `önskade` - sammansatta nycklar i prioritetsordning; `förladda` - de som
- * kan vänta (valda varianter). Ger `bilder` (nyckel → file://-uri, till
- * <Images>) och `klara` (nycklar som brickorna får byta till).
+ * kan vänta (valda varianter). Ger `delar` (nyckel → file://-uri, ett
+ * <Images> per del - lib/bildDelar, VADKUL#454: en ny bild skickar bara om
+ * sin egen del) och `klara` (nycklar som brickorna får byta till).
  */
 export function useEmojiBrickor(
     önskade: readonly string[],
     förladda: readonly string[] = [],
-): { bilder: Readonly<Record<string, string>>; klara: ReadonlySet<string> } {
-    const [bilder, setBilder] = useState<Readonly<Record<string, string>>>({});
+): { delar: readonly BildDel[]; klara: ReadonlySet<string> } {
+    const [delar, setDelar] = useState<readonly BildDel[]>([]);
     const [klara, setKlara] = useState<ReadonlySet<string>>(() => new Set());
     const k = useRef({
         kända: new Set<string>(),
@@ -191,7 +193,7 @@ export function useEmojiBrickor(
             s.nya = {};
             const nycklar = Object.keys(tillägg);
             if (!nycklar.length || !s.levande) return;
-            setBilder(b => ({ ...b, ...tillägg }));
+            setDelar(d => läggTillIDelar(d, tillägg));
             setTimeout(() => {
                 if (s.levande) setKlara(prev => new Set([...prev, ...nycklar]));
             }, KLAR_EFTER_MS);
@@ -218,5 +220,5 @@ export function useEmojiBrickor(
         void kör();
     }, [önskade, förladda]);
 
-    return { bilder, klara };
+    return { delar, klara };
 }

@@ -133,6 +133,10 @@ interface HistorikPost {
 }
 
 /** Prickens radie (webbens DOT_RADIUS_EXPR): lite större ju närmare man är. */
+/** Kartans fasta bilder (brickorna, krockytorna, skyltarna, Gratis och
+ *  bildplatsen) i ett eget register som aldrig ändras (VADKUL#454,
+ *  lib/bildDelar) - förut skickades de om med varje ny brickbild. */
+const FASTA_KARTBILDER = { ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA };
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
 /** Prickarnas stil - samma objekt vid varje rendering, så källorna inte
  *  ritas om med kartskärmen (VADKUL#454). */
@@ -273,7 +277,7 @@ export default function KartScreen() {
     const hemmadag = !sökAktiv && shouldAutoBumpDay(idagIRutan, imorgonIRutan, nuMs) ? 1 : 0;
 
     // ── Stilen: bootstrap-plattan tills nöjesfältet hämtats, Voyager vid fel.
-    // Den här kartan laddar skyltbilderna (kartBilder nedan) och ber därför
+    // Den här kartan laddar skyltbilderna (FASTA_KARTBILDER) och ber därför
     // om platsskyltarna i stilen.
     const [mapStyle, setMapStyle] = useState<StyleJson | string>(BOOTSTRAP_STYLE);
     useEffect(() => {
@@ -959,10 +963,6 @@ export default function KartScreen() {
     // bilder, tidschipen och klockslagen utklippta ur sina ark (lib/useChipBilder)
     // - båda arken direkt, klockslagen behövs även idag (VADKUL#449).
     const chipBilder = useChipBilder();
-    const kartBilder = useMemo(
-        () => ({ ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA, ...chipBilder, ...emojiBrickor.bilder }),
-        [emojiBrickor.bilder, chipBilder],
-    );
     const dolda = useMemo(() => prickFilter([...brickIds]) as unknown as FilterSpecification, [brickIds]);
 
     // ── Önskningarna (webbens drömska wish-brickor) ───────────────────────
@@ -1404,7 +1404,13 @@ export default function KartScreen() {
                     onLongPress={kartHåll}
                 >
                     <Camera ref={cameraRef} initialViewState={{ center: [city.lng, city.lat], zoom: 11 }} />
-                    <Images images={kartBilder} />
+                    {/* Bildregistret i delar (VADKUL#454, lib/bildDelar): ett
+                        ändrat register skickas om helt till kartan, så det
+                        fasta, chipen och brickbilderna har var sitt - en ny
+                        brickbild skickar bara om sin egen del. */}
+                    <Images images={FASTA_KARTBILDER} />
+                    <Images images={chipBilder} />
+                    {emojiBrickor.delar.map((del, i) => <Images key={i} images={del} />)}
                     {/* PRICKARNA (Josef 19/10, lib/kartUrval): allt utanför
                         urvalet kring mitten - webbens nål-prickar i
                         kategorins färg med vit ring, passerade dämpade till

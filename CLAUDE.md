@@ -200,6 +200,11 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   de nya med `BILD_INSLÄPP_MS` emellan. Bara vyerna väntar - etikettlägena
   och krockytorna räknas på hela `bildPlatser`. Rendera inte `bildPlatser`
   direkt igen.
+  Kartans bildregister är DELAT (`lib/bildDelar`, 12/12): ett ändrat
+  `<Images>` skickas om helt till den native kartan (JS löser varje bild,
+  iOS bygger om registret på huvudtråden), så de fasta bilderna
+  (`FASTA_KARTBILDER`), chipen och brickbilderna (delar om högst 64) har var
+  sitt. Lägg aldrig ihop dem i ett register igen.
 - **Gränsen vid zoom 13 bygger inget om** (josefanderberg/VADKUL#454, 11/12
   2026, Josef: "Det laggar fortfarande för mycket på kartan på appen"). Från
   `OPT_IN_KARTA_MIN_ZOOM` (13, #386) ritar kartan även kyrkan, PRO och Korpen.
