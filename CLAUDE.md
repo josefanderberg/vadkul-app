@@ -193,6 +193,13 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   Bildbrickornas vy rastreras (`shouldRasterizeIOS` /
   `renderToHardwareTextureAndroid` i components/BildBricka) - ta inte bort
   det, då ritas skuggan, masken och konturtexten om i varje bildruta.
+  Bildbrickorna släpps in en i taget (Josef 12/12: "Det laggar när jag
+  zoomar ut och in"): vid zoom 13 monterades upp till tolv på en gång, och
+  sedan #449 är de fler även idag. `useBildInslapp` (lib/bildInslapp, testad)
+  låter de som står stå kvar, tar bort de som fallit direkt och släpper in
+  de nya med `BILD_INSLÄPP_MS` emellan. Bara vyerna väntar - etikettlägena
+  och krockytorna räknas på hela `bildPlatser`. Rendera inte `bildPlatser`
+  direkt igen.
 - **Gränsen vid zoom 13 bygger inget om** (josefanderberg/VADKUL#454, 11/12
   2026, Josef: "Det laggar fortfarande för mycket på kartan på appen"). Från
   `OPT_IN_KARTA_MIN_ZOOM` (13, #386) ritar kartan även kyrkan, PRO och Korpen.

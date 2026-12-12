@@ -68,6 +68,7 @@ import { useFilter } from '@/lib/filterContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
 import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring, type BrickProps } from '@/lib/kartlager';
 import { delaUnderlag, samla } from '@/lib/inzoomPlatser';
+import { useBildInslapp } from '@/lib/useBildInslapp';
 import { useKlockaNärSynlig, useSammaLista } from '@/lib/useStillaUnderlag';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
@@ -839,6 +840,11 @@ export default function KartScreen() {
             radie: BILDHÖG_RADIE,
         });
     }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt, zoom]);
+    // EN I TAGET (VADKUL#454, Josef 12/12: "Det laggar när jag zoomar ut och
+    // in"): vid stadszoom monterades alla bildbrickor i samma bildruta. Nu
+    // står de som står kvar och de nya kommer med BILD_INSLÄPP_MS emellan
+    // (lib/useBildInslapp). Lägena och krockytorna räknas på hela mängden.
+    const synligaBildPlatser = useBildInslapp(bildPlatser);
     // VAR BILDBRICKORNAS ETIKETTER STÅR (#446, webbens #406, lib/bildEtikettLage):
     // under, över, höger eller vänster - där det får plats bland de andra
     // bildbrickorna, brickorna och den valda, och det förra läget så länge
@@ -1423,7 +1429,7 @@ export default function KartScreen() {
                         (lib/brickCykel, Josef 5/11). */}
                     <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
                     {/* Bildbrickorna (VADKUL#443) under den valda droppen. */}
-                    {bildPlatser.map(p => (
+                    {synligaBildPlatser.map(p => (
                         <BildBricka
                             key={p.nyckel}
                             nyckel={p.nyckel}
