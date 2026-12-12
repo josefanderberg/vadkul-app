@@ -92,7 +92,7 @@ import {
     type TonPost,
 } from '@/lib/brickCykel';
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
-import { etikettHörn, type EtikettLäge } from '@/lib/bildEtikettLage';
+import { etikettHörn, type EtikettVal } from '@/lib/bildEtikettLage';
 import { bySideExpression } from '@vadkul/kontrakt';
 import { KATEGORI_FILTER as KATEGORI_FILTER_RÅ, medUtanTitel, TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
 import {
@@ -269,6 +269,7 @@ const VALD_HINDER_BADGE_STIL: SymbolLayerStyle = { ...HINDER_BADGE_STIL, iconSiz
 // titlarna (lib/bildEtikett.BILDETIKETT_TOPP).
 // Läget följer etiketten (lib/bildEtikettLage, #446): under, över, höger
 // eller vänster om droppen - samma hörn som vyn.
+const SYNLIG_BILDETIKETT: FilterSpecification = ['!=', ['get', 'läge'], 'dold'];
 const BILD_ETIKETT_HINDER_STIL: SymbolLayerStyle = {
     iconImage: 'hinder-bildetikett',
     iconSize: 1,
@@ -383,7 +384,7 @@ export function KartBrickor({
      *  bilden är en vy ovanpå (components/BildBricka). */
     bild?: Brickor;
     /** Var varje bildbricksetikett står (lib/bildEtikettLage) - krockytan följer. */
-    bildLägen?: ReadonlyMap<string, EtikettLäge>;
+    bildLägen?: ReadonlyMap<string, EtikettVal>;
     zoom: number;
     /** Sammansatta emojibilder som MapLibre har läst in (lib/useEmojiBrickor). */
     klara: ReadonlySet<string>;
@@ -487,7 +488,8 @@ export function KartBrickor({
                 <Layer type="symbol" id="bild-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_VÄNSTER_STIL} />
                 <Layer type="symbol" id="bild-hinder-hoger" beforeId={FÖRSTA_BRICKLAGRET} style={VALD_HINDER_HÖGER_STIL} />
                 <Layer type="symbol" id="bild-hinder-badge" beforeId={FÖRSTA_BRICKLAGRET} filter={GRUPP_FILTER} style={VALD_HINDER_BADGE_STIL} />
-                <Layer type="symbol" id="bild-hinder-etikett" beforeId={FÖRSTA_BRICKLAGRET} style={BILD_ETIKETT_HINDER_STIL} />
+                {/* En gömd etikett ('dold', VADKUL#454) har ingen krockyta. */}
+                <Layer type="symbol" id="bild-hinder-etikett" beforeId={FÖRSTA_BRICKLAGRET} filter={SYNLIG_BILDETIKETT} style={BILD_ETIKETT_HINDER_STIL} />
             </GeoJSONSource>
             {/* DEN VALDA överst (VADKUL#187): alltid monterad - tom när inget
                 är valt - så lagren ligger kvar ovanför brickorna, deras "+N"

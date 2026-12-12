@@ -52,7 +52,7 @@ import {
     ETIKETT_RAD_FÄRG, bildRad,
 } from '@/lib/bildEtikett';
 import { kapaEtikett } from '@/lib/kartlager';
-import { ETIKETT_LUFT, type EtikettLäge } from '@/lib/bildEtikettLage';
+import { ETIKETT_LUFT, type EtikettLäge, type EtikettVal } from '@/lib/bildEtikettLage';
 import { KonturText } from './KonturText';
 import { BILDBRICKA_MÅTT, BILDBRICKA_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
 
@@ -74,7 +74,7 @@ export const BildBricka = memo(function BildBricka({
     antal,
     nuMs,
     öppna,
-    läge = 'under',
+    läge: val = 'under',
     onPress,
 }: {
     /** Platsens brick-id - unikt per markör. */
@@ -90,7 +90,7 @@ export const BildBricka = memo(function BildBricka({
      *  som inte börjar snart får klockslaget som chip. */
     öppna: ÖppnaPåDagen;
     /** Var etiketten står (lib/bildEtikettLage). */
-    läge?: EtikettLäge;
+    läge?: EtikettVal;
     onPress: (e: AppFeedEvent) => void;
 }) {
     const [steg, setSteg] = useState(0);
@@ -111,6 +111,9 @@ export const BildBricka = memo(function BildBricka({
     const källor = useMemo(() => valdBildKällor(aktuell?.img), [aktuell?.img]);
     if (!aktuell || !källor) return null;
     const rad = bildRad(aktuell, nuMs, öppenPåDagen(aktuell, öppna));
+    // 'dold' (VADKUL#454): inget läge rymdes - bara droppen, förankrad som under.
+    const visaEtikett = val !== 'dold';
+    const läge: EtikettLäge = val === 'dold' ? 'under' : val;
     const justera = läge === 'hoger' ? 'flex-start' : läge === 'vanster' ? 'flex-end' : 'center';
     const textJustering = läge === 'hoger' ? 'left' : läge === 'vanster' ? 'right' : 'center';
     const droppe = (
@@ -125,7 +128,7 @@ export const BildBricka = memo(function BildBricka({
             toning={flera ? BILD_TONING_MS : 150}
         />
     );
-    const etikett = (
+    const etikett = !visaEtikett ? null : (
         <View style={[styles.etikett, LÄGES_STIL[läge], { alignItems: justera }]} pointerEvents="none">
             <KonturText style={[styles.titel, { textAlign: textJustering }]} numberOfLines={2} bredd={BILDETIKETT_B}>{kapaEtikett(aktuell.title)}</KonturText>
             {rad ? (

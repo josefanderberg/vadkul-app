@@ -93,7 +93,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PASSA_SIDA, PASSA_TOPP, valdFlytt } from '@/lib/valdPassa';
 import { nästaIHögen } from '@/lib/valdNasta';
 import { VALD_BILD_LÅDA, VALD_BILD_S, VALD_SPETS_LYFT, valdBildKällor } from '@/lib/valdBild';
-import { droppRuta, INGA_LÄGEN, sammaLägen, väljEtikettLägen, type EtikettLäge } from '@/lib/bildEtikettLage';
+import { droppRuta, etikettMått, INGA_LÄGEN, sammaLägen, väljEtikettLägen, type EtikettVal } from '@/lib/bildEtikettLage';
 import { BildBricka } from '@/components/BildBricka';
 import { BARA_POPULÄRA, BILDHÖG_RADIE, bilderVidZoom, dagensBästa, högPerBricka, väljBildPlatser, type ÖppnaPåDagen } from '@/lib/bildBrickor';
 import { nearestCityPoint } from '@/lib/orter';
@@ -868,7 +868,7 @@ export default function KartScreen() {
     // bildbrickorna, brickorna och den valda, och det förra läget så länge
     // det är fritt. Räknas i skärmpunkter med kartans projektion när kartan
     // stannat (ruta) eller bildbrickorna ändrats.
-    const [bildLägen, setBildLägen] = useState<ReadonlyMap<string, EtikettLäge>>(INGA_LÄGEN);
+    const [bildLägen, setBildLägen] = useState<ReadonlyMap<string, EtikettVal>>(INGA_LÄGEN);
     useEffect(() => {
         const karta = mapRef.current;
         if (!karta || bildPlatser.length === 0) return;
@@ -880,7 +880,13 @@ export default function KartScreen() {
                     const [x, y] = await karta.project(ll);
                     return { x, y };
                 };
-                const platserP = await Promise.all(bildPlatser.map(async p => ({ nyckel: p.nyckel, p: await punkt(p.lngLat as LngLat) })));
+                // Etikettens uppskattade mått för högens titlar (VADKUL#454) -
+                // krockrutan är texten, inte hela etikettens ruta.
+                const platserP = await Promise.all(bildPlatser.map(async p => ({
+                    nyckel: p.nyckel,
+                    p: await punkt(p.lngLat as LngLat),
+                    mått: etikettMått(p.events, nuMs, öppnaPåDagen),
+                })));
                 const brickP = await Promise.all(brickor.features
                     .filter(f => !bildIds.has(f.properties.id))
                     .map(f => punkt(f.geometry.coordinates as LngLat)));
@@ -900,7 +906,7 @@ export default function KartScreen() {
             } catch { /* kartan inte klar - lägena står kvar */ }
         })();
         return () => { aktiv = false; };
-    }, [bildPlatser, brickor, vald, valtEvent, ruta, insets.top, fönster.width, fönster.height]);
+    }, [bildPlatser, brickor, vald, valtEvent, ruta, insets.top, fönster.width, fönster.height, nuMs, öppnaPåDagen]);
     const bildHinder = useMemo(() => {
         const ids = new Set(bildPlatser.map(p => p.nyckel));
         return {

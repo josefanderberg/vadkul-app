@@ -178,9 +178,13 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   (#446, webbens #406): under, inåt mot mitten, utåt eller över, och står
   kvar så länge läget är fritt (`lib/bildEtikettLage`, testad) - lägena
   räknas med kartans projektion när kartan stannat, bland de andra
-  bildbrickorna, brickornas kroppar och den valda. Ryms inget läge väljs det
-  som krockar minst, aldrig ovanpå en annan bildbrickas etikett om det går
-  (VADKUL#454, 12/12). Texten har en riktig
+  bildbrickorna, brickornas kroppar och den valda. SOM WEBBEN (VADKUL#454,
+  12/12, Josef: "Tycker webbversionen placerar dem mycket bättre"): sidans
+  ordning är kontraktets `TITLE_PLACEMENTS_BY_SIDE` med de raka lägena (vid
+  kanterna inåt först), krockrutan är titelns och radens uppskattade mått
+  (`etikettMått`, största över högen) och RYMS INGET LÄGE GÖMS ETIKETTEN
+  (`'dold'`, som när webbens krockmotor släpper en text) - den tvingas
+  aldrig fram bakom en droppe eller ovanpå brickor. Texten har en riktig
   kontur (`components/KonturText`, åtta förskjutna kopior - en textskugga
   syntes för dåligt på telefonen). Titeln läggs ut i en FAST bredd
   (`bredd={BILDETIKETT_B}`): kopiornas `width: '100%'` räknades mot
