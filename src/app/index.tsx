@@ -1454,7 +1454,7 @@ export default function KartScreen() {
                         som tickar: multibrickorna växlar bild och
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
-                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} växling={på(felsök, 'brickvaxling')} chip={på(felsök, 'chip')} />
+                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} växling={på(felsök, 'brickvaxling')} titelRad={!på(felsök, 'chip') ? 'utan' : på(felsök, 'chipbilder') ? 'bilder' : 'text'} />
                     {/* Bildbrickorna (VADKUL#443) under den valda droppen. */}
                     {synligaBildPlatser.map(p => (
                         <BildBricka

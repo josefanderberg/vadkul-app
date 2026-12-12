@@ -43,6 +43,8 @@ describe('tidsraden under titlarna (VADKUL#446, webbens labelTimeWithInfo #270/#
         const öppna = new Set(['e']);
         // NU = 18:00, 21:00 är "om 3 h" för de andra.
         expect(brickRad(ev(180, { price: '160:-' }), NU, öppna)).toMatchObject({ chip: chipId('21:00'), rad: `${NB}160${NB}kr`, harRad: true });
+        // Tidsraden som text (VADKUL#454): chipets text följer med.
+        expect(brickRad(ev(180, { price: '160:-' }), NU, öppna).chipText).toBe('21:00');
         expect(brickRad(ev(180, { id: 'annat' }), NU, öppna)).toEqual({ ...INGEN_RAD, rad: `om${NB}3${NB}h`, harRad: true });
         expect(brickRad(ev(47), NU, öppna).chip).toBe(chipId('om 45 min'));
     });

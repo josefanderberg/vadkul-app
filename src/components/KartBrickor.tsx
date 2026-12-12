@@ -94,7 +94,7 @@ import {
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
 import { etikettHörn, type EtikettLäge } from '@/lib/bildEtikettLage';
 import { bySideExpression } from '@vadkul/kontrakt';
-import { TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
+import { TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
 import {
     ETIKETT_LÄGEN,
     HINDER_BADGE,
@@ -168,7 +168,8 @@ const TITEL_STILAR = ETIKETT_LÄGEN.map((_, i) => ({
     ...ETIKETT_STIL,
     ...SPÄRR,
     iconOptional: i === 0,
-    textField: TITEL_TEXT as unknown as Expression,
+    // Tidsraden som färgad text, inte chipbilder (VADKUL#454, lib/titelUttryck).
+    textField: TITEL_TEXT_SOM_TEXT as unknown as Expression,
     textAnchor: ANKARE_I(i),
     textOffset: FÖRSKJUTNING_I(i),
     textJustify: 'auto' as const,
@@ -315,11 +316,23 @@ const INGEN_VALD = { type: 'FeatureCollection', features: [] } as Brickor;
 const HÅL_TITEL_TON = { duration: 200, delay: 0 };
 const HÅL_TITEL_STILAR = TITEL_STILAR.map(s => ({ ...s, textOpacity: 1, textOpacityTransition: HÅL_TITEL_TON }));
 const HÅL_TITEL_STILAR_DOLDA = TITEL_STILAR.map(s => ({ ...s, textOpacity: 0, textOpacityTransition: HÅL_TITEL_TON }));
-// Felsökningen (VADKUL#454, lib/felsokning): titlarna utan tidsradens chip.
-const UTAN_CHIP = (s: object) => ({ ...s, textField: ['get', 'titel'] as unknown as Expression });
-const TITEL_STILAR_UTAN_CHIP = TITEL_STILAR.map(UTAN_CHIP);
-const HÅL_TITEL_STILAR_UTAN_CHIP = HÅL_TITEL_STILAR.map(UTAN_CHIP);
-const HÅL_TITEL_STILAR_DOLDA_UTAN_CHIP = HÅL_TITEL_STILAR_DOLDA.map(UTAN_CHIP);
+// Felsökningen (VADKUL#454, lib/felsokning): tidsraden som chipbilder (som
+// förut - laggade på iPhone) eller ingen rad alls. Fasta stilar per sätt.
+export type TitelRad = 'text' | 'bilder' | 'utan';
+const medText = (tf: unknown) => <T extends object>(s: T) => ({ ...s, textField: tf as Expression });
+const TITLAR: Record<TitelRad, { vanliga: readonly object[]; hål: readonly object[]; hålDolda: readonly object[] }> = {
+    text: { vanliga: TITEL_STILAR, hål: HÅL_TITEL_STILAR, hålDolda: HÅL_TITEL_STILAR_DOLDA },
+    bilder: {
+        vanliga: TITEL_STILAR.map(medText(TITEL_TEXT)),
+        hål: HÅL_TITEL_STILAR.map(medText(TITEL_TEXT)),
+        hålDolda: HÅL_TITEL_STILAR_DOLDA.map(medText(TITEL_TEXT)),
+    },
+    utan: {
+        vanliga: TITEL_STILAR.map(medText(TITEL_TEXT_UTAN_RAD)),
+        hål: HÅL_TITEL_STILAR.map(medText(TITEL_TEXT_UTAN_RAD)),
+        hålDolda: HÅL_TITEL_STILAR_DOLDA.map(medText(TITEL_TEXT_UTAN_RAD)),
+    },
+};
 
 function useAppFramme(): boolean {
     const [framme, setFramme] = useState(AppState.currentState === 'active');
@@ -350,7 +363,7 @@ export function KartBrickor({
     zoom,
     klara,
     växling = true,
-    chip = true,
+    titelRad = 'text',
 }: {
     /** Brickorna UTAN valet - ett byte av event får aldrig ändra dem. */
     brickor: Brickor;
@@ -374,8 +387,9 @@ export function KartBrickor({
     klara: ReadonlySet<string>;
     /** Felsökningen (VADKUL#454): multibrickornas växling och högarnas turordning. */
     växling?: boolean;
-    /** Felsökningen (VADKUL#454): tidsradens chip under titlarna. */
-    chip?: boolean;
+    /** Tidsraden under titlarna: färgad text (standard), chipbilder eller
+     *  ingen - felsökningen (VADKUL#454). */
+    titelRad?: TitelRad;
 }) {
     // Som STRÄNG: kartan får bara ny data när innehållet faktiskt ändrats
     // (React jämför strängar på värde - en minuttick med samma brickor når
@@ -416,7 +430,7 @@ export function KartBrickor({
                     gallrar, och bara urvalet kring mitten är brickor
                     (resten är prickar utan etikett). */}
                 <Layer type="symbol" id="etikett-kategori" filter={ETIKETT_FILTER} style={KATEGORI_STIL} />
-                {(chip ? TITEL_STILAR : TITEL_STILAR_UTAN_CHIP).map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
+                {TITLAR[titelRad].vanliga.map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
                     <Layer key={i} type="symbol" id={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hinder-vanster" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
@@ -446,9 +460,7 @@ export function KartBrickor({
                 {/* Hålets titlar läge för läge direkt efter brickornas i
                     samma läge (beforeId = strax under det lagret), och dess
                     krockytor bland brickornas - före alla titlar. */}
-                {(hålTitlar
-                    ? (chip ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_UTAN_CHIP)
-                    : (chip ? HÅL_TITEL_STILAR_DOLDA : HÅL_TITEL_STILAR_DOLDA_UTAN_CHIP)).map((stil, i) => (
+                {(hålTitlar ? TITLAR[titelRad].hål : TITLAR[titelRad].hålDolda).map((stil, i) => (
                     <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hal-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />

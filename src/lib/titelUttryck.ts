@@ -16,6 +16,16 @@
  *
  * DEN VALDAS INFORAD (#377, webbens selectedPinInfo): titeln och under den
  * "19:00 · Arrangör · 420 kr", mindre och ljusgrå.
+ *
+ * TIDSRADEN SOM TEXT (VADKUL#454, Josef 12/12 efter felsökningspanelen: "Det
+ * är Chip i titlarna som är felet. Slår jag av det så går det perfekt
+ * igen"). Chipen som BILDER i titeltexten (TITEL_TEXT) gjorde att kartan
+ * laggade vid varje zoom på iPhone: MapLibre Native måste hämta bilderna till
+ * varje kartbit och varje zoomsteg för text med bilder, och appens MapLibre
+ * läser in bilderna en och en när de saknas. Kartan ritar därför raden som
+ * färgad text (TITEL_TEXT_SOM_TEXT): tiden varmt gul, Gratis grön, priset
+ * ljusgrått - samma information utan bilder i texten. Bildchipen finns kvar
+ * bakom felsökningens brytare "Chip som bilder" (lib/felsokning).
  */
 import { bySideExpression } from '@vadkul/kontrakt';
 import { ETIKETT_LÄGEN } from './etikettLagen';
@@ -29,6 +39,9 @@ export const ankareI = (i: number): unknown => bySideExpression(o => o[i][0]);
 export const RAD_FÄRG = '#e2e8f0';
 export const RAD_GUL = '#fde047';
 export const RAD_SKALA = 0.85;
+/** Gratis som grön text (VADKUL#454) - ljusare än chipets #16a34a, så den
+ *  syns mot titelns mörka kontur. */
+export const RAD_GRÖN = '#4ade80';
 
 export const TITEL_TEXT: unknown[] = [
     'format',
@@ -41,6 +54,23 @@ export const TITEL_TEXT: unknown[] = [
         'text-color': ['case', ['to-boolean', ['get', 'radGul']], RAD_GUL, RAD_FÄRG],
     },
 ];
+
+/** Tidsraden som TEXT, utan bilder (VADKUL#454) - se huvudkommentaren. */
+export const TITEL_TEXT_SOM_TEXT: unknown[] = [
+    'format',
+    ['get', 'titel'], {},
+    ['case', ['to-boolean', ['get', 'harRad']], '\n', ''], {},
+    ['coalesce', ['get', 'chipText'], ''], { 'font-scale': RAD_SKALA, 'text-color': RAD_GUL },
+    ['case', ['==', ['coalesce', ['get', 'gratisChip'], 'chip:none'], 'chip:none'], '',
+        ['case', ['==', ['coalesce', ['get', 'chipText'], ''], ''], 'Gratis', ' Gratis']], { 'font-scale': RAD_SKALA, 'text-color': RAD_GRÖN },
+    ['coalesce', ['get', 'rad'], ''], {
+        'font-scale': RAD_SKALA,
+        'text-color': ['case', ['to-boolean', ['get', 'radGul']], RAD_GUL, RAD_FÄRG],
+    },
+];
+
+/** Bara titeln - felsökningens "Chip i titlarna" av (VADKUL#454). */
+export const TITEL_TEXT_UTAN_RAD: unknown[] = ['get', 'titel'];
 
 export const VALD_TITEL_TEXT: unknown[] = [
     'format',

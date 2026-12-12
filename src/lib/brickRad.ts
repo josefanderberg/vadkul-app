@@ -35,6 +35,9 @@ const NBSP = ' ';
 export interface BrickRad {
     /** Tidschipets bild-id, eller CHIP_INGEN. */
     chip: string;
+    /** Tidschipets text ("om 45 min", "19:00"), eller tom - tidsraden som
+     *  TEXT i titlarna (VADKUL#454: chipen som bilder i texten laggade). */
+    chipText: string;
     /** Gratis-chipets bild-id, eller CHIP_INGEN. */
     gratisChip: string;
     /** Texten efter chipen (priset, eller tiden när den inte har något chip). */
@@ -45,7 +48,7 @@ export interface BrickRad {
     harRad: boolean;
 }
 
-export const INGEN_RAD: BrickRad = { chip: CHIP_INGEN, gratisChip: CHIP_INGEN, rad: '', radGul: false, harRad: false };
+export const INGEN_RAD: BrickRad = { chip: CHIP_INGEN, chipText: '', gratisChip: CHIP_INGEN, rad: '', radGul: false, harRad: false };
 
 export function brickRad(
     e: Pick<AppFeedEvent, 'id' | 'pop' | 'time' | 'hasSpecificTime' | 'price'>,
@@ -69,6 +72,7 @@ export function brickRad(
     if (!harChip && !rad) return INGEN_RAD;
     return {
         chip: harBild ? chipId(chipText) : CHIP_INGEN,
+        chipText: harBild ? chipText : '',
         gratisChip: gratis ? CHIP_GRATIS : CHIP_INGEN,
         // Luft mellan chipen och texten efter.
         rad: harChip && rad ? `${NBSP}${rad}` : rad,

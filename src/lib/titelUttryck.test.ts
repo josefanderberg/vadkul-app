@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expression, featureFilter, latest } from '@maplibre/maplibre-gl-style-spec';
-import { RAD_GUL, TITEL_FILTER, TITEL_TEXT, VALD_TITEL_TEXT } from './titelUttryck';
+import { RAD_GRÖN, RAD_GUL, TITEL_FILTER, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from './titelUttryck';
 
 /** Tolka text-field som MapLibre gör och plocka ut avsnitten. */
 function avsnitt(uttryck: unknown, egenskaper: Record<string, unknown>) {
@@ -44,5 +44,26 @@ describe('bara raka lägen för titlar med rad (VADKUL#446, webbens #415)', () =
         const tillåtna = TITEL_FILTER.map((_, i) => ok(i, { past: false, side: 0, harRad: true }));
         expect(tillåtna.filter(Boolean)).toHaveLength(4);
         expect(ok(0, { past: true, harRad: true })).toBe(false);
+    });
+});
+
+describe('tidsraden som text, utan bilder (VADKUL#454)', () => {
+    const färg = (hex: string) => String(parseInt(hex.slice(1, 3), 16) / 255).slice(0, 4);
+    it('tid, Gratis och pris som färgad text - inga bilder i texten', () => {
+        const s = avsnitt(TITEL_TEXT_SOM_TEXT, { titel: 'Jazz', harRad: true, chipText: 'om 45 min', gratisChip: 'chip:gratis', rad: '' });
+        expect(s.every(x => x.bild === null)).toBe(true);
+        expect(s.map(x => x.text).join('')).toBe('Jazz\nom 45 min Gratis');
+        expect(JSON.stringify(s.find(x => x.text === 'om 45 min')!.färg)).toContain(färg(RAD_GUL));
+        expect(JSON.stringify(s.find(x => x.text === ' Gratis')!.färg)).toContain(färg(RAD_GRÖN));
+    });
+    it('tid och pris, och Gratis ensam utan mellanslag före', () => {
+        const pris = avsnitt(TITEL_TEXT_SOM_TEXT, { titel: 'Jazz', harRad: true, chipText: '19:00', gratisChip: 'chip:none', rad: '\u00a0160\u00a0kr' });
+        expect(pris.map(x => x.text).join('')).toBe('Jazz\n19:00\u00a0160\u00a0kr');
+        const gratis = avsnitt(TITEL_TEXT_SOM_TEXT, { titel: 'Jazz', harRad: true, chipText: '', gratisChip: 'chip:gratis', rad: '' });
+        expect(gratis.map(x => x.text).join('')).toBe('Jazz\nGratis');
+    });
+    it('utan rad: bara titeln, och utan-raden är bara titeln', () => {
+        expect(avsnitt(TITEL_TEXT_SOM_TEXT, { titel: 'Jazz' }).map(x => x.text).join('')).toBe('Jazz');
+        expect(avsnitt(TITEL_TEXT_UTAN_RAD, { titel: 'Jazz', harRad: true, chipText: '19:00' }).map(x => x.text).join('')).toBe('Jazz');
     });
 });

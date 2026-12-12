@@ -38,7 +38,7 @@ function plats(id: string, lng: number, extra: Partial<BrickProps> = {}): GeoJSO
             id, ikon: 'x', emojiBild: '', valdEmojiBild: '', label: 'Musik', titel: id, antal: 1, antalIkon: '',
             past: false, vald: false, sort: 1, etikettPrio: 0,
             fast: false, pop: false, färg: '#ec4899',
-            chip: 'chip:none', gratisChip: 'chip:none', rad: '', radGul: false, harRad: false,
+            chip: 'chip:none', chipText: '', gratisChip: 'chip:none', rad: '', radGul: false, harRad: false,
             ...extra,
         },
     };

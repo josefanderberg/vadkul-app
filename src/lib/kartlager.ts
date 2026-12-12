@@ -98,6 +98,8 @@ export interface BrickProps {
      *  dem, om texten är varm gul, och om brickan har en rad alls (då bara
      *  raka titellägen, #415). */
     chip: string;
+    /** Tidschipets text - tidsraden som text i titlarna (VADKUL#454). */
+    chipText: string;
     gratisChip: string;
     rad: string;
     radGul: boolean;

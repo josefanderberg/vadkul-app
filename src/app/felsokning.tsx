@@ -24,7 +24,7 @@ export default function Felsokning() {
             <ScrollView contentContainerStyle={styles.innehåll}>
                 <Text style={styles.hjälp}>
                     Slå av en del i taget, gå tillbaka till kartan och zooma ut och in. Mätaren visar bildrutor per sekund:
-                    60 är jämnt, under 30 hackar. Allt slås på igen när appen startas om.
+                    60 är jämnt, under 30 hackar. Allt blir som vanligt igen när appen startas om.
                 </Text>
                 <View style={styles.kort}>
                     <View style={styles.rad}>
@@ -47,7 +47,7 @@ export default function Felsokning() {
                     ))}
                 </View>
                 <Pressable onPress={återställFelsökning} style={({ pressed }) => [styles.knapp, pressed && styles.tryckt]}>
-                    <Text style={styles.knappText}>Slå på allt igen</Text>
+                    <Text style={styles.knappText}>Återställ</Text>
                 </Pressable>
             </ScrollView>
         </View>

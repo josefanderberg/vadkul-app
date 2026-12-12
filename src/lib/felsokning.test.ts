@@ -8,6 +8,8 @@ afterEach(() => återställFelsökning());
 describe('felsökningens brytare (VADKUL#454)', () => {
     it('allt är på från start, och en brytare slår av och på', () => {
         expect(på(läsFelsökning(), 'moln')).toBe(true);
+        // Tidsraden är färgad text som standard - chipbilderna laggade (VADKUL#454).
+        expect(på(läsFelsökning(), 'chipbilder')).toBe(false);
         växlaBrytare('moln');
         expect(på(läsFelsökning(), 'moln')).toBe(false);
         expect(på(läsFelsökning(), 'vader')).toBe(true);
@@ -22,7 +24,7 @@ describe('felsökningens brytare (VADKUL#454)', () => {
         sättMätare(true);
         expect(n).toBe(2);
         återställFelsökning();
-        expect(läsFelsökning().av.size).toBe(0);
+        expect([...läsFelsökning().av]).toEqual(['chipbilder']);
         expect(läsFelsökning().mätare).toBe(false);
         sluta();
         växlaBrytare('chip');

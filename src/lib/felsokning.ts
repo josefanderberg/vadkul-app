@@ -5,10 +5,10 @@
  * med bildrutor och vad appen håller i minnet. Panelen (src/app/felsokning)
  * öppnas med fem tryck på versionsraden i Profil.
  *
- * Läget lever bara i minnet: allt är på igen när appen startas om, så att
- * ingen av kartans delar kan bli avslagen av misstag. Ren modul.
+ * Läget lever bara i minnet: allt är som vanligt igen när appen startas om,
+ * så att ingen av kartans delar kan bli avslagen av misstag. Ren modul.
  */
-export type Brytare = 'moln' | 'vader' | 'lutning' | 'bildbrickor' | 'brickvaxling' | 'chip';
+export type Brytare = 'moln' | 'vader' | 'lutning' | 'bildbrickor' | 'brickvaxling' | 'chip' | 'chipbilder';
 
 export const BRYTARE: readonly { nyckel: Brytare; namn: string; förklaring: string }[] = [
     { nyckel: 'moln', namn: 'Moln', förklaring: 'Molnlagret ovanpå kartan (räknas i JS i varje bildruta)' },
@@ -16,7 +16,8 @@ export const BRYTARE: readonly { nyckel: Brytare; namn: string; förklaring: str
     { nyckel: 'lutning', namn: 'Lutning', förklaring: 'Kartan lutar sig inzoomat (sätts från JS medan man nyper)' },
     { nyckel: 'bildbrickor', namn: 'Bildbrickor', förklaring: 'Fotona i brickorna från zoom 13' },
     { nyckel: 'brickvaxling', namn: 'Brickväxling', förklaring: 'Multibrickornas växling och högarnas turordning' },
-    { nyckel: 'chip', namn: 'Chip i titlarna', förklaring: 'Tid, Gratis och pris under titlarna' },
+    { nyckel: 'chip', namn: 'Tidsraden i titlarna', förklaring: 'Tid, Gratis och pris under titlarna' },
+    { nyckel: 'chipbilder', namn: 'Chip som bilder', förklaring: 'Tidsraden som chipbilder, som förut (laggade på iPhone). Av = färgad text' },
 ];
 
 export interface Felsökning {
@@ -26,7 +27,9 @@ export interface Felsökning {
     mätare: boolean;
 }
 
-export const NORMAL: Felsökning = { av: new Set(), mätare: false };
+/** Som vanligt: allt på utom chipbilderna - tidsraden är färgad text
+ *  (VADKUL#454, Josef 12/12: "Det är Chip i titlarna som är felet"). */
+export const NORMAL: Felsökning = { av: new Set<Brytare>(['chipbilder']), mätare: false };
 
 let läge: Felsökning = NORMAL;
 const lyssnare = new Set<() => void>();

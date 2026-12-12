@@ -229,9 +229,16 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   populära och de bästa i bild som inte börjar snart får klockslaget som chip
   (på alla dagar, även idag sedan VADKUL#449).
   Raden räknas i `lib/brickRad` (testad) och står i brickans egenskaper
-  (chip, gratisChip, rad, radGul, harRad). Titellagrens text är ett
-  format-uttryck med chipen som BILDER (`lib/titelUttryck`, testat med
-  MapLibres egen tolk). Chipen är förbakade med webbens ritkod:
+  (chip, chipText, gratisChip, rad, radGul, harRad). **Kartans titlar ritar
+  raden som FÄRGAD TEXT, inte som chipbilder** (josefanderberg/VADKUL#454,
+  12/12 2026, Josef med felsökningspanelen: "Det är Chip i titlarna som är
+  felet. Slår jag av det så går det perfekt igen"): bilder i titeltexten
+  (`image` i format-uttrycket) fick kartan att lagga vid varje zoom på
+  iPhone. `TITEL_TEXT_SOM_TEXT` i `lib/titelUttryck` (testat med MapLibres
+  egen tolk): tiden varmt gul, Gratis grön, priset ljusgrått. Lägg aldrig
+  tillbaka bilder i titlarnas text-field. Det gamla uttrycket med chipen som
+  BILDER (`TITEL_TEXT`) finns bara bakom felsökningens brytare "Chip som
+  bilder" (`lib/felsokning`, av som standard). Chipen är förbakade med webbens ritkod:
   `node scripts/baka-chip.mjs` skriver assets/chip/ + `chipBilder.generated`
   (arken, cellerna och de fasta) + `chipTexter.generated` (texterna, utan
   require - logiken och testerna läser dem). 25 tidstexter och klockslag i
