@@ -127,7 +127,7 @@ export const BildBricka = memo(function BildBricka({
     );
     const etikett = (
         <View style={[styles.etikett, LÄGES_STIL[läge], { alignItems: justera }]} pointerEvents="none">
-            <KonturText style={[styles.titel, { textAlign: textJustering }]} numberOfLines={2}>{kapaEtikett(aktuell.title)}</KonturText>
+            <KonturText style={[styles.titel, { textAlign: textJustering }]} numberOfLines={2} bredd={BILDETIKETT_B}>{kapaEtikett(aktuell.title)}</KonturText>
             {rad ? (
                 <View style={[styles.rad, { justifyContent: justera }]}>
                     {rad.chip ? (

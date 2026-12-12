@@ -178,9 +178,14 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   (#446, webbens #406): under, inåt mot mitten, utåt eller över, och står
   kvar så länge läget är fritt (`lib/bildEtikettLage`, testad) - lägena
   räknas med kartans projektion när kartan stannat, bland de andra
-  bildbrickorna, brickornas kroppar och den valda. Texten har en riktig
+  bildbrickorna, brickornas kroppar och den valda. Ryms inget läge väljs det
+  som krockar minst, aldrig ovanpå en annan bildbrickas etikett om det går
+  (VADKUL#454, 12/12). Texten har en riktig
   kontur (`components/KonturText`, åtta förskjutna kopior - en textskugga
-  syntes för dåligt på telefonen). Krockytan `hinder-bildetikett` (källan
+  syntes för dåligt på telefonen). Titeln läggs ut i en FAST bredd
+  (`bredd={BILDETIKETT_B}`): kopiornas `width: '100%'` räknades mot
+  etikettens tillgängliga bredd, och korta titlar fick sina mörka kopior
+  långt till höger (VADKUL#454, Josef 12/12: "De konstiga skuggorna"). Krockytan `hinder-bildetikett` (källan
   events-bild) följer läget och håller undan grannarnas titlar och platsens
   vanliga titel; ändras etikettens mått ska bilden göras om
   (etikettLagen.test kontrollerar den).

@@ -59,10 +59,18 @@ export function lägesOrdning(x: number, skärmBredd: number): readonly EtikettL
         : ['under', 'hoger', 'vanster', 'over'];
 }
 
+/** Krockarnas vikt när inget läge är fritt (VADKUL#454): en annan
+ *  bildbrickas etikett är värst, sedan utanför skärmen och en annan droppe,
+ *  minst en vanlig bricka (dess titel viker ändå undan för krockytan). */
+const KOSTNAD = { etikett: 100, utanför: 60, droppe: 40, hinder: 1 } as const;
+
 /**
  * Lägena för bildbrickornas etiketter, i deras ordning. Det förra läget går
- * först om det fortfarande är fritt; annars det första fria i sidans ordning;
- * ryms inget står det förra (eller under) kvar.
+ * först om det fortfarande är fritt; annars det första fria i sidans ordning.
+ * Ryms inget (VADKUL#454, Josef 12/12: "titlarna krockar med varandra") väljs
+ * läget som krockar minst - aldrig ovanpå en annan bildbrickas etikett om det
+ * går att undvika. Förr stod det förra läget kvar även när en grannes
+ * etikett hamnat där.
  */
 export function väljEtikettLägen(
     platser: readonly { nyckel: string; p: Punkt }[],
@@ -71,19 +79,34 @@ export function väljEtikettLägen(
     förra: ReadonlyMap<string, EtikettLäge> = new Map(),
 ): Map<string, EtikettLäge> {
     const droppar = platser.map(pl => droppRuta(pl.p));
-    const upptagna: Ruta[] = [...hinder];
+    const etiketter: Ruta[] = [];
     const ut = new Map<string, EtikettLäge>();
     platser.forEach((pl, i) => {
-        const andra = [...upptagna, ...droppar.filter((_, j) => j !== i)];
-        const fri = (l: EtikettLäge) => {
+        const andraDroppar = droppar.filter((_, j) => j !== i);
+        const kostnad = (l: EtikettLäge) => {
             const r = etikettRuta(l, pl.p);
-            return innanför(r, yta) && !andra.some(h => krockar(r, h));
+            let k = innanför(r, yta) ? 0 : KOSTNAD.utanför;
+            for (const e of etiketter) if (krockar(r, e)) k += KOSTNAD.etikett;
+            for (const d of andraDroppar) if (krockar(r, d)) k += KOSTNAD.droppe;
+            for (const h of hinder) if (krockar(r, h)) k += KOSTNAD.hinder;
+            return k;
         };
         const tidigare = förra.get(pl.nyckel);
         const ordning = lägesOrdning(pl.p.x, yta.x1 - yta.x0);
-        const val = (tidigare && fri(tidigare) ? tidigare : ordning.find(fri)) ?? tidigare ?? 'under';
+        // Det förra först (lika kostnad behåller det), sedan sidans ordning.
+        const kandidater = tidigare ? [tidigare, ...ordning.filter(l => l !== tidigare)] : ordning;
+        let val = kandidater[0];
+        let bäst = kostnad(val);
+        for (const l of kandidater.slice(1)) {
+            if (bäst === 0) break;
+            const k = kostnad(l);
+            if (k < bäst) {
+                val = l;
+                bäst = k;
+            }
+        }
         ut.set(pl.nyckel, val);
-        upptagna.push(etikettRuta(val, pl.p));
+        etiketter.push(etikettRuta(val, pl.p));
     });
     return ut;
 }
