@@ -16,9 +16,12 @@
  * HÅRD REGEL (CLAUDE.md): appen säljer ingenting - ingen boost, inga priser.
  */
 import { SymbolIkon } from '@/components/SymbolIkon';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
+import { femTryck } from '@/lib/felsokning';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
 import { glömAnvändarEvent, useAnvändarEvent } from '@/api/useEvent';
@@ -109,8 +112,26 @@ function Notiser({ uid, harStad }: { uid: string; harStad: boolean }) {
     );
 }
 
+/** "Version 1.1.2 · uppdatering 12/12 16:39" - vilken OTA som körs (VADKUL#454). */
+function versionsText(): string {
+    const version = Constants.expoConfig?.version ?? '';
+    const när = Updates.createdAt;
+    const upp = Updates.isEmbeddedLaunch || !när
+        ? 'inbyggd'
+        : `uppdatering ${när.getDate()}/${när.getMonth() + 1} ${String(när.getHours()).padStart(2, '0')}:${String(när.getMinutes()).padStart(2, '0')}`;
+    return `Version ${version} · ${upp}`;
+}
+
 export default function ProfilScreen() {
     const modalTopp = useModalTopp();
+    // Fem tryck på versionsraden öppnar felsökningen (VADKUL#454).
+    const versionsTryck = useRef<number[]>([]);
+    const tryckVersion = () => {
+        const r = femTryck(versionsTryck.current, Date.now());
+        versionsTryck.current = r.tider;
+        // Rutten är ny: de genererade ruttyperna (.expo/types) kan sakna den.
+        if (r.öppna) router.push('/felsokning' as Href);
+    };
     const { city, fromGps, manuell } = useRegionVal();
     const { sparade, växla } = useSparade();
     const filter = useFilter();
@@ -335,6 +356,11 @@ export default function ProfilScreen() {
                         data (CC BY 4.0, josefanderberg/VADKUL#237) - krediten
                         måste stå kvar så länge vädret visas. */}
                     <Text style={styles.kortHjalp}>Kartdata © OpenStreetMap-bidragsgivare · © CARTO · Väder SMHI</Text>
+                    {/* Versionen och uppdateringen som körs (VADKUL#454) - fem
+                        tryck öppnar den dolda felsökningen av kartan. */}
+                    <Pressable onPress={tryckVersion} hitSlop={8}>
+                        <Text style={styles.kortHjalp}>{versionsText()}</Text>
+                    </Pressable>
                 </View>
 
                 {/* Logga ut - under mappen, egen rad (webben). */}

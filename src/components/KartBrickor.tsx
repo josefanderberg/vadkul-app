@@ -315,6 +315,11 @@ const INGEN_VALD = { type: 'FeatureCollection', features: [] } as Brickor;
 const HÅL_TITEL_TON = { duration: 200, delay: 0 };
 const HÅL_TITEL_STILAR = TITEL_STILAR.map(s => ({ ...s, textOpacity: 1, textOpacityTransition: HÅL_TITEL_TON }));
 const HÅL_TITEL_STILAR_DOLDA = TITEL_STILAR.map(s => ({ ...s, textOpacity: 0, textOpacityTransition: HÅL_TITEL_TON }));
+// Felsökningen (VADKUL#454, lib/felsokning): titlarna utan tidsradens chip.
+const UTAN_CHIP = (s: object) => ({ ...s, textField: ['get', 'titel'] as unknown as Expression });
+const TITEL_STILAR_UTAN_CHIP = TITEL_STILAR.map(UTAN_CHIP);
+const HÅL_TITEL_STILAR_UTAN_CHIP = HÅL_TITEL_STILAR.map(UTAN_CHIP);
+const HÅL_TITEL_STILAR_DOLDA_UTAN_CHIP = HÅL_TITEL_STILAR_DOLDA.map(UTAN_CHIP);
 
 function useAppFramme(): boolean {
     const [framme, setFramme] = useState(AppState.currentState === 'active');
@@ -344,6 +349,8 @@ export function KartBrickor({
     bildLägen,
     zoom,
     klara,
+    växling = true,
+    chip = true,
 }: {
     /** Brickorna UTAN valet - ett byte av event får aldrig ändra dem. */
     brickor: Brickor;
@@ -365,6 +372,10 @@ export function KartBrickor({
     zoom: number;
     /** Sammansatta emojibilder som MapLibre har läst in (lib/useEmojiBrickor). */
     klara: ReadonlySet<string>;
+    /** Felsökningen (VADKUL#454): multibrickornas växling och högarnas turordning. */
+    växling?: boolean;
+    /** Felsökningen (VADKUL#454): tidsradens chip under titlarna. */
+    chip?: boolean;
 }) {
     // Som STRÄNG: kartan får bara ny data när innehållet faktiskt ändrats
     // (React jämför strängar på värde - en minuttick med samma brickor når
@@ -405,7 +416,7 @@ export function KartBrickor({
                     gallrar, och bara urvalet kring mitten är brickor
                     (resten är prickar utan etikett). */}
                 <Layer type="symbol" id="etikett-kategori" filter={ETIKETT_FILTER} style={KATEGORI_STIL} />
-                {TITEL_STILAR.map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
+                {(chip ? TITEL_STILAR : TITEL_STILAR_UTAN_CHIP).map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
                     <Layer key={i} type="symbol" id={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hinder-vanster" filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />
@@ -427,7 +438,7 @@ export function KartBrickor({
                     tomma lagret, ovanför platsens siffra. */}
                 <Layer type="symbol" id={TON_TAK_ID} filter={TON_TAK_FILTER} style={TON_TAK_STIL} />
             </GeoJSONSource>
-            <Bläddring brickor={brickor} högar={högar} klara={klara} />
+            {växling ? <Bläddring brickor={brickor} högar={högar} klara={klara} /> : null}
             {/* MOLNHÅLET (VADKUL#233, webbens #195): brickorna trycket tänder
                 där molnen skingras. Alltid monterad - tom utan tryck - så
                 lagren ligger kvar ovanför brickorna och under den valda. */}
@@ -435,7 +446,9 @@ export function KartBrickor({
                 {/* Hålets titlar läge för läge direkt efter brickornas i
                     samma läge (beforeId = strax under det lagret), och dess
                     krockytor bland brickornas - före alla titlar. */}
-                {(hålTitlar ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_DOLDA).map((stil, i) => (
+                {(hålTitlar
+                    ? (chip ? HÅL_TITEL_STILAR : HÅL_TITEL_STILAR_UTAN_CHIP)
+                    : (chip ? HÅL_TITEL_STILAR_DOLDA : HÅL_TITEL_STILAR_DOLDA_UTAN_CHIP)).map((stil, i) => (
                     <Layer key={i} type="symbol" id={titelLagerId('hal', i)} beforeId={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
                 <Layer type="symbol" id="hal-hinder-vanster" beforeId={FÖRSTA_BRICKLAGRET} filter={ETIKETT_FILTER} style={HINDER_VÄNSTER_STIL} />

@@ -104,6 +104,9 @@ import { plattansLästext, plattansVäderOrt, type Punkt } from '@/lib/stadsVade
 import { useSparade } from '@/lib/sparadeContext';
 import { stadsbyteFlyger, type KartStadsläge } from '@/lib/startstad';
 import { useEmojiBrickor } from '@/lib/useEmojiBrickor';
+import { kartTal, läsFelsökning, noteraRörelse, på } from '@/lib/felsokning';
+import { useFelsökning } from '@/lib/useFelsokning';
+import { MatarRuta } from '@/components/MatarRuta';
 import { useHålByte } from '@/lib/useHalByte';
 import { useNu } from '@/lib/useNu';
 import { useMolnighet } from '@/lib/useMolnighet';
@@ -158,6 +161,8 @@ export default function KartScreen() {
     const filter = useFilter();
     const { ärSparad } = useSparade();
     const nuMs = useNu();
+    // Dold felsökning av kartan (VADKUL#454, lib/felsokning): brytare och mätare.
+    const felsök = useFelsökning();
     const insets = useSafeAreaInsets();
 
     const [offset, setOffset] = useState(0);
@@ -827,8 +832,9 @@ export default function KartScreen() {
     // Bildbrickorna finns bara från zoom 13 (BILDBRICKA_MIN_ZOOM), alltså
     // alltid i inzoom-läget: högarna byggs på det och rörs inte av gränsen.
     const högFör = useMemo(() => högPerBricka(överPeriod ?? iPeriod), [överPeriod, iPeriod]);
+    const bildbrickorPå = på(felsök, 'bildbrickor');
     const bildPlatser = useMemo(() => {
-        if (!bilderPå) return [];
+        if (!bilderPå || !bildbrickorPå) return [];
         const tända = [...brickor.features, ...hål.features].map(f => ({
             id: f.properties.id,
             lngLat: f.geometry.coordinates as [number, number],
@@ -843,7 +849,7 @@ export default function KartScreen() {
             zoom,
             radie: BILDHÖG_RADIE,
         });
-    }, [bilderPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt, zoom]);
+    }, [bilderPå, bildbrickorPå, brickor, hål, högFör, nuMs, öppnaPåDagen, vald, urvalsMitt, zoom]);
     // EN I TAGET (VADKUL#454, Josef 12/12: "Det laggar när jag zoomar ut och
     // in"): vid stadszoom monterades alla bildbrickor i samma bildruta. Nu
     // står de som står kvar och de nya kommer med BILD_INSLÄPP_MS emellan
@@ -963,6 +969,18 @@ export default function KartScreen() {
     // bilder, tidschipen och klockslagen utklippta ur sina ark (lib/useChipBilder)
     // - båda arken direkt, klockslagen behövs även idag (VADKUL#449).
     const chipBilder = useChipBilder();
+    // Felsökningens tal (VADKUL#454, components/MatarRuta): vad kartan håller
+    // jämfört med vad den visar. Skrivs bara när mätaren visas.
+    useEffect(() => {
+        if (!felsök.mätare) return;
+        kartTal.set('event', feed.data?.length ?? 0);
+        kartTal.set('period', kartPeriod.length);
+        kartTal.set('platser', platser.features.length);
+        kartTal.set('brickor', brickor.features.length + hål.features.length);
+        kartTal.set('bildbrickor', bildPlatser.length);
+        kartTal.set('bilder', Object.keys(FASTA_KARTBILDER).length + Object.keys(chipBilder).length
+            + emojiBrickor.delar.reduce((n, d) => n + Object.keys(d).length, 0));
+    }, [felsök.mätare, feed.data, kartPeriod, platser, brickor, hål, bildPlatser, chipBilder, emojiBrickor.delar]);
     const dolda = useMemo(() => prickFilter([...brickIds]) as unknown as FilterSpecification, [brickIds]);
 
     // ── Önskningarna (webbens drömska wish-brickor) ───────────────────────
@@ -1296,6 +1314,7 @@ export default function KartScreen() {
         molnRef.current?.stannat(vy);
         mätMolnMitt(vy.center);
         skyltRef.current?.följ();
+        if (!på(läsFelsökning(), 'lutning')) return;
         // Kartan stannade med en annan lutning än kurvans (en glidning efter
         // nypet, eller ett hopp som inte bar lutningen): jämna ut det sista.
         // Högst en rättning per stopp, så kameran aldrig jagar sig själv.
@@ -1348,6 +1367,7 @@ export default function KartScreen() {
                     touchPitch={false}
                     onRegionIsChanging={ev => {
                         const vy = ev.nativeEvent;
+                        noteraRörelse(Date.now());
                         molnRef.current?.rörelse(vy);
                         skyltRef.current?.följ();
                         pitchRef.current = vy.pitch;
@@ -1360,6 +1380,7 @@ export default function KartScreen() {
                         // Medan fingrarna nyper följer lutningen zoomen i
                         // varje händelse. Egna flygningar bär lutningen själva.
                         if (!vy.userInteraction) return;
+                        if (!på(läsFelsökning(), 'lutning')) return;
                         // Dubbeltrycket (VADKUL#338): steget hade avbrutit
                         // kartmotorns zoomanimation. Är det ett släppt tryck
                         // byts animationen ut mot ett eget hopp som bär zoom
@@ -1433,7 +1454,7 @@ export default function KartScreen() {
                         som tickar: multibrickorna växlar bild och
                         överlappande brickor turas om att ligga överst
                         (lib/brickCykel, Josef 5/11). */}
-                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} />
+                    <KartBrickor brickor={brickor} hål={hål} hålPlatser={hålPlatser} hålTitlar={!hålByte.byter} vald={valdBricka} bild={bildHinder} bildLägen={bildLägen} zoom={zoom ?? 11} klara={emojiBrickor.klara} växling={på(felsök, 'brickvaxling')} chip={på(felsök, 'chip')} />
                     {/* Bildbrickorna (VADKUL#443) under den valda droppen. */}
                     {synligaBildPlatser.map(p => (
                         <BildBricka
@@ -1502,7 +1523,7 @@ export default function KartScreen() {
 
             {/* MOLNEN (VADKUL#233): webbens molnlager, ovanpå kartan och under
                 allt krom. Tar aldrig emot tryck. */}
-            {klar ? (
+            {klar && på(felsök, 'moln') ? (
                 <KartMoln
                     ref={molnRef}
                     // Utan inzoom-källorna (VADKUL#454): molnen är borta från
@@ -1520,11 +1541,14 @@ export default function KartScreen() {
             {/* VÄDRET (VADKUL#308): snö, regn och solglöd över kartan när
                 dagchipets väder säger det. Ovanpå molnen, under allt krom.
                 Tar aldrig emot tryck. */}
-            {klar ? <KartVader symbol={svep.symbol} timeMs={svep.timeMs} /> : null}
+            {klar && på(felsök, 'vader') ? <KartVader symbol={svep.symbol} timeMs={svep.timeMs} /> : null}
 
             {/* SKYLTRUTAN (VADKUL#234): vad en tryckt platsskylt är. Ovanpå
                 kartan och molnen, under allt krom. Tar aldrig emot tryck. */}
             {klar ? <SkyltRuta ref={skyltRef} kartaRef={mapRef} /> : null}
+
+            {/* Felsökningens mätare (VADKUL#454, dold - lib/felsokning). */}
+            {felsök.mätare ? <MatarRuta topp={insets.top + 120} /> : null}
 
             {/* Toppkromet (ägarbeslut 7/10 kväll): profil till vänster,
                 dagplattan i mitten, SÖKPILLEN till höger (VADKUL#312, var en

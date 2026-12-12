@@ -125,6 +125,7 @@ export default function RootLayout() {
                                     <Stack.Screen name="profil" options={{ presentation: 'modal' }} />
                                     <Stack.Screen name="skapa" options={{ presentation: 'modal' }} />
                                     <Stack.Screen name="konto" options={{ presentation: 'modal' }} />
+                                    <Stack.Screen name="felsokning" options={{ presentation: 'modal' }} />
                                     <Stack.Screen name="stad/[slug]" />
                                     <Stack.Screen
                                         name="intro"
