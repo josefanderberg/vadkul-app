@@ -169,6 +169,13 @@ export default function KartScreen() {
     const [längd, setLängd] = useState<1 | 7>(1);
     const [ruta, setRuta] = useState<Ruta | null>(null);
     const [zoom, setZoom] = useState<number | null>(null);
+    // KAMERANS MITT när kartan stannat (VADKUL#454, Josef 12/12: "om de är
+    // under 50% av skärmen, så minimeras de till prickar"). Kantramen räknas
+    // genom kamerans perspektiv från skärmens mitt (#416), men urvalet fick
+    // mitten av kartans OMSLUTANDE ruta - lutad sträcker den sig långt uppåt,
+    // så den mitten låg norr om skärmens och allt i nedre halvan räknades
+    // som utanför bilden.
+    const [kameraMitt, setKameraMitt] = useState<{ lng: number; lat: number } | null>(null);
 
     // Första starten: introt ovanpå den stilla kartan (en gång per enhet).
     useEffect(() => {
@@ -383,6 +390,7 @@ export default function KartScreen() {
             .then(v => {
                 setRuta(v.bounds);
                 setZoom(v.zoom);
+                setKameraMitt({ lng: v.center[0], lat: v.center[1] });
                 molnRef.current?.stannat(v);
                 mätMolnMitt(v.center);
             })
@@ -750,7 +758,7 @@ export default function KartScreen() {
     // kartan stannat (onRegionDidChange sätter ruta/zoom), så urvalet följer
     // med när man panorerar. Prick-källan beror bara på platserna och skickas
     // inte om vid panorering - de som är brickor döljs med filtret.
-    const urvalsMitt = useMemo(() => (ruta ? rutansMitt(ruta) : null), [ruta]);
+    const urvalsMitt = useMemo(() => kameraMitt ?? (ruta ? rutansMitt(ruta) : null), [kameraMitt, ruta]);
     // Kartan fyller skärmen: fönstret ÄR vyn (webbens canvas-mått). Utzoomat
     // sprids urvalet över den, det populäraste i varje ruta (VADKUL#261).
     const fönster = useWindowDimensions();
@@ -1310,6 +1318,7 @@ export default function KartScreen() {
         dubbeltryckHoppRef.current = null;
         setRuta(vy.bounds);
         setZoom(vy.zoom);
+        setKameraMitt({ lng: vy.center[0], lat: vy.center[1] });
         setHoppMål(null);
         molnRef.current?.stannat(vy);
         mätMolnMitt(vy.center);

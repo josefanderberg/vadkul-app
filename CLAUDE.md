@@ -190,9 +190,16 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   (dagens bästa i bild, urvalet kring mitten) läggs på de tända brickorna
   efteråt (`medDagensBästa`, `väljBrickor`). #449 lade rutans urval i
   byggBrickor, och då byggdes alla platser i Sverige om vid varje zoomstopp.
-  Bildbrickornas vy rastreras (`shouldRasterizeIOS` /
-  `renderToHardwareTextureAndroid` i components/BildBricka) - ta inte bort
-  det, då ritas skuggan, masken och konturtexten om i varje bildruta.
+  Bildbrickornas vy RASTRERAS INTE: det prövades 11/12 och backades 12/12
+  (Josef: "textskuggorna till titlarna helt off") - en rastrerad vy klipps
+  vid sin kant, och konturtextens kopior och droppens skugga kladdade.
+  Urvalet kring mitten räknas från KAMERANS mitt (`kameraMitt` från
+  `vy.center` när kartan stannat), aldrig från den omslutande rutans mitt:
+  lutad sträcker sig rutan långt uppåt, och då blev allt i nedre halvan
+  prickar (Josef 12/12: "om de är under 50% av skärmen, så minimeras de
+  till prickar"). Fotobrickornas plats får ingen karttitel (`utanTitel`,
+  `lib/titelUttryck.medUtanTitel`) - titeln står i fotobrickans vy, och
+  annars kom platsens titel med under spetsen (dubbla titlar).
   Bildbrickorna släpps in en i taget (Josef 12/12: "Det laggar när jag
   zoomar ut och in"): vid zoom 13 monterades upp till tolv på en gång, och
   sedan #449 är de fler även idag. `useBildInslapp` (lib/bildInslapp, testad)

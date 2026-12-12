@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expression, featureFilter, latest } from '@maplibre/maplibre-gl-style-spec';
-import { RAD_GRÖN, RAD_GUL, TITEL_FILTER, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from './titelUttryck';
+import { KATEGORI_FILTER, medUtanTitel, RAD_GRÖN, RAD_GUL, TITEL_FILTER, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from './titelUttryck';
 
 /** Tolka text-field som MapLibre gör och plocka ut avsnitten. */
 function avsnitt(uttryck: unknown, egenskaper: Record<string, unknown>) {
@@ -65,5 +65,27 @@ describe('tidsraden som text, utan bilder (VADKUL#454)', () => {
     it('utan rad: bara titeln, och utan-raden är bara titeln', () => {
         expect(avsnitt(TITEL_TEXT_SOM_TEXT, { titel: 'Jazz' }).map(x => x.text).join('')).toBe('Jazz');
         expect(avsnitt(TITEL_TEXT_UTAN_RAD, { titel: 'Jazz', harRad: true, chipText: '19:00' }).map(x => x.text).join('')).toBe('Jazz');
+    });
+});
+
+describe('fotobrickornas plats får ingen karttitel (VADKUL#454)', () => {
+    const ok = (filter: unknown, p: Record<string, unknown>) =>
+        featureFilter(filter as never, 'filter').filter({ zoom: 14 } as never, { properties: p, type: 'Point' } as never);
+    it('inget titelläge och ingen kategori för en bricka med utanTitel', () => {
+        for (const f of TITEL_FILTER) {
+            expect(ok(f, { past: false, side: 0, utanTitel: true })).toBe(false);
+            expect(ok(f, { past: false, side: 0 })).toBe(true);
+        }
+        expect(ok(KATEGORI_FILTER, { past: false, utanTitel: true })).toBe(false);
+        expect(ok(KATEGORI_FILTER, { past: false })).toBe(true);
+        expect(ok(KATEGORI_FILTER, { past: true })).toBe(false);
+    });
+    it('medUtanTitel märker bara fotobrickorna och behåller de andras objekt', () => {
+        const fc = { type: 'FeatureCollection', features: [{ properties: { id: 'a' } }, { properties: { id: 'b' } }] };
+        const ut = medUtanTitel(fc, new Set(['b']));
+        expect(ut.features[0]).toBe(fc.features[0]);
+        expect(ut.features[1].properties).toEqual({ id: 'b', utanTitel: true });
+        expect(medUtanTitel(fc, new Set(['x']))).toBe(fc);
+        expect(medUtanTitel(fc, new Set())).toBe(fc);
     });
 });

@@ -33,6 +33,30 @@ import { ETIKETT_LÄGEN } from './etikettLagen';
 /** Passerade grupper får ingen text (en etikett över en släckt bricka svävar). */
 export const ETIKETT_FILTER: unknown[] = ['!', ['get', 'past']];
 
+/**
+ * INGEN KARTTITEL FÖR FOTOBRICKOR (VADKUL#454, Josef 12/12: "Den får även
+ * dubbla titlar ibland"). En bildbricka har sin titel i vyn
+ * (components/BildBricka), och platsens vanliga titel skulle bara vika för
+ * krockytan - men titellagrets första läge får stå även när spärren krockar,
+ * så när bildetiketten stod ovanför eller vid sidan kom platsens titel med
+ * under spetsen också. Brickorna som är bildbrickor bär `utanTitel`
+ * (medUtanTitel) och titlarna och kategorin hoppar över dem.
+ */
+export const UTAN_TITEL_FILTER: unknown[] = ['!', ['to-boolean', ['get', 'utanTitel']]];
+
+/** Kategorireservens filter: tända och inte bildbrickor. */
+export const KATEGORI_FILTER: unknown[] = ['all', ETIKETT_FILTER, UTAN_TITEL_FILTER];
+
+/** Brickorna med `utanTitel` för id:na som är bildbrickor. Övriga features
+ *  behåller sina objekt; samma samling tillbaka när inget berörs. */
+export function medUtanTitel<F extends { features: readonly { properties: { id: string } }[] }>(fc: F, ids: ReadonlySet<string>): F {
+    if (ids.size === 0 || !fc.features.some(f => ids.has(f.properties.id))) return fc;
+    return {
+        ...fc,
+        features: fc.features.map(f => (ids.has(f.properties.id) ? { ...f, properties: { ...f.properties, utanTitel: true } } : f)),
+    };
+}
+
 /** Läge i i brickans ordning (#262) - kontraktets match på brickans `side`. */
 export const ankareI = (i: number): unknown => bySideExpression(o => o[i][0]);
 
@@ -85,5 +109,6 @@ const RAKA = ['literal', ['top', 'left', 'right', 'bottom']];
 export const TITEL_FILTER: unknown[][] = ETIKETT_LÄGEN.map((_, i) => [
     'all',
     ETIKETT_FILTER,
+    UTAN_TITEL_FILTER,
     ['any', ['!', ['to-boolean', ['get', 'harRad']]], ['in', ankareI(i), RAKA]],
 ]);

@@ -94,7 +94,7 @@ import {
 import { BADGE_OFFSET, BRICKA_ICON_SIZE, VALD_BADGE_OFFSET, VALD_SKALA } from '@/lib/brickor';
 import { etikettHörn, type EtikettLäge } from '@/lib/bildEtikettLage';
 import { bySideExpression } from '@vadkul/kontrakt';
-import { TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
+import { KATEGORI_FILTER as KATEGORI_FILTER_RÅ, medUtanTitel, TITEL_FILTER as TITEL_FILTER_RÅ, TITEL_TEXT, TITEL_TEXT_SOM_TEXT, TITEL_TEXT_UTAN_RAD, VALD_TITEL_TEXT } from '@/lib/titelUttryck';
 import {
     ETIKETT_LÄGEN,
     HINDER_BADGE,
@@ -161,6 +161,8 @@ const FÖRSKJUTNING_I = (i: number) => bySideExpression(o => ['literal', [o[i][1
 // Titlarnas text med tidsraden och filtren med bara raka lägen för brickor
 // med rad (VADKUL#446) bor i lib/titelUttryck (testade med MapLibres tolk).
 const TITEL_FILTER = TITEL_FILTER_RÅ as unknown as FilterSpecification[];
+// Kategorin hoppar också över fotobrickorna (VADKUL#454, lib/titelUttryck).
+const KATEGORI_FILTER = KATEGORI_FILTER_RÅ as unknown as FilterSpecification;
 // Fasta stilar - samma objekt vid varje rendering. Lager i = läge i.
 // Första lagret (under spetsen) får stå även om spärren inte får plats -
 // de andra kräver den, annars kunde en bricka få titel i två lager.
@@ -394,12 +396,15 @@ export function KartBrickor({
     // Som STRÄNG: kartan får bara ny data när innehållet faktiskt ändrats
     // (React jämför strängar på värde - en minuttick med samma brickor når
     // aldrig MapLibre).
-    const data = useMemo(() => JSON.stringify(basBrickor(brickor, klara)), [brickor, klara]);
+    // Fotobrickornas plats får ingen karttitel - titeln står i fotobrickans
+    // vy (VADKUL#454, lib/titelUttryck.medUtanTitel).
+    const bildIds = useMemo(() => new Set(bild.features.map(f => f.properties.id)), [bild]);
+    const data = useMemo(() => JSON.stringify(medUtanTitel(basBrickor(brickor, klara), bildIds)), [brickor, klara, bildIds]);
     const valdData = useMemo(
         () => JSON.stringify(basBrickor(vald ? { type: 'FeatureCollection', features: [vald] } : INGEN_VALD, klara)),
         [vald, klara],
     );
-    const hålData = useMemo(() => JSON.stringify(basBrickor(hål, klara)), [hål, klara]);
+    const hålData = useMemo(() => JSON.stringify(medUtanTitel(basBrickor(hål, klara), bildIds)), [hål, klara, bildIds]);
     // Bara läge och antal behövs för krockytorna - och som sträng når bara
     // ett riktigt byte kartan.
     const bildData = useMemo(() => JSON.stringify({
@@ -429,7 +434,7 @@ export function KartBrickor({
                     alltid ser något på avstånd iallafall") - kollisionen
                     gallrar, och bara urvalet kring mitten är brickor
                     (resten är prickar utan etikett). */}
-                <Layer type="symbol" id="etikett-kategori" filter={ETIKETT_FILTER} style={KATEGORI_STIL} />
+                <Layer type="symbol" id="etikett-kategori" filter={KATEGORI_FILTER} style={KATEGORI_STIL} />
                 {TITLAR[titelRad].vanliga.map((stil, i) => ({ stil, i })).reverse().map(({ stil, i }) => (
                     <Layer key={i} type="symbol" id={titelLagerId('etikett', i)} filter={TITEL_FILTER[i]} style={stil} />
                 ))}
