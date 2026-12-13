@@ -114,7 +114,7 @@ import { useStadsVader } from '@/lib/useStadsVader';
 import { useVaderSvep } from '@/lib/useVaderSvep';
 import { veckorFramEtikett } from '@/lib/veckorFram';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
-import { dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
+import { dagbytesVal, dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
 
 // Titlarna når längre från spetsen än kroppen: sidolägena och över (VADKUL#417).
 const TITEL_FÖRFILTER_PT = 240;
@@ -662,17 +662,38 @@ export default function KartScreen() {
         setKort({ event: e, grupp: sammaPlats(kartansDag(nyOffset, längd), e), frånLista: false });
     };
 
-    // Dagbyte från väljaren stänger kortet om det valda inte längre syns.
+    // DAGBYTET BYTER KORTETS EVENT, STÄNGER INTE (VADKUL#455, Josef 13/12:
+    // "när jag byter dag, då försvinner den eventkortet [...] den ska ju bara
+    // byta och inte stänga ner"). Webbens dagbytes-effekt (#440): står det
+    // valda kvar i den nya perioden (dag -> vecka, boostat) behålls det,
+    // annars följer kortet med till eventet i bild närmast kartans mitt
+    // (lib/vy.dagbytesVal). Kameran står still. ← tar en tillbaka till
+    // eventet och dagen man stod på. Bara en tom period stänger kortet.
+    // Gäller dagpillen ovanför kortet och dagväljaren i botten.
+    const förraOffsetRef = useRef(offset);
     useEffect(() => {
+        const förraOffset = förraOffsetRef.current;
+        förraOffsetRef.current = offset;
         if (hoppPeriodRef.current) {
             hoppPeriodRef.current = false;
             return;
         }
-        // Ett boostat event står på kartan alla dagar (synligVarjeDag) - kortet
-        // ska då inte stängas av dagbytet heller. Under en sökning står alla
-        // träffar på kartan oavsett dag (#349).
-        if (sökAktiv) return;
-        if (kort?.event && !eventIPeriod(kort.event.time, offset, längd) && !synligVarjeDag(kort.event, boostar, nuMs, idagMs)) stängKort();
+        // Under en sökning står alla träffar på kartan oavsett dag (#349).
+        if (sökAktiv || !kort) return;
+        const valt = kort.event ?? kort.grupp[0] ?? null;
+        if (!valt) return;
+        // Ett boostat event står på kartan alla dagar (synligVarjeDag).
+        if (eventIPeriod(valt.time, offset, längd) || synligVarjeDag(valt, boostar, nuMs, idagMs)) return;
+        const mitt = kameraMitt ?? (ruta ? rutansMitt(ruta) : null);
+        const nytt = dagbytesVal(iPeriod, mitt, ruta, e => isEventPast(e, nuMs));
+        if (!nytt) {
+            stängKort();
+            return;
+        }
+        setHistorik(h => [...h, { kort, offset: förraOffset }]);
+        ankareRef.current = nytt;
+        setBesökta(new Set());
+        setKort({ event: nytt, grupp: sammaPlats(kartPeriod, nytt), frånLista: false });
         // bara vid periodbyte
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [offset, längd]);

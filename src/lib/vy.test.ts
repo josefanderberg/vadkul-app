@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
-import { dagOffset, eventDagar, iBild, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from './vy';
+import { dagbytesVal, dagOffset, eventDagar, iBild, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from './vy';
 
 const ev = (id: string, lat: number, lng: number, time = '2026-09-29T17:00:00.000Z'): AppFeedEvent => ({
     id, title: id, time, hasSpecificTime: true, lat, lng, category: 'music',
@@ -43,6 +43,37 @@ describe('nästaIBild', () => {
         expect(steg2.nästa?.id).toBe('längre');
         const steg3 = nästaIBild(ankare, längre, pool, steg2.besökta);
         expect(steg3.nästa).toBeNull();
+    });
+});
+
+describe('dagbytesVal', () => {
+    const mitt = { lat: 59.35, lng: 18.05 };
+    const aldrig = () => false;
+    it('väljer det i bild som ligger närmast kartans mitt', () => {
+        const nära = ev('nära', 59.352, 18.05);
+        const längre = ev('längre', 59.38, 18.05);
+        expect(dagbytesVal([längre, nära], mitt, RUTA, aldrig)?.id).toBe('nära');
+    });
+    it('det kortet täcker och det som passerat räknas inte som i bild', () => {
+        const bakomKortet = ev('bakom', 59.301, 18.05);
+        const passerat = ev('passerat', 59.351, 18.05);
+        const iBildLängre = ev('ibild', 59.39, 18.05);
+        const val = dagbytesVal([bakomKortet, passerat, iBildLängre], mitt, RUTA, e => e.id === 'passerat');
+        expect(val?.id).toBe('ibild');
+    });
+    it('inget i bild: närmast mitten i hela perioden, de som inte passerat först', () => {
+        const nordPasserat = ev('nordPasserat', 59.45, 18.05);
+        const söder = ev('söder', 59.2, 18.05);
+        const långtBort = ev('långtBort', 57.7, 11.97);
+        expect(dagbytesVal([långtBort, söder], mitt, RUTA, aldrig)?.id).toBe('söder');
+        expect(dagbytesVal([nordPasserat, söder], mitt, RUTA, e => e.id === 'nordPasserat')?.id).toBe('söder');
+        expect(dagbytesVal([nordPasserat], mitt, RUTA, () => true)?.id).toBe('nordPasserat');
+    });
+    it('tom period ger null, utan mitt tas det tidigaste', () => {
+        expect(dagbytesVal([], mitt, RUTA, aldrig)).toBeNull();
+        const sent = ev('sent', 59.35, 18.05, '2026-09-29T19:00:00.000Z');
+        const tidigt = ev('tidigt', 59.36, 18.05, '2026-09-29T15:00:00.000Z');
+        expect(dagbytesVal([sent, tidigt], null, null, aldrig)?.id).toBe('tidigt');
     });
 });
 

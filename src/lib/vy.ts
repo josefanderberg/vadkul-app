@@ -73,6 +73,36 @@ export function nästaIBild(
     return { nästa: bäst, besökta: nya };
 }
 
+/**
+ * DAGBYTETS NYVAL (josefanderberg/VADKUL#455, Josef 13/12: "när jag byter
+ * dag, då försvinner den eventkortet [...] den ska ju bara byta och inte
+ * stänga ner"). Port av webbens dagbytes-effekt (app/(v2)/page.tsx, #440):
+ * har man ett kort uppe följer det med till den nya dagen - närmast kartans
+ * mitt bland eventen I BILD (ovanför kortet, inte passerat). Finns inget i
+ * bild tas det närmaste i hela perioden, de som inte passerat först. null =
+ * perioden är tom. Kameran rör sig inte; det gör anroparen.
+ */
+export function dagbytesVal(
+    period: readonly AppFeedEvent[],
+    mitt: { lat: number; lng: number } | null,
+    ruta: Ruta | null,
+    harVarit: (e: AppFeedEvent) => boolean,
+): AppFeedEvent | null {
+    const kvar = period.filter(e => !harVarit(e));
+    const iBildNu = kvar.filter(e => iBild(e.lat, e.lng, ruta, KORT_TÄCKER));
+    const kandidater = iBildNu.length > 0 ? iBildNu : kvar.length > 0 ? kvar : period;
+    let bäst: AppFeedEvent | null = null;
+    let bästKm = Infinity;
+    for (const e of kandidater) {
+        const km = mitt ? distanceKm(mitt.lat, mitt.lng, e.lat, e.lng) : 0;
+        if (!bäst || km < bästKm || (km === bästKm && e.time < bäst.time)) {
+            bäst = e;
+            bästKm = km;
+        }
+    }
+    return bäst;
+}
+
 /** Kalenderdagens offset från idag (lokala dygn, tål sommartid). */
 export function dagOffset(time: string | Date, nu: Date = new Date()): number {
     const d = new Date(time);
