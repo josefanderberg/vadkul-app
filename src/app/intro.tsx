@@ -4,10 +4,11 @@
  *
  * Startstadsvalet (sida 4) + kategorisidan (sida 5) är webbens StartCityPicker
  * (ägarbeslut 8/10 2026, förebild happymap.se) i introts form:
- *  - "Använd min plats" ELLER en startstad ur kontraktets CITIES (snabbval +
- *    sök). Valet sparas (lib/startval via regionContext.väljStartstad) och
- *    VINNER över GPS:en och Stockholm-fallbacken; med vald stad ställs ingen
- *    platsfråga vid start.
+ *  - "Använd min plats" ELLER en startort bland kontraktets 291 orter
+ *    (snabbval bland stadssidorna + sök bland alla, josefanderberg/VADKUL#275 -
+ *    förut bara stadssidornas CITIES, och "Mora" hittades inte). Valet sparas
+ *    (lib/startval via regionContext.väljStartstad) och VINNER över GPS:en och
+ *    Stockholm-fallbacken; med vald ort ställs ingen platsfråga vid start.
  *  - Kategorisidan är väljarens steg 2: 🔥 Populära först, sedan kategorierna.
  *    Valen går rakt in i det vanliga sparade kartfiltret (lib/filterContext;
  *    kategorier sparas, 🔥 gäller besöket). Fler-källorna (kyrkan, PRO,
@@ -42,7 +43,7 @@ import {
     View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { CITIES, EVENT_CATEGORY_KEYS, type City, type EventCategoryType } from '@vadkul/kontrakt';
+import { EVENT_CATEGORY_KEYS, type CityPoint, type EventCategoryType } from '@vadkul/kontrakt';
 import { Ikon, type IkonNamn } from '@/components/Ikon';
 import {
     INTRO_EVENT,
@@ -59,8 +60,7 @@ import { useFilter } from '@/lib/filterContext';
 import { KONTON_PÅ } from '@/lib/funktioner';
 import { KATEGORIER } from '@/lib/kategorier';
 import { useRegionVal } from '@/lib/regionContext';
-import { searchCities } from '@/lib/sok';
-import { snabbvalsStäder } from '@/lib/startval';
+import { snabbvalsOrter, sökStartort, STARTORTER_ANTAL } from '@/lib/startval';
 
 const BLÅ = '#006aa7';
 const MOLN = require('../../assets/images/splash-icon.png');
@@ -72,7 +72,7 @@ const KATEGORI_SIDA = 4;
 
 /** Väljarens kategorier - Övrigt är inget val (webbens CATEGORY_KEYS). */
 const INTRO_KATEGORIER = EVENT_CATEGORY_KEYS.filter(k => k !== 'other');
-const SNABBVAL = snabbvalsStäder(8);
+const SNABBVAL = snabbvalsOrter(8);
 
 /** Kontosidans fördelar - symboler, inte emojier, för profil och plats (ägarbeslut 28/10). */
 const FÖRDELAR: [IkonNamn, string][] = [
@@ -89,12 +89,12 @@ export default function IntroScreen() {
     const scrollX = useRef(new Animated.Value(0)).current;
     const telefonHöjd = useTelefonHöjd();
     const [sida, setSida] = useState(0);
-    /** Platssidans svar: 'plats' = min plats, City = vald startstad. */
-    const [svar, setSvar] = useState<'plats' | City | null>(null);
+    /** Platssidans svar: 'plats' = min plats, CityPoint = vald startort. */
+    const [svar, setSvar] = useState<'plats' | CityPoint | null>(null);
     const [ortSök, setOrtSök] = useState('');
 
     const valdOrt = svar !== null && svar !== 'plats' ? svar : null;
-    const träffar = ortSök.trim().length >= 2 ? searchCities(ortSök, 8) : SNABBVAL;
+    const träffar = ortSök.trim().length >= 2 ? sökStartort(ortSök, 8) : SNABBVAL;
 
     const gåTill = (i: number) => {
         scrollRef.current?.scrollTo({ x: i * width, animated: true });
@@ -108,7 +108,7 @@ export default function IntroScreen() {
         begärPlats();
     };
 
-    const väljOrt = (c: City) => {
+    const väljOrt = (c: CityPoint) => {
         spåra('startstad_city');
         väljStartstad(c);
         setSvar(c);
@@ -199,7 +199,7 @@ export default function IntroScreen() {
                         style={styles.sökFält}
                         value={ortSök}
                         onChangeText={setOrtSök}
-                        placeholder={`Sök bland ${CITIES.length} orter …`}
+                        placeholder={`Sök bland ${STARTORTER_ANTAL} orter …`}
                         placeholderTextColor="rgba(255,255,255,0.55)"
                         autoCorrect={false}
                         autoCapitalize="words"
@@ -213,9 +213,9 @@ export default function IntroScreen() {
                         ) : (
                             träffar.map(c => (
                                 <ValChip
-                                    key={c.slug}
+                                    key={c.name}
                                     text={c.name}
-                                    vald={valdOrt?.slug === c.slug}
+                                    vald={valdOrt?.name === c.name}
                                     onPress={() => väljOrt(c)}
                                 />
                             ))

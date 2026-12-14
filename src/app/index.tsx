@@ -155,7 +155,9 @@ const PRICK_STIL = {
 const INGA_PLATSER: GeoJSON.FeatureCollection<GeoJSON.Point, BrickProps> = { type: 'FeatureCollection', features: [] };
 
 export default function KartScreen() {
-    const { city, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
+    // `city` bär flödet (länet), `plats` är var kameran står - med en vald
+    // startort (VADKUL#275, alla 291 orter) är det orten, annars staden.
+    const { city, plats, region, fromGps, manuell, gpsValt, klar, introKlar, väljStad, minPos } = useRegionVal();
     const feed = useEvent(region);
     const maxOffset = horisontOffset(feed.horisontDagar);
     const filter = useFilter();
@@ -319,11 +321,12 @@ export default function KartScreen() {
      *  tillsammans när kartmotorns animation börjar. */
     const dubbeltryckHoppRef = useRef<{ upptäckt: number; zoom: number; mitt: LngLat; tryck: LngLat } | null>(null);
     const zoomRef = useRef(11);
-    const mittRef = useRef<LngLat>([city.lng, city.lat]);
+    const mittRef = useRef<LngLat>([plats.lng, plats.lat]);
     const kameraMål = (målZoom: number) => stoppMedLutning(målZoom, pitchRef.current, Platform.OS);
     useEffect(() => () => { if (stoppTimerRef.current) clearTimeout(stoppTimerRef.current); }, []);
     const förstaRef = useRef(true);
-    const landningRef = useRef<string | null>(city.slug);
+    /** Platsen (namnet) vars landning ännu inte fått sitt auto-hopp. */
+    const landningRef = useRef<string | null>(plats.name);
     /** Satt när ett hopp (lib/kartHopp) bytte stad: kameran flyger till
      *  EVENTET i stället för stadens mitt. */
     const stadsHoppRef = useRef<AppFeedEvent | null>(null);
@@ -335,11 +338,11 @@ export default function KartScreen() {
     /** Stadsläget vid förra körningen - GPS-svaret jämförs mot det. "Återgå
      *  till min plats" (gpsValt) är ett eget val: då flyger kameran även när
      *  GPS:en landar i staden som redan visas (startvalet 31/10). */
-    const förraStadRef = useRef<KartStadsläge>({ slug: city.slug, fromGps, manuell: manuell || gpsValt });
+    const förraStadRef = useRef<KartStadsläge>({ plats: plats.name, fromGps, manuell: manuell || gpsValt });
     useEffect(() => {
         if (!klar) return;
         const förra = förraStadRef.current;
-        const ny: KartStadsläge = { slug: city.slug, fromGps, manuell: manuell || gpsValt };
+        const ny: KartStadsläge = { plats: plats.name, fromGps, manuell: manuell || gpsValt };
         förraStadRef.current = ny;
         if (förstaRef.current) {
             förstaRef.current = false;
@@ -358,19 +361,19 @@ export default function KartScreen() {
         // inget hopp och ingen ny landning - man kan redan ha panorerat
         // (PR #1:s kamerafix, 31/10, lib/startstad).
         if (!stadsbyteFlyger(förra, ny)) return;
-        landningRef.current = city.slug;
-        setHoppMål({ name: city.name, lat: city.lat, lng: city.lng });
-        cameraRef.current?.flyTo({ center: [city.lng, city.lat], ...kameraMål(11), duration: 1500 });
-    }, [klar, city.slug, city.name, city.lng, city.lat, fromGps, manuell, gpsValt]);
+        landningRef.current = plats.name;
+        setHoppMål(plats);
+        cameraRef.current?.flyTo({ center: [plats.lng, plats.lat], ...kameraMål(11), duration: 1500 });
+    }, [klar, plats, fromGps, manuell, gpsValt]);
 
     // Auto-hoppet till Imorgon: en gång per landning, när rutan står över
     // staden och flödet finns (webbens utils/autoDayBump - kartans ruta).
     useEffect(() => {
-        if (landningRef.current !== city.slug || !ruta || !feed.data) return;
-        if (!iBild(city.lat, city.lng, ruta)) return;
+        if (landningRef.current !== plats.name || !ruta || !feed.data) return;
+        if (!iBild(plats.lat, plats.lng, ruta)) return;
         landningRef.current = null;
         if (offset === 0 && hemmadag === 1) setOffset(1);
-    }, [city.slug, city.lat, city.lng, ruta, feed.data, offset, hemmadag]);
+    }, [plats, ruta, feed.data, offset, hemmadag]);
 
     // Molnlagret (components/KartMoln) följer kartans kamera: första vyn här,
     // sedan kartans rörelsehändelser.
@@ -1241,7 +1244,7 @@ export default function KartScreen() {
     const kartMitt = ruta ? rutansMitt(ruta) : null;
     const kartOrt = kartMitt && zoom !== null ? kartansOrt(kartMitt, zoom) : null;
     const kartKlar = kartMitt !== null && zoom !== null;
-    const plattNamn = hoppMål?.name ?? (kartKlar ? kartOrt?.name ?? 'Sverige' : city.name);
+    const plattNamn = hoppMål?.name ?? (kartKlar ? kartOrt?.name ?? 'Sverige' : plats.name);
     const plattStad = !hoppMål && kartOrt && kartMitt ? nearestCity(kartMitt.lat, kartMitt.lng).slug : city.slug;
 
     // TILLBAKA TILL DÄR DU ÄR (josefanderberg/VADKUL#380, Josef 8/12: "om
@@ -1280,7 +1283,7 @@ export default function KartScreen() {
     // components/PlattVader).
     const plattDag = periodLabel(offset, längd);
     const plattVäder = useStadsVader(
-        plattansVäderOrt({ hopp: hoppMål, kartKlar, kartOrt, start: city }),
+        plattansVäderOrt({ hopp: hoppMål, kartKlar, kartOrt, start: plats }),
         offset,
         längd === 1,
         nuMs,
@@ -1307,7 +1310,7 @@ export default function KartScreen() {
             return;
         }
         const kommande = iPeriod.filter(e => !isEventPast(e, nuMs));
-        const mitt = zoomInMitt(kommande.length > 0 ? kommande : iPeriod, city);
+        const mitt = zoomInMitt(kommande.length > 0 ? kommande : iPeriod, plats);
         cameraRef.current?.flyTo({ center: [mitt.lng, mitt.lat], ...kameraMål(ZOOM_IN_MÅL), duration: 1200 });
     };
 
@@ -1333,7 +1336,7 @@ export default function KartScreen() {
     const skapa = () => {
         const mitt = ruta
             ? { lat: (ruta[1] + ruta[3]) / 2, lng: (ruta[0] + ruta[2]) / 2 }
-            : { lat: city.lat, lng: city.lng };
+            : { lat: plats.lat, lng: plats.lng };
         router.push({
             pathname: '/skapa',
             params: { lat: String(mitt.lat), lng: String(mitt.lng), zoom: String(zoom ?? 13) },
@@ -1460,7 +1463,7 @@ export default function KartScreen() {
                     onPress={karttryck}
                     onLongPress={kartHåll}
                 >
-                    <Camera ref={cameraRef} initialViewState={{ center: [city.lng, city.lat], zoom: 11 }} />
+                    <Camera ref={cameraRef} initialViewState={{ center: [plats.lng, plats.lat], zoom: 11 }} />
                     {/* Bildregistret i delar (VADKUL#454, lib/bildDelar): ett
                         ändrat register skickas om helt till kartan, så det
                         fasta, chipen och brickbilderna har var sitt - en ny
@@ -1710,7 +1713,7 @@ export default function KartScreen() {
                             >
                                 {banner.typ === 'populärVecka'
                                     ? `Visa alla ${banner.antal} populära event i veckan →`
-                                    : `Zooma in över ${kartOrt?.name ?? city.name} →`}
+                                    : `Zooma in över ${kartOrt?.name ?? plats.name} →`}
                             </Text>
                         </Pressable>
                         <Pressable style={styles.bannerStäng} onPress={stängBanner} hitSlop={8} accessibilityLabel="Stäng">

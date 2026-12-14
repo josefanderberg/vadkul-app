@@ -132,7 +132,7 @@ export default function ProfilScreen() {
         // Rutten är ny: de genererade ruttyperna (.expo/types) kan sakna den.
         if (r.öppna) router.push('/felsokning' as Href);
     };
-    const { city, fromGps, manuell } = useRegionVal();
+    const { plats, fromGps, manuell, valdStartstad } = useRegionVal();
     const { sparade, växla } = useSparade();
     const filter = useFilter();
     const konto = useKonto();
@@ -187,7 +187,8 @@ export default function ProfilScreen() {
         ]);
     };
 
-    const källa = manuell ? 'vald av dig' : fromGps ? 'via din plats' : 'standard';
+    // Den valda startorten (introt, VADKUL#275) är också ens eget val.
+    const källa = manuell || (valdStartstad !== null && !fromGps) ? 'vald av dig' : fromGps ? 'via din plats' : 'standard';
     const nu = Date.now();
 
     return (
@@ -345,7 +346,7 @@ export default function ProfilScreen() {
                     style={({ pressed }) => [styles.kort, styles.radKort, pressed && styles.tryckt]}
                 >
                     <Text style={styles.radKortText}>Kartan startar i</Text>
-                    <Text style={styles.radKortVärde} numberOfLines={1}>{city.name} ({källa})</Text>
+                    <Text style={styles.radKortVärde} numberOfLines={1}>{plats.name} ({källa})</Text>
                     <Text style={styles.chevron}>›</Text>
                 </Pressable>
 

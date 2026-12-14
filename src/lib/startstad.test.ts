@@ -17,7 +17,7 @@ describe('tolkaStartstad', () => {
 });
 
 describe('stadsbyteFlyger (kameran när kartans stad ändras)', () => {
-    const läge = (slug: string, fromGps: boolean, manuell: boolean): KartStadsläge => ({ slug, fromGps, manuell });
+    const läge = (plats: string, fromGps: boolean, manuell: boolean): KartStadsläge => ({ plats, fromGps, manuell });
 
     it('GPS-svaret i startstaden: inget hopp', () => {
         expect(stadsbyteFlyger(läge('vaxjo', false, false), läge('vaxjo', true, false))).toBe(false);
@@ -33,7 +33,7 @@ describe('stadsbyteFlyger (kameran när kartans stad ändras)', () => {
         // Startvalet Växjö visas, man trycker på knappen (gpsValt -> manuell) och GPS:en säger Växjö.
         expect(stadsbyteFlyger(läge('vaxjo', false, false), läge('vaxjo', true, true))).toBe(true);
     });
-    it('tillbaka från ett eget val till GPS-staden flyger, även om sluggen är densamma', () => {
+    it('tillbaka från ett eget val till GPS-staden flyger, även om platsen är densamma', () => {
         expect(stadsbyteFlyger(läge('vaxjo', false, true), läge('vaxjo', true, false))).toBe(true);
         expect(stadsbyteFlyger(läge('umea', false, true), läge('vaxjo', true, false))).toBe(true);
     });

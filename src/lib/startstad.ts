@@ -25,7 +25,9 @@ export function tolkaStartstad(raw: unknown, nowMs: number): City | null {
 
 /** Kartans stadsläge - det kamerans stadshopp jämför före och efter. */
 export interface KartStadsläge {
-    slug: string;
+    /** Platsen kameran står över (regionContext `plats`, ortnamnet) - inte
+     *  flödets stad: en startort och dess flödesstad är olika ställen (#275). */
+    plats: string;
     /** Staden kommer ur en riktig GPS-fix (regionContext). */
     fromGps: boolean;
     /** Staden är ett eget val (stadssidan, söket, Städer) - eller en egen
@@ -43,5 +45,5 @@ export interface KartStadsläge {
  */
 export function stadsbyteFlyger(förra: KartStadsläge, ny: KartStadsläge): boolean {
     const gpsLandning = ny.fromGps && !förra.fromGps && !ny.manuell && !förra.manuell;
-    return !(gpsLandning && ny.slug === förra.slug);
+    return !(gpsLandning && ny.plats === förra.plats);
 }

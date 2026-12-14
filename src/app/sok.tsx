@@ -74,7 +74,7 @@ import { useNu } from '@/lib/useNu';
 
 export default function SokScreen() {
     const modalTopp = useModalTopp();
-    const { city, region, väljStad, minPos } = useRegionVal();
+    const { plats, region, väljStad, minPos } = useRegionVal();
     const filter = useFilter();
     const nuMs = useNu();
     // ?q= = tillbaka från kortet (← ☰ "Tillbaka till sökningen"); ?dag= =
@@ -113,7 +113,7 @@ export default function SokScreen() {
             : filter;
         return (feed.data ?? []).filter(e => matcharFilter(e, f) && !isEventPast(e, nu));
     }, [feed.data, filter, kategoriSök, sökKategorier]);
-    const nära = useMemo(() => sökOrigo(minPos, ruta, city), [minPos, ruta, city]);
+    const nära = useMemo(() => sökOrigo(minPos, ruta, plats), [minPos, ruta, plats]);
     const träffar = useMemo(
         () => (filterLista ? [] : sokEvent(underlag, fråga, 50, nära, ruta)),
         [filterLista, underlag, fråga, nära, ruta],
@@ -171,7 +171,7 @@ export default function SokScreen() {
             </View>
             <TextInput
                 style={styles.falt}
-                placeholder={`Event eller ort - t.ex. "jazz i ${city.name}"`}
+                placeholder={`Event eller ort - t.ex. "jazz i ${plats.name}"`}
                 placeholderTextColor="#94a3b8"
                 value={fråga}
                 onChangeText={setFråga}

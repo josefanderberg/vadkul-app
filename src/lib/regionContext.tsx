@@ -15,18 +15,27 @@
  * stad = ingen fråga alls") - GPS:en begärs först när användaren ber om den
  * ("Använd min plats" / "Återgå till min plats"). Hela prioritetskedjan bor
  * i lib/startval (utgångsStad) så den kan testas rent.
+ *
+ * STAD OCH PLATS (josefanderberg/VADKUL#275): startvalet är en av de 291
+ * orterna. `city` är staden som bär flödet (länet, stadssidans länkar),
+ * `plats` är var kameran står. Utan startort är de samma ställe.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { City } from '@vadkul/kontrakt';
+import type { City, CityPoint } from '@vadkul/kontrakt';
 import { läs, NYCKEL, skriv, useLagrad } from './lagring';
+import type { Plats } from './plats';
 import { DEFAULT_CITY } from './regionVal';
 import { tolkaStartstad, type SparadStartstad } from './startstad';
-import { tolkaStartval, utgångsStad } from './startval';
+import { lagratStartval, tolkaStartval, utgångsStad } from './startval';
 import { useRegion } from './useRegion';
 
 export interface RegionState {
-    /** Staden kartan och flödet utgår från (prioriteten i lib/startval). */
+    /** Staden flödet utgår från (prioriteten i lib/startval) - med en
+     *  startort närmaste stad, Mora läser Dalarna via Leksand. */
     city: City;
+    /** Där kameran står och vad plattan heter innan kartan rapporterat sin
+     *  vy: startorten, annars stadens egen plats. Stabilt objekt. */
+    plats: Plats;
     /** Flödets region (län-slug). */
     region: string;
     /** true när staden kommer ur en riktig GPS-fix (och varken manuellt val
@@ -46,10 +55,10 @@ export interface RegionState {
     /** Hoppa till GPS-staden nu (begär plats om den saknas). Rör INTE
      *  startvalet - kartan öppnar fortfarande i den valda staden nästa start. */
     tillGpsStad: () => void;
-    /** Den valda startstaden (introts val), null = "där jag är"/aldrig frågat. */
-    valdStartstad: City | null;
-    /** Välj startstad (null = "där jag är") - sparas och vinner över GPS:en. */
-    väljStartstad: (city: City | null) => void;
+    /** Den valda startorten (introts val), null = "där jag är"/aldrig frågat. */
+    valdStartstad: CityPoint | null;
+    /** Välj startort (null = "där jag är") - sparas och vinner över GPS:en. */
+    väljStartstad: (ort: CityPoint | null) => void;
     /** Introt är klart (eller hoppat) - null tills lagringen lästs. */
     introKlar: boolean | null;
     /** Markera introt klart. Hoppade man över platsfrågan ställs den först
@@ -66,7 +75,7 @@ export function RegionProvider({ children }: { children: ReactNode }) {
     const [platsBegärd, setPlatsBegärd] = useState(false);
     const [vald, setVald] = useState<City | null>(null);
     const [gpsVald, setGpsVald] = useState(false);
-    const [valdStart, setValdStart] = useState<City | null>(null);
+    const [valdStart, setValdStart] = useState<CityPoint | null>(null);
     const [start, setStart] = useState<City | null>(null);
     const [klar, setKlar] = useState(false);
 
@@ -88,7 +97,7 @@ export function RegionProvider({ children }: { children: ReactNode }) {
         return () => { aktiv = false; };
     }, []);
 
-    const { city, fromGps } = utgångsStad({
+    const { city, plats, fromGps } = utgångsStad({
         manuell: vald,
         gpsStad: gps.fromGps ? gps.city : null,
         gpsVald,
@@ -108,6 +117,7 @@ export function RegionProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo<RegionState>(() => ({
         city,
+        plats,
         region: city.region,
         fromGps,
         manuell: vald !== null,
@@ -121,16 +131,16 @@ export function RegionProvider({ children }: { children: ReactNode }) {
             setPlatsBegärd(true);
         },
         valdStartstad: valdStart,
-        väljStartstad: (c: City | null) => {
-            setValdStart(c);
+        väljStartstad: (ort: CityPoint | null) => {
+            setValdStart(ort);
             setVald(null);
             setGpsVald(false);
-            void skriv(NYCKEL.startval, c?.slug ?? null);
+            void skriv(NYCKEL.startval, lagratStartval(ort));
         },
         introKlar: introLaddad ? introKlar : null,
         avslutaIntro: () => setIntroKlar(true),
         begärPlats: () => setPlatsBegärd(true),
-    }), [city, vald, fromGps, gpsVald, valdStart, gps.pos, klar, introLaddad, introKlar, setIntroKlar]);
+    }), [city, plats, vald, fromGps, gpsVald, valdStart, gps.pos, klar, introLaddad, introKlar, setIntroKlar]);
 
     return <RegionContext.Provider value={value}>{children}</RegionContext.Provider>;
 }
