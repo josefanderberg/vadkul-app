@@ -15,7 +15,7 @@
  * slug - de valen läses fortfarande.
  */
 import { CITIES, CITY_BY_SLUG, CITY_POINTS, findCityPoint, searchCities, type City, type CityPoint } from '@vadkul/kontrakt';
-import { ortensStad, stadensPlats, stadSomOrt, type Plats } from './plats';
+import { ortensStad, stadensPlats, stadSomOrt, type Plats, type Ställe } from './plats';
 
 /** Tolka det lagrade värdet - ortnamn, eller slug från före #275. Okänd ort
  *  (omdöpt/borttagen) eller skräp = inget val, hellre dagens beteende än fel
@@ -55,15 +55,15 @@ export const STARTORTER_ANTAL = CITY_POINTS.length;
 export interface StadsUnderlag {
     /** Besökets manuella stadsval (sökets stadsrad, stadssidan). */
     manuell: City | null;
-    /** Staden ur GPS-fixen, null utan fix. */
-    gpsStad: City | null;
+    /** GPS-fixens ställe (närmaste ort + närmaste stad), null utan fix. */
+    gps: Ställe | null;
     /** "Återgå till min plats" tryckt - GPS:en går då före startvalet,
      *  men bara under besöket. */
     gpsVald: boolean;
     /** Den valda startorten (det här valet vinner över GPS:en). */
     startval: CityPoint | null;
     /** GPS-landningen från förra besöket (lib/startstad). */
-    sparad: City | null;
+    sparad: Ställe | null;
     /** Stockholm-fallbacken (lib/regionVal DEFAULT_CITY). */
     standard: City;
 }
@@ -71,7 +71,7 @@ export interface StadsUnderlag {
 export interface Utgång {
     /** Staden som bär flödet (länet) och stadssidans länkar. */
     city: City;
-    /** Där kameran står - startorten, annars stadens egen plats. */
+    /** Där kameran står - startorten, GPS:ens ort, annars stadens egen plats. */
     plats: Plats;
     fromGps: boolean;
 }
@@ -84,8 +84,9 @@ export interface Utgång {
 export function utgångsStad(u: StadsUnderlag): Utgång {
     const stad = (city: City, fromGps: boolean): Utgång => ({ city, plats: stadensPlats(city), fromGps });
     if (u.manuell) return stad(u.manuell, false);
-    if (u.gpsVald && u.gpsStad) return stad(u.gpsStad, true);
+    if (u.gpsVald && u.gps) return { ...u.gps, fromGps: true };
     if (u.startval) return { city: ortensStad(u.startval), plats: u.startval, fromGps: false };
-    if (u.gpsStad) return stad(u.gpsStad, true);
-    return stad(u.sparad ?? u.standard, false);
+    if (u.gps) return { ...u.gps, fromGps: true };
+    if (u.sparad) return { ...u.sparad, fromGps: false };
+    return stad(u.standard, false);
 }

@@ -18,14 +18,15 @@
  *
  * STAD OCH PLATS (josefanderberg/VADKUL#275): startvalet är en av de 291
  * orterna. `city` är staden som bär flödet (länet, stadssidans länkar),
- * `plats` är var kameran står. Utan startort är de samma ställe.
+ * `plats` är var kameran står. Med GPS:en är platsen närmaste ort; annars
+ * står kameran över staden.
  */
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { City, CityPoint } from '@vadkul/kontrakt';
 import { läs, NYCKEL, skriv, useLagrad } from './lagring';
-import type { Plats } from './plats';
+import type { Plats, Ställe } from './plats';
 import { DEFAULT_CITY } from './regionVal';
-import { tolkaStartstad, type SparadStartstad } from './startstad';
+import { sparadStartstad, tolkaStartstad } from './startstad';
 import { lagratStartval, tolkaStartval, utgångsStad } from './startval';
 import { useRegion } from './useRegion';
 
@@ -76,7 +77,7 @@ export function RegionProvider({ children }: { children: ReactNode }) {
     const [vald, setVald] = useState<City | null>(null);
     const [gpsVald, setGpsVald] = useState(false);
     const [valdStart, setValdStart] = useState<CityPoint | null>(null);
-    const [start, setStart] = useState<City | null>(null);
+    const [start, setStart] = useState<Ställe | null>(null);
     const [klar, setKlar] = useState(false);
 
     // Med en vald startstad ställs platsfrågan ALDRIG vid start - bara när
@@ -99,21 +100,20 @@ export function RegionProvider({ children }: { children: ReactNode }) {
 
     const { city, plats, fromGps } = utgångsStad({
         manuell: vald,
-        gpsStad: gps.fromGps ? gps.city : null,
+        gps: gps.fromGps ? { city: gps.city, plats: gps.plats } : null,
         gpsVald,
         startval: valdStart,
         sparad: start,
         standard: DEFAULT_CITY,
     });
 
-    // Staden man landat i skrivs ner för nästa start (GPS eller eget val) -
+    // Staden och orten man landat i skrivs ner för nästa start (GPS eller eget val) -
     // aldrig när det är startvalet/fallbacken som visas, de är inga landningar.
     useEffect(() => {
         if (!klar) return;
         if (!vald && !fromGps) return;
-        const post: SparadStartstad = { slug: city.slug, savedAt: Date.now() };
-        void skriv(NYCKEL.startstad, post);
-    }, [klar, city.slug, vald, fromGps]);
+        void skriv(NYCKEL.startstad, sparadStartstad({ city, plats }, Date.now()));
+    }, [klar, city, plats, vald, fromGps]);
 
     const value = useMemo<RegionState>(() => ({
         city,

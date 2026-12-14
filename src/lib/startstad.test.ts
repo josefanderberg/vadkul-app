@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { STARTSTAD_MAX_ÅLDER_MS, stadsbyteFlyger, tolkaStartstad, type KartStadsläge } from './startstad';
+import { CITIES, findCityPoint } from '@vadkul/kontrakt';
+import { gpsStälle, stadensPlats } from './plats';
+import { STARTSTAD_MAX_ÅLDER_MS, sparadStartstad, stadsbyteFlyger, tolkaStartstad, type KartStadsläge } from './startstad';
 
 const NU = 1_800_000_000_000;
 
 describe('tolkaStartstad', () => {
-    it('ger staden för en färsk giltig post', () => {
-        expect(tolkaStartstad({ slug: 'umea', savedAt: NU - 1000 }, NU)?.name).toBe('Umeå');
+    it('ger staden för en färsk giltig post - kameran över staden utan ort', () => {
+        const s = tolkaStartstad({ slug: 'umea', savedAt: NU - 1000 }, NU);
+        expect(s?.city.name).toBe('Umeå');
+        expect(s?.plats).toBe(stadensPlats(s!.city));
+    });
+    it('en sparad ort ger kameran över orten och flödet från staden (#275)', () => {
+        const s = tolkaStartstad({ slug: 'leksand', ort: 'Mora', savedAt: NU }, NU);
+        expect(s?.city.slug).toBe('leksand');
+        expect(s?.plats).toBe(findCityPoint('Mora'));
+    });
+    it('en okänd ort ger stadens egen plats', () => {
+        const s = tolkaStartstad({ slug: 'leksand', ort: 'Atlantis', savedAt: NU }, NU);
+        expect(s?.plats).toBe(stadensPlats(s!.city));
     });
     it('för gammal, okänd slug eller skräp → null', () => {
         expect(tolkaStartstad({ slug: 'umea', savedAt: NU - STARTSTAD_MAX_ÅLDER_MS - 1 }, NU)).toBeNull();
@@ -13,6 +26,18 @@ describe('tolkaStartstad', () => {
         expect(tolkaStartstad('umea', NU)).toBeNull();
         expect(tolkaStartstad(null, NU)).toBeNull();
         expect(tolkaStartstad({ slug: 'umea' }, NU)).toBeNull();
+    });
+});
+
+describe('sparadStartstad', () => {
+    it('GPS-landningen i Mora sparar staden och orten - aldrig positionen', () => {
+        const post = sparadStartstad(gpsStälle(61.004, 14.537), NU);
+        expect(post).toEqual({ slug: 'leksand', ort: 'Mora', savedAt: NU });
+        expect(tolkaStartstad(post, NU)?.plats.name).toBe('Mora');
+    });
+    it('en stad på sina egna koordinater sparas utan ort, som före #275', () => {
+        const city = CITIES.find(c => c.slug === 'vaxjo')!;
+        expect(sparadStartstad({ city, plats: stadensPlats(city) }, NU)).toEqual({ slug: 'vaxjo', savedAt: NU });
     });
 });
 

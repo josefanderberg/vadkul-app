@@ -11,11 +11,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { LocationManager, useCurrentPosition } from '@maplibre/maplibre-react-native';
 import type { City } from '@vadkul/kontrakt';
-import { DEFAULT_CITY, nearestCity } from './regionVal';
+import { gpsStälle, stadensPlats, type Plats } from './plats';
+import { DEFAULT_CITY } from './regionVal';
 
 export interface RegionVal {
-    /** Närmaste stad — kameran öppnar här. */
+    /** Närmaste stad i kontraktets lista - bär flödet. */
     city: City;
+    /** Närmaste ort ur de 291 - kameran öppnar här (josefanderberg/VADKUL#275). */
+    plats: Plats;
     /** Flödets region (län-slug). */
     region: string;
     /** true när staden kommer ur en riktig GPS-fix (inte fallbacken). */
@@ -34,6 +37,7 @@ export function useRegion(fråga = true): RegionVal {
     const [granted, setGranted] = useState(false);
     const [val, setVal] = useState<RegionVal>({
         city: DEFAULT_CITY,
+        plats: stadensPlats(DEFAULT_CITY),
         region: DEFAULT_CITY.region,
         fromGps: false,
         pos: null,
@@ -55,8 +59,8 @@ export function useRegion(fråga = true): RegionVal {
         if (!pos || lockedRef.current) return;
         lockedRef.current = true;
         const { latitude: lat, longitude: lng } = pos.coords;
-        const city = nearestCity(lat, lng);
-        setVal({ city, region: city.region, fromGps: true, pos: { lat, lng } });
+        const { city, plats } = gpsStälle(lat, lng);
+        setVal({ city, plats, region: city.region, fromGps: true, pos: { lat, lng } });
     }, [pos]);
 
     return val;

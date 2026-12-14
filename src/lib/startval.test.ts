@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES, CITY_POINTS, findCityPoint } from '@vadkul/kontrakt';
-import { stadensPlats } from './plats';
+import { gpsStälle, stadensPlats } from './plats';
 import {
     lagratStartval,
     snabbvalsOrter,
@@ -82,31 +82,43 @@ describe('utgångsStad', () => {
     const lund = stad('lund');
     const mora = ort('Mora');
     const gbgOrt = ort('Göteborg');
-    const bas: StadsUnderlag = { manuell: null, gpsStad: null, gpsVald: false, startval: null, sparad: null, standard: sthlm };
+    const bas: StadsUnderlag = { manuell: null, gps: null, gpsVald: false, startval: null, sparad: null, standard: sthlm };
     const vid = (city: typeof sthlm, fromGps: boolean) => ({ city, plats: stadensPlats(city), fromGps });
+    const iUmeå = { city: umea, plats: ort('Umeå') };
+    const iLund = { city: lund, plats: stadensPlats(lund) };
 
     it('startorten vinner över GPS:en och fallbacken', () => {
-        expect(utgångsStad({ ...bas, startval: gbgOrt, gpsStad: umea })).toEqual({ city: gbg, plats: gbgOrt, fromGps: false });
+        expect(utgångsStad({ ...bas, startval: gbgOrt, gps: iUmeå })).toEqual({ city: gbg, plats: gbgOrt, fromGps: false });
         expect(utgångsStad({ ...bas, startval: gbgOrt })).toEqual({ city: gbg, plats: gbgOrt, fromGps: false });
     });
     it('en startort utan stadssida: kameran över orten, flödet från närmaste stad', () => {
-        const u = utgångsStad({ ...bas, startval: mora, gpsStad: umea });
+        const u = utgångsStad({ ...bas, startval: mora, gps: iUmeå });
         expect(u.plats).toBe(mora);
         expect(u.city.slug).toBe('leksand');
         expect(u.fromGps).toBe(false);
     });
     it('manuellt besöksval vinner över allt', () => {
-        expect(utgångsStad({ ...bas, manuell: lund, startval: mora, gpsStad: umea, gpsVald: true })).toEqual(vid(lund, false));
+        expect(utgångsStad({ ...bas, manuell: lund, startval: mora, gps: iUmeå, gpsVald: true })).toEqual(vid(lund, false));
     });
     it('"återgå till min plats" går före startorten när fixen finns', () => {
-        expect(utgångsStad({ ...bas, startval: mora, gpsStad: umea, gpsVald: true })).toEqual(vid(umea, true));
+        expect(utgångsStad({ ...bas, startval: mora, gps: iUmeå, gpsVald: true })).toEqual({ ...iUmeå, fromGps: true });
     });
     it('"återgå till min plats" utan fix lämnar startorten kvar', () => {
         expect(utgångsStad({ ...bas, startval: mora, gpsVald: true }).plats).toBe(mora);
     });
-    it('utan val: GPS > sparad landning > standard, kameran över staden', () => {
-        expect(utgångsStad({ ...bas, gpsStad: umea, sparad: lund })).toEqual(vid(umea, true));
-        expect(utgångsStad({ ...bas, sparad: lund })).toEqual(vid(lund, false));
+    it('utan val: GPS > sparad landning > standard', () => {
+        expect(utgångsStad({ ...bas, gps: iUmeå, sparad: iLund })).toEqual({ ...iUmeå, fromGps: true });
+        expect(utgångsStad({ ...bas, sparad: iLund })).toEqual(vid(lund, false));
         expect(utgångsStad(bas)).toEqual(vid(sthlm, false));
+    });
+    it('GPS:en i Mora: kameran över Mora, flödet från Leksand (#275)', () => {
+        const u = utgångsStad({ ...bas, gps: gpsStälle(61.004, 14.537) });
+        expect(u.plats.name).toBe('Mora');
+        expect(u.city.slug).toBe('leksand');
+        expect(u.fromGps).toBe(true);
+    });
+    it('en sparad landning i en ort öppnar över orten', () => {
+        const sparad = { city: stad('leksand'), plats: mora };
+        expect(utgångsStad({ ...bas, sparad })).toEqual({ ...sparad, fromGps: false });
     });
 });
