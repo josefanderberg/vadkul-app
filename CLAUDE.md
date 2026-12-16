@@ -370,6 +370,17 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   gradientpaket vore en native-modul. Ingen dygnsklocka under plattan (webbens
   #317) och ingen testknapp i appen (webbens är bara i dev). Med minskad
   rörelse döljs nederbörden och svepet hoppar till slutet, som på webben.
+- **Kartvalet i profilen är webbens** (josefanderberg/VADKUL#459, 16/12 2026,
+  Josef: "kan du göra så man har alternativ för vilka skyltar som man visar,
+  och om man vill ha väder och moln. så man kan bestämma det själv i
+  profilen."). "Kartan visar" i profilen (`components/KartValSektion`, port
+  av webbens KartValSection) slår av vädret, molnen och skylttyperna. Valet
+  tolkas av kontraktets `kartVal` - SAMMA kod som webben, ändras i huvudrepot
+  och hämtas med `npm run kontrakt:sync`. `lib/kartValContext` håller och
+  sparar valet (enheten + users.kartval, kontot vinner). Appens MapLibre kan
+  inte byta filter på ett lager som kom med stilen, så skyltvalet läggs i
+  stilens JSON (`lib/kartSkyltar` medSkyltVal): inget avslaget = samma stil,
+  så kartan laddar bara om stilen när någon faktiskt ändrar valet.
 - **EAS dev build, aldrig Expo Go** — kartan/push är native-moduler.
 - Inga tokens i AsyncStorage (lib/lagring är bara för inställningar) — RN
   Firebase håller sessionen i nyckelringen/Keystore själv.

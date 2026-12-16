@@ -28,6 +28,7 @@ import { glömAnvändarEvent, useAnvändarEvent } from '@/api/useEvent';
 import { EventRad } from '@/components/EventRad';
 import { Ikon } from '@/components/Ikon';
 import { Installningar } from '@/components/Installningar';
+import { KartValSektion } from '@/components/KartValSektion';
 import { VannerSektion } from '@/components/VannerSektion';
 import { ärSerie } from '@/lib/anvandarEvent';
 import { useFilter } from '@/lib/filterContext';
@@ -333,6 +334,11 @@ export default function ProfilScreen() {
                         Källor med väldigt många event visas bara när du vill. Korpen hittar du under FLER i sökningen.
                     </Text>
                 </View>
+
+                {/* KARTAN VISAR (VADKUL#459, webbens KartValSection): vädret,
+                    molnen och skylttyperna - samma val som på webben. */}
+                <Text style={styles.sektion}>Kartan visar</Text>
+                <KartValSektion />
 
                 {/* INSTÄLLNINGAR - webbens utfällbara mapp (Josef 5/11): byt
                     lösenord, min stad, barn, villkoren och Radera konto. */}

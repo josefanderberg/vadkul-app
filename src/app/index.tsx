@@ -65,6 +65,7 @@ import { useChipBilder } from '@/lib/useChipBilder';
 import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
+import { useKartVal } from '@/lib/kartValContext';
 import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
 import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring, type BrickProps } from '@/lib/kartlager';
 import { delaUnderlag, samla } from '@/lib/inzoomPlatser';
@@ -79,7 +80,7 @@ import { hoppDag, hoppPanorering, hoppStad, prenumereraKartHopp, taKartHopp, typ
 import { kartPrompt, type PromptÅtgärd } from '@/lib/kartPrompt';
 import { LUTNING_GEST_MS, LUTNING_UTJÄMNING_MS, lutningsSteg, stoppMedLutning } from '@/lib/kartLutning';
 import { DUBBELTRYCK_HOPP_MS, dubbeltryckHopp, dubbeltryckKlart, dubbeltryckPågår, dubbeltryckSläppt, INGET_DUBBELTRYCK, tryckSlut, tryckStart } from '@/lib/dubbeltryck';
-import { harSkyltar, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
+import { harSkyltar, medSkyltVal, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
 import { useRegionVal } from '@/lib/regionContext';
@@ -301,6 +302,12 @@ export default function KartScreen() {
             .catch(() => { if (aktiv) setMapStyle(STREETS_STYLE_URL); });
         return () => { aktiv = false; };
     }, []);
+    // KARTVALET I PROFILEN (josefanderberg/VADKUL#459, webbens
+    // useKartVal/v2MapSkyltVal): skylttyperna man slagit av göms, och moln
+    // och väder kan slås av. Skyltvalet läggs i stilen (lib/kartSkyltar
+    // medSkyltVal) - samma stil tillbaka när inget är avslaget.
+    const { val: kartVal, laddad: kartValLaddad } = useKartVal();
+    const kartStil = useMemo(() => medSkyltVal(mapStyle, kartVal.doldaSkyltar), [mapStyle, kartVal.doldaSkyltar]);
 
     // ── Kameran: stadsbytet gör ETT hopp, via ref (kontrollerade Camera-props
     // hade slagits med användarens panorering). Startstaden ligger redan i
@@ -1298,7 +1305,8 @@ export default function KartScreen() {
     // (components/KartVader), och utzoomat följer varje moln SMHI:s molnighet
     // för sin trakt (lib/useMolnighet, webbens #314).
     const svep = useVaderSvep(plattVäder, offset);
-    const molnighet = useMolnighet(zoom, längd === 1 && offset >= 0 ? offset : null, nuMs);
+    // Utan väder eller moln (kartvalet, VADKUL#459) hämtas ingen molnighet.
+    const molnighet = useMolnighet(zoom, kartVal.vader && kartVal.moln && längd === 1 && offset >= 0 ? offset : null, nuMs);
     // "1v+" vid dagen i plattan också (VADKUL#342, webbens #311: "så ser man
     // det även när eventkortet täcker datumväljaren där nere"). Bara när
     // plattan visar EN dag, inte veckan.
@@ -1401,7 +1409,7 @@ export default function KartScreen() {
                 <Map
                     ref={mapRef}
                     style={styles.map}
-                    mapStyle={mapStyle as StyleSpecification | string}
+                    mapStyle={kartStil as StyleSpecification | string}
                     onDidFinishLoadingMap={läsRuta}
                     touchPitch={false}
                     onRegionIsChanging={ev => {
@@ -1562,7 +1570,9 @@ export default function KartScreen() {
 
             {/* MOLNEN (VADKUL#233): webbens molnlager, ovanpå kartan och under
                 allt krom. Tar aldrig emot tryck. */}
-            {klar && på(felsök, 'moln') ? (
+            {/* Molnen går att slå av i profilen (VADKUL#459); vädret
+                avslaget = vanlig tjocklek. */}
+            {klar && kartValLaddad && kartVal.moln && på(felsök, 'moln') ? (
                 <KartMoln
                     ref={molnRef}
                     // Utan inzoom-källorna (VADKUL#454): molnen är borta från
@@ -1572,7 +1582,7 @@ export default function KartScreen() {
                     punkter={iPeriod}
                     fokus={molnFokus}
                     fria={molnFria}
-                    tjocklek={cloudThicknessForSymbol(svep.symbol)}
+                    tjocklek={kartVal.vader ? cloudThicknessForSymbol(svep.symbol) : 1}
                     täcke={molnighet}
                 />
             ) : null}
@@ -1580,7 +1590,8 @@ export default function KartScreen() {
             {/* VÄDRET (VADKUL#308): snö, regn och solglöd över kartan när
                 dagchipets väder säger det. Ovanpå molnen, under allt krom.
                 Tar aldrig emot tryck. */}
-            {klar && på(felsök, 'vader') ? <KartVader symbol={svep.symbol} timeMs={svep.timeMs} /> : null}
+            {/* Vädret går att slå av i profilen (VADKUL#459). */}
+            {klar && kartValLaddad && kartVal.vader && på(felsök, 'vader') ? <KartVader symbol={svep.symbol} timeMs={svep.timeMs} /> : null}
 
             {/* SKYLTRUTAN (VADKUL#234): vad en tryckt platsskylt är. Ovanpå
                 kartan och molnen, under allt krom. Tar aldrig emot tryck. */}

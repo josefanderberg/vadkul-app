@@ -6,7 +6,7 @@ import {
     POI_SIGN_LAYER_IDS, POI_SIGN_MIN_ZOOM, POI_SIGN_NAME_ZOOM, POI_SIGN_NEAR_LAYER_ID, POI_SIGN_NEAR_MIN_ZOOM,
 } from '@vadkul/kontrakt';
 import {
-    BADPLATS_URL, harSkyltar, läggTillSkyltar, SKYLT_MIN_ZOOM, SKYLT_NAMN_ZOOM, SKYLT_NÄRA_ZOOM, SKYLT_NÄRMAST_ZOOM, SKYLT_SKALA,
+    BADPLATS_URL, harSkyltar, läggTillSkyltar, medSkyltVal, SKYLT_MIN_ZOOM, SKYLT_NAMN_ZOOM, SKYLT_NÄRA_ZOOM, SKYLT_NÄRMAST_ZOOM, SKYLT_SKALA,
     skyltFrågeruta, skyltKandidater,
 } from './kartSkyltar';
 import { BAKADE_SKYLTAR, SKYLT_BILD } from './skyltMatt.generated';
@@ -118,6 +118,50 @@ describe('läggTillSkyltar', () => {
 
     it('reservstilen (en adress) har inga skyltar', () => {
         expect(harSkyltar('https://example.invalid/style.json')).toBe(false);
+    });
+});
+
+// Kartvalet i profilen (josefanderberg/VADKUL#459, Josef 16/12: "kan du göra
+// så man har alternativ för vilka skyltar som man visar").
+describe('medSkyltVal', () => {
+    // Typurvalets värde för ett kind, som MapLibre räknar det.
+    const syns = (filter: unknown, kind: string): unknown => {
+        const m = filter as unknown[];
+        for (let i = 2; i < m.length - 1; i += 2) if ((m[i] as string[]).includes(kind)) return m[i + 1];
+        return m[m.length - 1];
+    };
+
+    it('ingenting avslaget = samma stil, så kartan inte laddar om den', () => {
+        const s = voyagerLik();
+        läggTillSkyltar(s);
+        expect(medSkyltVal(s, [])).toBe(s);
+        expect(medSkyltVal('https://example.invalid/style.json', ['bad'])).toBe('https://example.invalid/style.json');
+        // Bootstrap-plattan och reservstilen saknar skyltlagren.
+        const utan = voyagerLik();
+        expect(medSkyltVal(utan, ['bad'])).toBe(utan);
+    });
+
+    it('gömmer de avslagna typerna i sina lager och rör inte indata', () => {
+        const s = voyagerLik();
+        läggTillSkyltar(s);
+        const före = JSON.stringify(s);
+        const ut = medSkyltVal(s, ['kafe', 'lekplats', 'bad']);
+        expect(JSON.stringify(s)).toBe(före);
+        expect(syns(lager(ut, POI_SIGN_CLOSE_LAYER_ID).filter, 'cafe')).toBe(false);
+        expect(syns(lager(ut, POI_SIGN_CLOSE_LAYER_ID).filter, 'restaurant')).toBe(true);
+        expect(syns(lager(ut, POI_SIGN_NEAR_LAYER_ID).filter, 'playground')).toBe(false);
+        expect(syns(lager(ut, POI_SIGN_NEAR_LAYER_ID).filter, 'park')).toBe(true);
+        expect(syns(lager(ut, BAD_SIGN_LAYER_ID).filter, 'bathing_place')).toBe(false);
+        expect(syns(lager(ut, POI_SIGN_LAYER_ID).filter, 'museum')).toBe(true);
+        // Andra lager är samma objekt.
+        expect(lager(ut, 'water')).toBe(lager(s, 'water'));
+    });
+
+    it('alla skyltlager får valet', () => {
+        const s = voyagerLik();
+        läggTillSkyltar(s);
+        const ut = medSkyltVal(s, POI_SIGN_KEYS);
+        for (const id of POI_SIGN_LAYER_IDS) expect(lager(ut, id).filter).not.toEqual(lager(s, id).filter);
     });
 });
 

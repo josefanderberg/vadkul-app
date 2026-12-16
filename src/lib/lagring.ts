@@ -26,6 +26,8 @@ export const NYCKEL = {
     flödesKontroll: 'vadkul.flodesKontroll',
     /** Räknarna bakom betygsrutan (lib/betyg, lib/betygsFraga). */
     betyg: 'vadkul.betyg',
+    /** Kartvalet i profilen: skylttyperna, vädret och molnen (lib/kartValContext, VADKUL#459). */
+    kartval: 'vadkul.kartval',
 } as const;
 
 export async function läs<T>(key: string, fallback: T): Promise<T> {

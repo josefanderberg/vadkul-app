@@ -62,6 +62,8 @@ const SYMBOLER = {
     /** Dagpillens pilar ovanför kortet (VADKUL#444, webbens ChevronLeft/Right). */
     vänster: { ios: 'chevron.left', android: 'chevron_left' },
     höger: { ios: 'chevron.right', android: 'chevron_right' },
+    /** Skyltarna i profilens "Kartan visar" (VADKUL#459, webbens Signpost). */
+    skylt: { ios: 'signpost.right.fill', android: 'signpost' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IkonNamn = keyof typeof SYMBOLER;

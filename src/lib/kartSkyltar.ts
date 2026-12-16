@@ -51,8 +51,8 @@
  * Ren, React-fri modul (testas i vitest utan nät).
  */
 import {
-    addPoiSignLayers, BADPLATS_DATA_PATH, POI_SIGN_CLOSE_MIN_ZOOM, POI_SIGN_HIT, POI_SIGN_LAYER_ID, POI_SIGN_MIN_ZOOM, POI_SIGN_NAME_ZOOM,
-    POI_SIGN_NEAR_MIN_ZOOM, poiSignInfo, type PoiSignInfo, type PoiSignStyle,
+    addPoiSignLayers, BADPLATS_DATA_PATH, POI_SIGN_CLOSE_MIN_ZOOM, POI_SIGN_HIT, POI_SIGN_LAYER_ID, POI_SIGN_LAYER_IDS, POI_SIGN_MIN_ZOOM,
+    POI_SIGN_NAME_ZOOM, POI_SIGN_NEAR_MIN_ZOOM, poiSignInfo, skyltFilterMedVal, type PoiSignInfo, type PoiSignKey, type PoiSignStyle,
 } from '@vadkul/kontrakt';
 import { SKYLT_BILD } from './skyltMatt.generated';
 import type { StyleJson } from './themeParkStyle';
@@ -80,6 +80,29 @@ export function läggTillSkyltar(style: StyleJson): boolean {
         closeMinZoom: SKYLT_NÄRMAST_ZOOM,
         badData: BADPLATS_URL,
     });
+}
+
+/**
+ * KARTVALET I PROFILEN (josefanderberg/VADKUL#459, webbens
+ * components/v2/v2MapSkyltVal): skylttyperna man slagit av göms. Appens
+ * MapLibre kan inte ändra filtret på ett lager som kom med stilen, så valet
+ * läggs i stilen: skyltlagrens filter byts mot kontraktets skyltFilterMedVal.
+ * Ingenting avslaget (eller en stil utan skyltlager) = SAMMA stil tillbaka,
+ * så kartan laddar inte om stilen för den som aldrig rört valet. Rör inte
+ * indata - lagren som ändras kopieras.
+ */
+export function medSkyltVal<S extends StyleJson | string>(style: S, dolda: readonly PoiSignKey[]): S {
+    if (typeof style === 'string' || dolda.length === 0) return style;
+    const stil = style as StyleJson;
+    if (!stil.layers) return style;
+    const lager = POI_SIGN_LAYER_IDS as readonly string[];
+    let ändrad = false;
+    const layers = stil.layers.map(l => {
+        if (!lager.includes(l.id) || !('filter' in l)) return l;
+        ändrad = true;
+        return { ...l, filter: skyltFilterMedVal(l.filter, dolda) };
+    });
+    return ändrad ? { ...stil, layers } as S : style;
 }
 
 /** Har stilen skyltlagren? Reservstilen (ren Voyager vid nätfel) har dem inte. */

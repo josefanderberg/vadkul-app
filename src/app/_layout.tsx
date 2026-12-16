@@ -6,6 +6,7 @@ import { rapporteraFel, startaKraschrapportering, sättKraschAnvändare } from '
 import { spåraSkärm, startaMätning } from '@/data/matning';
 import { fräschaUppToken, lyssnaPåNyToken } from '@/data/push';
 import { FilterProvider } from '@/lib/filterContext';
+import { KartValProvider } from '@/lib/kartValContext';
 import { KontoProvider, useKonto } from '@/lib/kontoContext';
 import { RegionProvider } from '@/lib/regionContext';
 import { RsvpProvider } from '@/lib/rsvpContext';
@@ -116,6 +117,7 @@ export default function RootLayout() {
                 <MätSkärm />
                 <RegionProvider>
                     <FilterProvider>
+                        <KartValProvider>
                         <SparadeProvider>
                             <RsvpProvider>
                                 <Stack screenOptions={{ headerShown: false }}>
@@ -134,6 +136,7 @@ export default function RootLayout() {
                                 </Stack>
                             </RsvpProvider>
                         </SparadeProvider>
+                        </KartValProvider>
                     </FilterProvider>
                 </RegionProvider>
             </KontoProvider>
