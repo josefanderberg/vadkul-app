@@ -14,10 +14,16 @@
 import { doc, getDoc, getFirestore, increment, setDoc } from '@react-native-firebase/firestore';
 import { eventShareSlug } from '@vadkul/kontrakt';
 import { spåra } from '@/data/matning';
+import { ärPrivatId } from '@/lib/privatEvent';
+
+// PRIVATA EVENT (josefanderberg/VADKUL#461) räknas aldrig: eventStats är
+// publikt läsbar och bär eventId. Vakten sitter i skrivTyst (alla skrivningar
+// går dit) och i spårningen nedan.
 
 const statsDoc = (eventId: string) => doc(getFirestore(), 'eventStats', eventShareSlug(eventId));
 
 function skrivTyst(eventId: string, fält: Record<string, unknown>): void {
+    if (ärPrivatId(eventId)) return;
     try {
         setDoc(statsDoc(eventId), { ...fält, eventId }, { merge: true }).catch(() => {
             /* nätverk/regler nere - släpp räknaren, aldrig själva handlingen */
@@ -46,6 +52,7 @@ export function räknaRsvp(eventId: string, d: { going: number; interested: numb
 
 /** En kortöppning (webbens recordEventView). Siffran visas aldrig (31/8). */
 export function räknaVisning(eventId: string): void {
+    if (ärPrivatId(eventId)) return;
     spåra('event_view', { event_slug: eventShareSlug(eventId) });
     skrivTyst(eventId, { views: increment(1) });
 }
@@ -77,6 +84,7 @@ export interface Engagemang { likes: number; going: number; interested: number }
 const cache = new Map<string, Promise<Engagemang | null>>();
 
 export function hämtaEngagemang(eventId: string): Promise<Engagemang | null> {
+    if (ärPrivatId(eventId)) return Promise.resolve(null);
     const slug = eventShareSlug(eventId);
     let p = cache.get(slug);
     if (!p) {

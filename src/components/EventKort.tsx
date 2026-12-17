@@ -97,6 +97,7 @@ import { normaliseraPris } from '@/lib/skapaEvent';
 import { kanSättaStjärna } from '@/lib/stjarnor';
 import { useKonto } from '@/lib/kontoContext';
 import { EventChat } from '@/components/EventChat';
+import { PrivatPanel } from '@/components/PrivatPanel';
 import { VäljarRad } from '@/components/ValjarRad';
 import { DagPill, type DagVal } from '@/components/DagPill';
 import { dagPillPå } from '@/lib/dagPill';
@@ -1208,7 +1209,10 @@ function EventInnehåll({
         return () => { aktiv = false; };
     }, [användare]);
     const harStjärna = stjärnmärkta.has(event.id);
-    const visaStjärnknapp = kanSättaStjärna(!!användare, stjärnorKvar, harVarit);
+    // Privata event (VADKUL#461): ingen stjärna, inget hjärta, ingen publik
+    // svarsrad eller chatt - de skriver alla till publika samlingar.
+    const privat = !!event.privat;
+    const visaStjärnknapp = !privat && kanSättaStjärna(!!användare, stjärnorKvar, harVarit);
     const sättStjärnan = () => {
         // Placeringen är ENGÅNGS (webben: kan aldrig ångras eller flyttas)
         // → alltid bekräftelse innan Cloud-funktionen kallas.
@@ -1493,7 +1497,7 @@ function EventInnehåll({
                             <Text style={styles.stjärnText}>★</Text>
                         </View>
                     ) : null}
-                    <Pressable
+                    {privat ? null : <Pressable
                         style={({ pressed }) => [styles.knapp, styles.hjärtKnapp, gillaAntal > 0 && styles.hjärtKnappBred, sparad && styles.hjärtSparad, pressed && styles.knappTryckt]}
                         onPress={() => växla(event)}
                         accessibilityLabel={sparad ? 'Ta bort din gillning' : 'Gilla eventet'}
@@ -1504,7 +1508,7 @@ function EventInnehåll({
                         {gillaAntal > 0 ? (
                             <Text style={[styles.hjärtAntal, sparad && styles.hjärtAntalSparad]}>{gillaAntal}</Text>
                         ) : null}
-                    </Pressable>
+                    </Pressable>}
                     <Pressable onPress={onClose} hitSlop={12} style={styles.stang} accessibilityLabel="Stäng">
                         <Text style={styles.stangText}>✕</Text>
                     </Pressable>
@@ -1674,12 +1678,12 @@ function EventInnehåll({
                                 räknaFäste();
                             }}
                         >
-                            <RsvpFooter event={event} inbjudan={inbjudan} cta={cta} anmälan={anmälan} iKortet />
+                            {privat ? <PrivatPanel event={event} /> : <RsvpFooter event={event} inbjudan={inbjudan} cta={cta} anmälan={anmälan} iKortet />}
                         </View>
                         {/* Vilka som anmält sig (webbens "N anmälda") - bara
                             i kortet, inte i den pinnade kopian eller toppen. */}
                         {anmälan ? <Text style={styles.anmälda}>{anmäldaRad(anmälan.lista)}</Text> : null}
-                        <EventChat event={event} fran={inbjudan?.fran ?? null} />
+                        {privat ? null : <EventChat event={event} fran={inbjudan?.fran ?? null} />}
                         <FlerFran
                             rad={flerFrån}
                             stad={stad}
@@ -1721,7 +1725,7 @@ function EventInnehåll({
                     räknaFäste();
                 }}
             >
-                <RsvpFooter event={event} inbjudan={inbjudan} cta={cta} anmälan={anmälan} />
+                {privat ? null : <RsvpFooter event={event} inbjudan={inbjudan} cta={cta} anmälan={anmälan} />}
             </Animated.View>
             <HelskarmsBild uri={helskärm} onClose={() => setHelskärm(null)} />
         </>

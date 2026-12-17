@@ -73,6 +73,8 @@ import { useBildInslapp } from '@/lib/useBildInslapp';
 import { useKlockaNärSynlig, useSammaLista } from '@/lib/useStillaUnderlag';
 import { byggPrickar, levandePerId, medSida, medSidaEn, prickFilter, prickNyckel, väljBrickor, väljHål } from '@/lib/kartUrval';
 import { useKonto } from '@/lib/kontoContext';
+import { gåMed, hämtaPrivatEvent } from '@/data/privataEvent';
+import { läsInbjudan } from '@/lib/privatEvent';
 import { kartansUrval, KÄLLOR, matcharFilter, medInzoomKällor, OPT_IN_KARTA_MIN_ZOOM, optInPåKartan } from '@/lib/kartFilter';
 import { kartansSökträffar } from '@/lib/kartSok';
 import { kartBanner, zoomInMitt, ZOOM_IN_MÅL, type KartBanner } from '@/lib/kartBanner';
@@ -514,6 +516,49 @@ export default function KartScreen() {
     useEffect(() => {
         if (inbjudan && kort?.event?.id !== inbjudan.eventId) setInbjudan(null);
     }, [kort, inbjudan]);
+
+    // ── PRIVAT INBJUDAN (josefanderberg/VADKUL#461): vadkul.se/?privat=<id>&k=<kod>
+    // (universella länken från delningen och från notisen "Du är bjuden!").
+    // Utloggad: inloggningen först, inbjudan väntar tills kontot finns. Gå med
+    // (data/privataEvent.gåMed, samma regler som webben) och öppna eventet.
+    const privatLänk = useLocalSearchParams<{ privat?: string; k?: string }>();
+    const { användare: inbjudenKonto } = useKonto();
+    const väntandeInbjudanRef = useRef<{ docId: string; kod: string } | null>(null);
+    useEffect(() => {
+        if (privatLänk.privat || privatLänk.k) {
+            const ny = läsInbjudan(privatLänk.privat, privatLänk.k);
+            router.setParams({ privat: undefined, k: undefined });
+            if (ny) väntandeInbjudanRef.current = ny;
+        }
+        const inb = väntandeInbjudanRef.current;
+        if (!inb || inbjudenKonto === undefined) return;
+        if (!inbjudenKonto) {
+            router.push('/konto?lage=logga-in');
+            return;
+        }
+        väntandeInbjudanRef.current = null;
+        const uid = inbjudenKonto.uid;
+        // Ingen avbrytning: parameterbytet ovan kör effekten igen direkt,
+        // och kartskärmen avmonteras aldrig (stackens botten).
+        void (async () => {
+            const svar = await gåMed(inb.docId, inb.kod, uid);
+            const e = svar === 'nekad' ? null : await hämtaPrivatEvent(inb.docId);
+            if (!e) {
+                Alert.alert('Inbjudan gäller inte längre', 'Eventet har redan varit, eller så har värden bytt länk. Be om en ny.');
+                return;
+            }
+            if (svar === 'gick-med') Alert.alert('Du är med på gästlistan', e.title);
+            setLängd(1);
+            setOffset(Math.max(0, Math.min(maxOffset, dagOffset(e.time))));
+            cameraRef.current?.flyTo({ center: [e.lng, e.lat], ...kameraMål(14), duration: 900 });
+            ankareRef.current = e;
+            setBesökta(new Set());
+            setHistorik([]);
+            setKort({ event: e, grupp: [e], frånLista: false });
+        })();
+        // Kör när länken kommer in eller kontot blivit klart.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [privatLänk.privat, privatLänk.k, inbjudenKonto]);
 
     // Tryck på en push-notis (appen stängd eller i bakgrunden): påminnelsen
     // går till /e/<slug> (som en delad länk), helgtipset till stadssidan.

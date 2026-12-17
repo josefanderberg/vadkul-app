@@ -298,3 +298,25 @@ export function tolkaAnvändarEvent(docs: { id: string; data: Record<string, unk
         return vecklaUtSerie(e, midnatt).map(tillAppEvent);
     });
 }
+
+/**
+ * privateEvents-dokumenten (josefanderberg/VADKUL#460) → appens event. Samma
+ * tolkning som de publika egna eventen, plus privat-flaggan, de inbjudnas
+ * uid och id:t `privat_<docId>` (webbens utils/privateEvent toPrivateEventId).
+ * Serietillfällena får `privat_<docId>__<datum>` som på webben.
+ */
+export function tolkaPrivataEvent(docs: { id: string; data: Record<string, unknown> }[], nu: Date): AppEvent[] {
+    const midnatt = new Date(nu);
+    midnatt.setHours(0, 0, 0, 0);
+    return docs.flatMap(({ id, data }) => {
+        const tolkat = tolkaDokument(id, data);
+        if (!tolkat || !tolkat.title) return [];
+        const inbjudna = Array.isArray(data.invitedUids)
+            ? [...new Set(data.invitedUids.filter((u): u is string => typeof u === 'string' && u.length > 0))]
+            : [];
+        const e: Tolkat = { ...tolkat, id: `privat_${id}`, docId: id, privat: true, invitedUids: inbjudna, isTip: false, anonTip: false, featuredUntil: undefined };
+        delete e.url;
+        if (!ärSerie(e)) return e.time >= midnatt ? [tillAppEvent(e)] : [];
+        return vecklaUtSerie(e, midnatt).map(tillAppEvent);
+    });
+}

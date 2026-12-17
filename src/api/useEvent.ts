@@ -17,12 +17,14 @@
  * AppState i rotlayouten), hela listan bara när antalet ändrats eller
  * säkerhetsnätet löpt ut.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { REGIONER, useAppFeed, useAppFeeds } from './appFeed';
 import type { AppEvent } from '@/lib/appEvent';
 import { avgörAnvändarEventPoll, POLL_INTERVALL_MS } from '@/lib/anvandarEventPoll';
 import { hämtaAnvändarEvent, räknaAnvändarEvent } from '@/data/anvandarEvent';
+import { lyssnaPrivata, privataLäge, sättPrivatKonto, type PrivataLäge } from '@/data/privataEvent';
+import { useKonto } from '@/lib/kontoContext';
 
 // Senaste fulla hämtningen - delas av alla skärmar (en lista för hela appen).
 let senaste: { events: AppEvent[]; total: number; hämtadMs: number } | null = null;
@@ -55,6 +57,19 @@ export function useAnvändarEvent() {
     });
 }
 
+/**
+ * PRIVATA EVENT (josefanderberg/VADKUL#461): mina som värd + de jag är bjuden
+ * till, live ur Firestore så länge man är inloggad med ett riktigt konto
+ * (`användare` är null för anonyma sessioner). En delad prenumeration för
+ * hela appen (data/privataEvent).
+ */
+export function usePrivataEvent(): PrivataLäge {
+    const { användare } = useKonto();
+    const uid = användare?.uid ?? null;
+    useEffect(() => { if (användare !== undefined) sättPrivatKonto(uid); }, [användare, uid]);
+    return useSyncExternalStore(lyssnaPrivata, privataLäge);
+}
+
 /** Hela landets flöden (det egna länet först) + de användarskapade, i ett.
  *  `data` är undefined tills det EGNA länet landat - övriga län fylls på
  *  efter hand. Laddningsläget (isPending/isError …) är det egna länets. */
@@ -63,6 +78,7 @@ export function useEvent(region: string) {
     const övriga = useMemo(() => REGIONER.filter(r => r !== region), [region]);
     const andra = useAppFeeds(övriga, !!feed.data);
     const anv = useAnvändarEvent();
+    const privata = usePrivataEvent();
     const data = useMemo<AppEvent[] | undefined>(() => {
         if (!feed.data) return undefined;
         // Ett event hör till exakt ett län (närmaste stadens), så flödena
@@ -70,16 +86,22 @@ export function useEvent(region: string) {
         const delar: (readonly AppEvent[])[] = [feed.data.events];
         for (const p of andra) if (p) delar.push(p.events);
         if (anv.data?.length) delar.push(anv.data);
+        if (privata.events.length) delar.push(privata.events);
         return delar.length === 1 ? feed.data.events : delar.flat();
-    }, [feed.data, andra, anv.data]);
+    }, [feed.data, andra, anv.data, privata.events]);
     // Horisonten (flödets `days`) styr hur långt dagväljaren når. Alla län
     // byggs i samma nattkörning, så det egna länets värde gäller alla.
-    return { ...feed, data, användarEvent: anv.data ?? [], horisontDagar: feed.data?.days };
+    const användarEvent = useMemo(
+        () => (privata.events.length ? [...(anv.data ?? []), ...privata.events] : anv.data ?? []),
+        [anv.data, privata.events],
+    );
+    return { ...feed, data, användarEvent, horisontDagar: feed.data?.days };
 }
 
 /** Ett användarskapat event ur den delade listan (djuplänkar, Mina event). */
 export function hittaAnvändarEvent(id: string): AppEvent | null {
-    return senaste?.events.find(e => e.id === id || e.docId === id) ?? null;
+    return senaste?.events.find(e => e.id === id || e.docId === id)
+        ?? privataLäge().events.find(e => e.id === id) ?? null;
 }
 
 /**

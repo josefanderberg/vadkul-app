@@ -24,7 +24,7 @@ import * as Updates from 'expo-updates';
 import { femTryck } from '@/lib/felsokning';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
-import { glömAnvändarEvent, useAnvändarEvent } from '@/api/useEvent';
+import { glömAnvändarEvent, useAnvändarEvent, usePrivataEvent } from '@/api/useEvent';
 import { EventRad } from '@/components/EventRad';
 import { Ikon } from '@/components/Ikon';
 import { Installningar } from '@/components/Installningar';
@@ -44,6 +44,7 @@ import { useSparade } from '@/lib/sparadeContext';
 import { useModalTopp } from '@/lib/useModalTopp';
 import { läsFält, sättFält } from '@/data/anvandare';
 import { raderaEgetEvent } from '@/data/egnaEvent';
+import { raderaPrivatEvent } from '@/data/privataEvent';
 import { pushTillstånd, slåAvPush, slåPåPush, type PushTillstånd } from '@/data/push';
 import { Troféer } from '@/components/Trofeer';
 
@@ -150,12 +151,14 @@ export default function ProfilScreen() {
     // (lib/minaEvent) - en serie eller samma event inlagt flera gånger är en
     // rad, och soptunnan raderar hela raden.
     const användarEvent = useAnvändarEvent();
+    // Mina privata event (VADKUL#461) står i samma lista.
+    const privata = usePrivataEvent();
     const uid = konto.användare?.uid ?? null;
     const minaRader = useMemo(
-        () => (uid && användarEvent.data
-            ? minaEventRader(användarEvent.data.filter(e => e.userCreated && e.hostUid === uid), Date.now())
+        () => (uid && (användarEvent.data || privata.events.length)
+            ? minaEventRader([...(användarEvent.data ?? []), ...privata.events].filter(e => e.userCreated && e.hostUid === uid), Date.now())
             : []),
-        [användarEvent.data, uid],
+        [användarEvent.data, privata.events, uid],
     );
 
     const taBortRad = (docIds: string[], titel: string, serie: boolean) => {
@@ -173,7 +176,10 @@ export default function ProfilScreen() {
                     try {
                         // Reglerna kräver ett uid även för raderingen.
                         await konto.säkerställIdentitet();
-                        for (const docId of docIds) await raderaEgetEvent(docId);
+                        for (const docId of docIds) {
+                            if (privata.events.some(e => e.docId === docId)) await raderaPrivatEvent(docId);
+                            else await raderaEgetEvent(docId);
+                        }
                         glömAnvändarEvent();
                         await qc.invalidateQueries({ queryKey: ['anvandar-event'] });
                     } catch (fel) {

@@ -50,6 +50,14 @@ export type AppEvent = AppFeedEvent & {
      * "t.o.m."-raden flyttat fram ett steg för varje tillfälle.
      */
     seriesEndsAt?: string;
+    /**
+     * PRIVAT event (josefanderberg/VADKUL#460/#461): bara värden och de
+     * inbjudna ser det. Bor i privateEvents, aldrig i linkEvents. `id` är
+     * `privat_<docId>` (som på webben), `docId` det råa dokument-id:t.
+     */
+    privat?: true;
+    /** Privata event: de inbjudnas uid (värden ingår inte). */
+    invitedUids?: string[];
 };
 
 /**

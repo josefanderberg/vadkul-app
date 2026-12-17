@@ -68,6 +68,8 @@ import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson
 import { useModalTopp } from '@/lib/useModalTopp';
 import { laddaUppEventBild, skapaEgetEvent, uppdateraEgetEvent } from '@/data/egnaEvent';
 import { markeraÖnskanUppfylld, skapaÖnskan } from '@/data/onskningar';
+import { skapaPrivatEvent, uppdateraPrivatEvent } from '@/data/privataEvent';
+import { VanValjare } from '@/components/VanValjare';
 
 /** "tors 15 okt. kl 19:00" - När?-radens text (Android; iOS visar systemväljaren). */
 const tidEtikett = (d: Date): string =>
@@ -147,6 +149,11 @@ export default function SkapaScreen() {
     const [gånger, setGånger] = useState<number | null>(start?.gånger ?? null);
     const [visaFler, setVisaFler] = useState(false);
     const [sparar, setSparar] = useState(false);
+    // PRIVAT EVENT (josefanderberg/VADKUL#461, webbens newEventPrivate): bara
+    // under Jag arrangerar, aldrig ur en önskan. Går inte att slå om vid
+    // redigering - privata och publika event bor i olika samlingar.
+    const [privat, setPrivat] = useState(!!original?.privat);
+    const [valdaVänner, setValdaVänner] = useState<Set<string>>(() => new Set());
 
     // Platsen: formuläret öppnas på kartans mitt; nålen flyttas i väljaren.
     const [position, setPosition] = useState(() => ({
@@ -305,8 +312,23 @@ export default function SkapaScreen() {
                 ...serie,
             };
 
+            const gördPrivat = roll === 'host' && privat && !params.onskanId;
             let docId: string;
-            if (redigerar) {
+            if (redigerar && original?.privat) {
+                let redigeradBild = bildPreview ? (original?.img ?? '') : '';
+                if (coverImage) redigeradBild = coverImage;
+                await uppdateraPrivatEvent(redigerar, {
+                    ...gemensamt, url: '', isTip: false,
+                    hostName: original.hostName || hostName,
+                    coverImage: redigeradBild,
+                });
+                docId = `privat_${redigerar}`;
+            } else if (!redigerar && gördPrivat) {
+                docId = `privat_${await skapaPrivatEvent({
+                    ...gemensamt, url: '', isTip: false,
+                    hostName, hostUid: uid, coverImage,
+                }, [...valdaVänner])}`;
+            } else if (redigerar) {
                 // Bild: ny fil vinner; kvar förhandsvisning = behåll originalets;
                 // tömd = ta bort. Värd: tips ändrar via fältet, eget event
                 // behåller originalets - den ska inte räknas om.
@@ -361,7 +383,7 @@ export default function SkapaScreen() {
         : ärTips
         ? 'Tipsa'
         : användare
-        ? 'Skapa'
+        ? (roll === 'host' && privat && !params.onskanId ? 'Skapa privat event' : 'Skapa')
         : 'Logga in & skapa';
 
     // ── Platsväljaren: helskärmskarta med fast mittnål ────────────────────
@@ -435,6 +457,38 @@ export default function SkapaScreen() {
                         ? 'Tipsa om ett event som redan finns - du står inte som arrangör. Kräver inget konto, och länk behövs bara om det finns en sida att peka på.'
                         : 'Önska att någon ordnar något här. Önskan syns som en drömsk bricka på kartan i 7 dagar - kanske nappar en arrangör eller förening.'}
                 </Text>
+
+                {/* PRIVAT EVENT (VADKUL#461, webbens växel under Jag arrangerar). */}
+                {roll === 'host' && !params.onskanId && (!redigerar || original?.privat) ? (
+                    <View style={[styles.privatRuta, privat && styles.privatRutaPå]}>
+                        <View style={styles.privatRad}>
+                            <View style={styles.privatText}>
+                                <Text style={styles.privatRubrik}>Privat event</Text>
+                                <Text style={styles.hjälp}>
+                                    {redigerar
+                                        ? 'Syns bara för dig och de inbjudna. Gästlistan sköter du i eventkortet.'
+                                        : 'Syns bara för dig och dem du bjuder in - inte på kartan för alla andra.'}
+                                </Text>
+                            </View>
+                            {redigerar ? null : (
+                                <Switch value={privat} onValueChange={setPrivat} accessibilityLabel="Privat event" />
+                            )}
+                        </View>
+                        {privat && !redigerar ? (
+                            användare ? (
+                                <View style={styles.privatVänner}>
+                                    <Text style={styles.privatEtikett}>
+                                        Bjud in vänner{valdaVänner.size > 0 ? ` (${valdaVänner.size})` : ''}
+                                    </Text>
+                                    <VanValjare uid={användare.uid} valda={valdaVänner} onÄndra={setValdaVänner} />
+                                    <Text style={styles.privatFot}>Fler bjuder du in med en länk från eventkortet efteråt.</Text>
+                                </View>
+                            ) : (
+                                <Text style={styles.hjälp}>Logga in för att bjuda in dina vänner.</Text>
+                            )
+                        ) : null}
+                    </View>
+                ) : null}
 
                 {/* Platsen är redan vald (kartans mitt) - vill man flytta görs
                     ett nytt placerings-varv, precis som på webben. */}
@@ -714,6 +768,14 @@ const styles = StyleSheet.create({
     /** Önska: drömskt lila, som önskebrickornas ton på webben. */
     flikStreckÖnska: { backgroundColor: '#8b5cf6' },
     hjälp: { fontSize: 12, color: '#64748b', lineHeight: 17 },
+    privatRuta: { borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+    privatRutaPå: { borderColor: '#86efac', backgroundColor: '#f0fdf4' },
+    privatRad: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    privatText: { flex: 1, minWidth: 0, gap: 2 },
+    privatRubrik: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
+    privatVänner: { gap: 6 },
+    privatEtikett: { fontSize: 12, fontWeight: '800', color: '#64748b' },
+    privatFot: { fontSize: 11, color: '#94a3b8' },
     hjälpTät: { marginTop: 4, fontSize: 12, color: '#64748b', lineHeight: 16 },
     platsLänk: { fontSize: 13, fontWeight: '700', color: '#006aa7' },
 

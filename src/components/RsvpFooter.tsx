@@ -38,6 +38,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ärPrivatId } from '@/lib/privatEvent';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -263,6 +264,8 @@ export function RsvpToppRad({ event, cta, anmälan = null }: {
     anmälan?: Anmälan | null;
 }) {
     const svar = useSvar(event, anmälan);
+    // Privata event (josefanderberg/VADKUL#461) har ingen publik svarsrad.
+    if (ärPrivatId(event.id)) return null;
     return (
         <View style={styles.topp}>
             {/* Annons-märkningen följer provisionslänken även här - den
@@ -361,6 +364,7 @@ export function RsvpFooter({
         }
     };
 
+    if (ärPrivatId(event.id)) return null;
     return (
         <View style={[styles.hållare, { paddingBottom: iKortet ? KORT_LUFT : Math.max(10, insets.bottom) }]}>
         {inbjudan ? (

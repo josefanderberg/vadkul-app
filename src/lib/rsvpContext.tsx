@@ -16,6 +16,7 @@ import { useKonto } from './kontoContext';
 import { sparaRsvp } from '@/data/rsvp';
 import { räknaRsvp } from '@/data/eventStats';
 import { läsIdLista, sättRsvpId } from '@/data/anvandare';
+import { ärPrivatId } from '@/lib/privatEvent';
 
 /** Det som behövs av ett event för att svara på det. */
 export interface RsvpEvent { id: string; userCreated?: boolean }
@@ -61,6 +62,8 @@ export function RsvpProvider({ children }: { children: ReactNode }) {
     const minRsvp = useCallback((id: string) => läsRsvp(lista, id), [lista]);
 
     const svara = useCallback((e: RsvpEvent, tryckt: RsvpStatus) => {
+        // Privata event (VADKUL#461) svarar i sin egen gästlista.
+        if (ärPrivatId(e.id)) return;
         const prev = läsRsvp(listaRef.current, e.id);
         const nästa = nextRsvp(prev, tryckt);
         setLista(l => växlaRsvp(l, e.id, tryckt));
