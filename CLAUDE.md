@@ -324,6 +324,9 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   bara att platsen är ledig - inget pris, ingen länk (appen säljer inget).
   Husskyltarna är en serie, en åt gången (Josef 21/12): webbens Gatan bär
   priset, appen byter dess text mot "Din skylt här?" (`läsLoggskyltar`).
+  Loggskyltarna krockar inte (VADKUL#465, Josef 21/12: "alltid synas, men med
+  ett lägre z-index"): kontraktets lager har allow-overlap + ignore-placement,
+  och de ligger i stilen under brickornas lager, så brickorna ritas ovanpå.
 - **Kartan lutar sig nära inpå och husen blir 3D, som på webben**
   (josefanderberg/VADKUL#296, 27/11 2026, Josef: "när man zoomar in så ska
   kartan vinklas och visas i 3d när man kommer nära, med en mjuk övergång,
