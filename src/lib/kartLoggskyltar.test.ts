@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import {
+    egenSkyltId, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_SOURCE_ID, loggskyltBildId, loggskyltLayers, POI_SIGN_CLOSE_LAYER_ID,
+    POI_SIGN_LAYER_IDS, type Loggskylt,
+} from '@vadkul/kontrakt';
+import {
+    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltTräffar, medLoggskyltar,
+} from './kartLoggskyltar';
+import { läggTillSkyltar, medSkyltVal } from './kartSkyltar';
+import type { StyleJson, StyleLayerJson } from './themeParkStyle';
+
+const FONT = ['Montserrat SemiBold', 'Open Sans Bold'];
+function stilMedSkyltar(): StyleJson {
+    const s: StyleJson = {
+        version: 8,
+        sources: { protomaps: { type: 'vector', tiles: ['https://example.invalid/{z}/{x}/{y}.mvt'] } },
+        layers: [
+            { id: 'background', type: 'background' },
+            { id: 'place_town', type: 'symbol', source: 'protomaps', 'source-layer': 'places', layout: { 'text-font': FONT } },
+            { id: 'poi_park', type: 'symbol', source: 'protomaps', 'source-layer': 'pois', layout: { 'text-font': FONT } },
+        ],
+    };
+    läggTillSkyltar(s);
+    return s;
+}
+
+const RESTAURANG = '17592186044539'; // typkod 1 (node) * 2^44 + 123
+const restaurang: Loggskylt = { skyltId: RESTAURANG, typ: 'restaurang', namn: 'Krogen', lat: 56.88, lng: 14.8, till: null, niva: 'gatan' };
+const hus: Loggskylt = { skyltId: egenSkyltId(28) as string, typ: 'verksamhet', namn: 'Vill du synas här?', lat: 56.878, lng: 14.8059, till: null, niva: 'staden', hus: true };
+
+describe('loggskyltarna i appen (VADKUL#333)', () => {
+    it('listan är webbens, ett steg tidigare än webben', () => {
+        expect(LOGGSKYLTAR_URL).toBe('https://vadkul.se/api/skyltar');
+        expect(LOGGSKYLT_APP_MIN_ZOOM).toBe(13);
+    });
+
+    it('läser webbens svar och släpper slocknade skyltar', () => {
+        const nu = Date.UTC(2026, 11, 21);
+        const json = { skyltar: [{ ...restaurang }, { ...hus, skyltId: egenSkyltId(29), till: nu - 1 }] };
+        expect(läsLoggskyltar(json, nu).map(s => s.skyltId)).toEqual([RESTAURANG]);
+        expect(läsLoggskyltar(null, nu)).toEqual([]);
+    });
+
+    it('varje skylt får den färdiga bilden från vadkul.se', () => {
+        const bilder = loggskyltBilder([restaurang, hus]);
+        expect(Object.keys(bilder)).toEqual([loggskyltBildId(RESTAURANG), loggskyltBildId(hus.skyltId)]);
+        expect(bilder[loggskyltBildId(hus.skyltId)]).toMatch(/^https:\/\/vadkul\.se\/api\/skyltar\/bild\?typ=verksamhet&namn=Vill/);
+        expect(bilder[loggskyltBildId(hus.skyltId)]).toContain('hus=1');
+    });
+
+    it('utan skyltar, eller i reservstilen, kommer samma stil tillbaka', () => {
+        const s = stilMedSkyltar();
+        expect(medLoggskyltar(s, [])).toBe(s);
+        expect(medLoggskyltar('https://reserv', [restaurang])).toBe('https://reserv');
+        const utanSkyltar: StyleJson = { version: 8, layers: [{ id: 'background', type: 'background' }] };
+        expect(medLoggskyltar(utanSkyltar, [restaurang])).toBe(utanSkyltar);
+    });
+
+    it('lägger källan och nivåernas lager direkt efter platsskyltarna, utan att röra indata', () => {
+        const s = stilMedSkyltar();
+        const före = JSON.stringify(s);
+        const ny = medLoggskyltar(s, [restaurang, hus]);
+        expect(JSON.stringify(s)).toBe(före);
+        const ids = ny.layers!.map(l => l.id);
+        const sista = Math.max(...(POI_SIGN_LAYER_IDS as readonly string[]).map(id => ids.indexOf(id)));
+        expect(ids.slice(sista + 1, sista + 1 + LOGGSKYLT_LAYER_IDS.length)).toEqual([...LOGGSKYLT_LAYER_IDS]);
+        const källa = (ny.sources as Record<string, { data: { features: unknown[] } }>)[LOGGSKYLT_SOURCE_ID];
+        expect(källa.data.features).toHaveLength(2);
+        // Samma lager som webben, men ett steg tidigare och nedskalat för 3x-bilden.
+        const gatan = ny.layers!.find(l => l.id === LOGGSKYLT_LAYER_IDS[0]) as StyleLayerJson;
+        expect(gatan.minzoom).toBe(13);
+        expect(loggskyltLayers()[0].minzoom).toBe(14);
+        expect(JSON.stringify(gatan.layout?.['icon-size'])).toContain(String(1 / 3));
+        expect(gatan.layout?.['text-font']).toEqual(FONT);
+    });
+
+    it('den vanliga skylten på samma ställe döljs', () => {
+        const ny = medLoggskyltar(stilMedSkyltar(), [restaurang]);
+        const nära = ny.layers!.find(l => l.id === POI_SIGN_CLOSE_LAYER_ID) as StyleLayerJson;
+        expect(JSON.stringify(nära.filter)).toContain(String(Number(RESTAURANG)));
+    });
+
+    it('kartvalet gäller loggskyltarna också', () => {
+        const ny = medLoggskyltar(stilMedSkyltar(), [restaurang]);
+        const med = medSkyltVal(ny, ['restaurang']);
+        const gatan = (s: StyleJson) => s.layers!.find(l => l.id === LOGGSKYLT_LAYER_IDS[0]) as StyleLayerJson;
+        expect(JSON.stringify(gatan(med).filter)).not.toBe(JSON.stringify(gatan(ny).filter));
+    });
+
+    it('ett tryck hittar skylten bakom träffen, en gång', () => {
+        const f = (id: unknown): GeoJSON.Feature => ({ type: 'Feature', id: id as number, geometry: { type: 'Point', coordinates: [0, 0] }, properties: {} });
+        expect(loggskyltTräffar([f(Number(RESTAURANG)), f(Number(RESTAURANG)), f(1)], [restaurang, hus])).toEqual([restaurang]);
+    });
+});

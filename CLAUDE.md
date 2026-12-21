@@ -312,6 +312,17 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   inget eget kakelprotokoll. Bara huvudkartan ber om skyltarna
   (`fetchThemeParkStyle({ skyltar: true })`) - en karta som inte laddar
   SKYLT_BILDER i Images ska inte göra det, då står bara namnen kvar.
+- **Loggskyltarna är webbens** (josefanderberg/VADKUL#333, 21/12 2026, Josef:
+  "bygg skyltarna i appen också"). Listan är webbens `/api/skyltar` och lagren
+  kontraktets `loggskyltLayers` (en per nivå, ett steg före webben), lagda i
+  stilen av `lib/kartLoggskyltar` (`medLoggskyltar`, samma stil tillbaka utan
+  skyltar). Appen har ingen canvas, så webben ritar varje skylt färdig på
+  `/api/skyltar/bild` (kontraktets `loggskyltBildHref`, 3x) och kartans eget
+  `<Images>`-register hämtar den - inga bilder i appbunten (EAS-taket). Ändras
+  ritningen på webben höjs kontraktets `LOGGSKYLT_BILD_VERSION`. Rutan vid
+  tryck (`components/SkyltRuta`) märker skylten Annons; husskylten "Vill du
+  synas här?" säger bara att platsen är ledig - inget pris, ingen länk (appen
+  säljer inget).
 - **Kartan lutar sig nära inpå och husen blir 3D, som på webben**
   (josefanderberg/VADKUL#296, 27/11 2026, Josef: "när man zoomar in så ska
   kartan vinklas och visas i 3d när man kommer nära, med en mjuk övergång,

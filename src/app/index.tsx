@@ -39,7 +39,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 import { cloudThicknessForSymbol, pickPoiSignHit, pitchForZoom, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
-import type { AppFeedEvent, CloudPoint } from '@vadkul/kontrakt';
+import type { AppFeedEvent, CloudPoint, Loggskylt } from '@vadkul/kontrakt';
 import { hittaAnvändarEvent, useEvent } from '@/api/useEvent';
 import { fetchEventSomFlöde } from '@/api/eventDetalj';
 import { DagValjare } from '@/components/DagValjare';
@@ -83,6 +83,10 @@ import { kartPrompt, type PromptÅtgärd } from '@/lib/kartPrompt';
 import { LUTNING_GEST_MS, LUTNING_UTJÄMNING_MS, lutningsSteg, stoppMedLutning } from '@/lib/kartLutning';
 import { DUBBELTRYCK_HOPP_MS, dubbeltryckHopp, dubbeltryckKlart, dubbeltryckPågår, dubbeltryckSläppt, INGET_DUBBELTRYCK, tryckSlut, tryckStart } from '@/lib/dubbeltryck';
 import { harSkyltar, medSkyltVal, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
+import {
+    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltFrågeruta,
+    loggskyltTräffar, medLoggskyltar,
+} from '@/lib/kartLoggskyltar';
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
 import { useRegionVal } from '@/lib/regionContext';
@@ -142,6 +146,8 @@ interface HistorikPost {
 /** Kartans fasta bilder (brickorna, krockytorna, skyltarna, Gratis och
  *  bildplatsen) i ett eget register som aldrig ändras (VADKUL#454,
  *  lib/bildDelar) - förut skickades de om med varje ny brickbild. */
+/** Längst stilen väntar på loggskyltarnas lista (VADKUL#333). */
+const LOGGSKYLT_VÄNTA_MS = 1500;
 const FASTA_KARTBILDER = { ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA };
 const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
 /** Prickarnas stil - samma objekt vid varje rendering, så källorna inte
@@ -297,19 +303,39 @@ export default function KartScreen() {
     // Den här kartan laddar skyltbilderna (FASTA_KARTBILDER) och ber därför
     // om platsskyltarna i stilen.
     const [mapStyle, setMapStyle] = useState<StyleJson | string>(BOOTSTRAP_STYLE);
+    // LOGGSKYLTARNA (VADKUL#333, lib/kartLoggskyltar): webbens lista hämtas
+    // samtidigt som stilen och läggs i den, så att stilen inte laddas om när
+    // listan kommer. Dröjer listan väntar stilen inte längre än
+    // LOGGSKYLT_VÄNTA_MS - då kommer skyltarna med en omladdning efteråt.
+    const [loggskyltar, setLoggskyltar] = useState<Loggskylt[]>([]);
     useEffect(() => {
         let aktiv = true;
+        const lista = fetch(LOGGSKYLTAR_URL)
+            .then(r => (r.ok ? r.json() : null))
+            .then(json => läsLoggskyltar(json, Date.now()))
+            .catch(() => [] as Loggskylt[]);
+        const kortVänta = new Promise<null>(res => setTimeout(() => res(null), LOGGSKYLT_VÄNTA_MS));
         fetchThemeParkStyle({ skyltar: true, hus3d: true })
-            .then(s => { if (aktiv) setMapStyle(s); })
+            .then(async s => {
+                const tidig = await Promise.race([lista, kortVänta]);
+                if (!aktiv) return;
+                if (tidig) setLoggskyltar(tidig);
+                setMapStyle(s);
+            })
             .catch(() => { if (aktiv) setMapStyle(STREETS_STYLE_URL); });
+        void lista.then(l => { if (aktiv && l.length) setLoggskyltar(prev => (prev.length ? prev : l)); });
         return () => { aktiv = false; };
     }, []);
+    const loggBilder = useMemo(() => loggskyltBilder(loggskyltar), [loggskyltar]);
     // KARTVALET I PROFILEN (josefanderberg/VADKUL#459, webbens
     // useKartVal/v2MapSkyltVal): skylttyperna man slagit av göms, och moln
     // och väder kan slås av. Skyltvalet läggs i stilen (lib/kartSkyltar
     // medSkyltVal) - samma stil tillbaka när inget är avslaget.
     const { val: kartVal, laddad: kartValLaddad } = useKartVal();
-    const kartStil = useMemo(() => medSkyltVal(mapStyle, kartVal.doldaSkyltar), [mapStyle, kartVal.doldaSkyltar]);
+    const kartStil = useMemo(
+        () => medSkyltVal(medLoggskyltar(mapStyle, loggskyltar), kartVal.doldaSkyltar),
+        [mapStyle, loggskyltar, kartVal.doldaSkyltar],
+    );
 
     // ── Kameran: stadsbytet gör ETT hopp, via ref (kontrollerade Camera-props
     // hade slagits med användarens panorering). Startstaden ligger redan i
@@ -1125,6 +1151,26 @@ export default function KartScreen() {
         // Under startzoomen finns inga skyltar att träffa (lite marginal:
         // zoomen här är den senast rapporterade).
         if (!karta || !skyltarIStilen || (zoom ?? 0) < SKYLT_MIN_ZOOM - 0.5) return;
+        // Loggskyltarna först (VADKUL#333): de står ovanpå platsskyltarna.
+        if (loggskyltar.length && (zoom ?? 0) >= LOGGSKYLT_APP_MIN_ZOOM - 0.5) {
+            try {
+                const träffar = await karta.queryRenderedFeatures(loggskyltFrågeruta(tx, ty), { layers: [...LOGGSKYLT_LAYER_IDS] });
+                const skyltar = loggskyltTräffar(träffar, loggskyltar);
+                if (skyltar.length) {
+                    const fötter = await Promise.all(skyltar.map(async l => {
+                        const [x, y] = await karta.project([l.lng, l.lat]);
+                        return { x, y };
+                    }));
+                    const i = pickPoiSignHit(fötter, { x: tx, y: ty }, LOGGSKYLT_HIT);
+                    if (i !== null) {
+                        skyltRef.current?.visa({ loggskylt: skyltar[i], lngLat: [skyltar[i].lng, skyltar[i].lat] }, fötter[i]);
+                        return;
+                    }
+                }
+            } catch {
+                // Kartan kunde inte svara - prova platsskyltarna.
+            }
+        }
         try {
             const träffar = await karta.queryRenderedFeatures(skyltFrågeruta(tx, ty), { layers: [...POI_SIGN_LAYER_IDS] });
             const kandidater = skyltKandidater(träffar);
@@ -1523,6 +1569,8 @@ export default function KartScreen() {
                         brickbild skickar bara om sin egen del. */}
                     <Images images={FASTA_KARTBILDER} />
                     <Images images={chipBilder} />
+                    {/* Loggskyltarnas färdiga bilder från vadkul.se (VADKUL#333) - eget register. */}
+                    <Images images={loggBilder} />
                     {emojiBrickor.delar.map((del, i) => <Images key={i} images={del} />)}
                     {/* PRICKARNA (Josef 19/10, lib/kartUrval): allt utanför
                         urvalet kring mitten - webbens nål-prickar i
