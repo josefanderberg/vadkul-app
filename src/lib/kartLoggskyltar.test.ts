@@ -26,7 +26,7 @@ function stilMedSkyltar(): StyleJson {
 
 const RESTAURANG = '17592186044539'; // typkod 1 (node) * 2^44 + 123
 const restaurang: Loggskylt = { skyltId: RESTAURANG, typ: 'restaurang', namn: 'Krogen', lat: 56.88, lng: 14.8, till: null, niva: 'gatan' };
-const hus: Loggskylt = { skyltId: egenSkyltId(28) as string, typ: 'verksamhet', namn: 'Vill du synas här?', lat: 56.878, lng: 14.8059, till: null, niva: 'staden', hus: true };
+const hus: Loggskylt = { skyltId: egenSkyltId(28) as string, typ: 'verksamhet', namn: 'Vill du synas på kartan?', lat: 56.878, lng: 14.8059, till: null, niva: 'staden', hus: true };
 
 describe('loggskyltarna i appen (VADKUL#333)', () => {
     it('listan är webbens, ett steg tidigare än webben', () => {
@@ -39,6 +39,14 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
         const json = { skyltar: [{ ...restaurang }, { ...hus, skyltId: egenSkyltId(29), till: nu - 1 }] };
         expect(läsLoggskyltar(json, nu).map(s => s.skyltId)).toEqual([RESTAURANG]);
         expect(läsLoggskyltar(null, nu)).toEqual([]);
+    });
+
+    it('husskyltarna står utan pris i appen', () => {
+        const nu = Date.UTC(2026, 11, 21);
+        const gatan = { ...hus, skyltId: egenSkyltId(30), niva: 'gatan', namn: 'Din skylt här 99 kr/mån' };
+        const lista = läsLoggskyltar({ skyltar: [gatan, hus] }, nu);
+        expect(lista.map(s => s.namn)).toEqual(['Din skylt här?', 'Vill du synas på kartan?']);
+        expect(Object.values(loggskyltBilder(lista)).some(u => decodeURIComponent(u).includes('kr'))).toBe(false);
     });
 
     it('varje skylt får den färdiga bilden från vadkul.se', () => {
@@ -64,10 +72,11 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
         const ids = ny.layers!.map(l => l.id);
         const sista = Math.max(...(POI_SIGN_LAYER_IDS as readonly string[]).map(id => ids.indexOf(id)));
         expect(ids.slice(sista + 1, sista + 1 + LOGGSKYLT_LAYER_IDS.length)).toEqual([...LOGGSKYLT_LAYER_IDS]);
+        expect(LOGGSKYLT_LAYER_IDS).toHaveLength(6);
         const källa = (ny.sources as Record<string, { data: { features: unknown[] } }>)[LOGGSKYLT_SOURCE_ID];
         expect(källa.data.features).toHaveLength(2);
         // Samma lager som webben, men ett steg tidigare och nedskalat för 3x-bilden.
-        const gatan = ny.layers!.find(l => l.id === LOGGSKYLT_LAYER_IDS[0]) as StyleLayerJson;
+        const gatan = ny.layers!.find(l => l.id === 'vadkul-poi-signs-logga') as StyleLayerJson;
         expect(gatan.minzoom).toBe(13);
         expect(loggskyltLayers()[0].minzoom).toBe(14);
         expect(JSON.stringify(gatan.layout?.['icon-size'])).toContain(String(1 / 3));
@@ -83,7 +92,7 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
     it('kartvalet gäller loggskyltarna också', () => {
         const ny = medLoggskyltar(stilMedSkyltar(), [restaurang]);
         const med = medSkyltVal(ny, ['restaurang']);
-        const gatan = (s: StyleJson) => s.layers!.find(l => l.id === LOGGSKYLT_LAYER_IDS[0]) as StyleLayerJson;
+        const gatan = (s: StyleJson) => s.layers!.find(l => l.id === 'vadkul-poi-signs-logga') as StyleLayerJson;
         expect(JSON.stringify(gatan(med).filter)).not.toBe(JSON.stringify(gatan(ny).filter));
     });
 

@@ -17,14 +17,15 @@
  * lager som kom med stilen. Utan loggskyltar kommer samma stil tillbaka.
  *
  * APPEN SÄLJER INTE SKYLTEN (#333): ingen köpknapp, inget pris och ingen
- * länk till köpet. Husskylten säger bara att platsen är ledig.
+ * länk till köpet. Husskylten säger bara att platsen är ledig, och
+ * husskyltarnas serie står utan pris (läsLoggskyltar).
  *
  * Ren, React-fri modul (testas i vitest utan nät).
  */
 import {
     doljUnderLoggskyltar, lasLoggskyltar, LOGGSKYLT_BILD_TATHET, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_MIN_ZOOM,
     LOGGSKYLT_SOURCE_ID, LOGGSKYLTAR_PATH, loggskyltBildHref, loggskyltBildId, loggskyltGeoJson, loggskyltLayers,
-    POI_SIGN_CLOSE_LAYER_ID, POI_SIGN_LAYER_IDS, type Loggskylt,
+    POI_SIGN_CLOSE_LAYER_ID, POI_SIGN_LAYER_IDS, husskyltNamn, type Loggskylt,
 } from '@vadkul/kontrakt';
 import { SKYLT_TIDIGARE } from './kartSkyltar';
 import type { StyleJson, StyleLayerJson } from './themeParkStyle';
@@ -35,9 +36,13 @@ export const LOGGSKYLTAR_URL = VADKUL + LOGGSKYLTAR_PATH;
 /** Gatans startzoom i appen: ett steg före webben (#251). De dyrare nivåerna följer med. */
 export const LOGGSKYLT_APP_MIN_ZOOM = LOGGSKYLT_MIN_ZOOM - SKYLT_TIDIGARE;
 
-/** Listan ur webbens svar. Slocknade och trasiga skyltar faller bort. */
+/**
+ * Listan ur webbens svar. Slocknade och trasiga skyltar faller bort.
+ * Husskyltarnas serie (Josef 21/12) får appens text utan pris: Gatan frågar
+ * bara "Din skylt här?" i stället för att visa 99 kr/mån.
+ */
 export function läsLoggskyltar(json: unknown, nuMs: number): Loggskylt[] {
-    return lasLoggskyltar(json, nuMs);
+    return lasLoggskyltar(json, nuMs).map(s => (s.hus ? { ...s, namn: husskyltNamn(s.niva, false) } : s));
 }
 
 /** Varje skylts bild till kartans Images: den färdiga bilden på vadkul.se. */
