@@ -324,6 +324,9 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   bara att platsen är ledig - inget pris, ingen länk (appen säljer inget).
   Husskyltarna är en serie, en åt gången (Josef 21/12): webbens Gatan bär
   priset, appen byter dess text mot "Din skylt här?" (`läsLoggskyltar`).
+  Husskyltarna följer webbens zoom (10, 12, 14; `HUSSKYLT_APP_MIN_ZOOM`), inte
+  ett steg före (Josef 22/12: "så man ser den första skylten när kartan laddas
+  på appen" - kartan öppnar på zoom 11). De tecknade tänds ett steg före.
   Loggskyltarna krockar inte (VADKUL#465, Josef 21/12: "alltid synas, men med
   ett lägre z-index"): kontraktets lager har allow-overlap + ignore-placement,
   och de ligger i stilen under brickornas lager, så brickorna ritas ovanpå.

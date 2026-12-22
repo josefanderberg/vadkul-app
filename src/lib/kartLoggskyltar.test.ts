@@ -83,6 +83,15 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
         expect(gatan.layout?.['text-font']).toEqual(FONT);
     });
 
+    it('vid startzoomen 11 syns bara seriens första husskylt (Josef 22/12)', () => {
+        const ny = medLoggskyltar(stilMedSkyltar(), [restaurang, hus]);
+        const synliga = ny.layers!
+            .filter(l => l.id.endsWith('-hus') && Number(l.minzoom ?? 0) <= 11 && 11 < Number(l.maxzoom ?? 24))
+            .map(l => JSON.stringify(l.filter));
+        expect(synliga).toHaveLength(1);
+        expect(synliga[0]).toContain('"staden"');
+    });
+
     it('den vanliga skylten på samma ställe döljs', () => {
         const ny = medLoggskyltar(stilMedSkyltar(), [restaurang]);
         const nära = ny.layers!.find(l => l.id === POI_SIGN_CLOSE_LAYER_ID) as StyleLayerJson;

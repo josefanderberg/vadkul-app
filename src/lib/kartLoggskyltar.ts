@@ -4,7 +4,8 @@
  * och sedan #465 nivåerna (Gatan, Stadsdelen, Hela staden) och husskyltarna
  * "Vill du synas här?". SAMMA lista och SAMMA lager som webben: listan är
  * webbens /api/skyltar och lagren är kontraktets loggskyltLayers, ett steg
- * tidigare än webben som de andra skyltarna i appen (#251).
+ * tidigare än webben som de andra skyltarna i appen (#251). Husskyltarna
+ * följer webbens zoom (HUSSKYLT_APP_MIN_ZOOM).
  *
  * BILDEN: webben ritar skylten på en canvas i webbläsaren, och det kan appens
  * karta inte. Webben ritar den därför färdig på en egen adress (kontraktets
@@ -35,6 +36,12 @@ const VADKUL = 'https://vadkul.se';
 export const LOGGSKYLTAR_URL = VADKUL + LOGGSKYLTAR_PATH;
 /** Gatans startzoom i appen: ett steg före webben (#251). De dyrare nivåerna följer med. */
 export const LOGGSKYLT_APP_MIN_ZOOM = LOGGSKYLT_MIN_ZOOM - SKYLT_TIDIGARE;
+/**
+ * Husskyltarna följer webbens steg (Josef 22/12: "så man ser den första
+ * skylten när kartan laddas på appen"): kartan öppnar på zoom 11, och ett steg
+ * tidigare hade seriens andra skylt redan tagit över där.
+ */
+export const HUSSKYLT_APP_MIN_ZOOM = LOGGSKYLT_MIN_ZOOM;
 
 /**
  * Listan ur webbens svar. Slocknade och trasiga skyltar faller bort.
@@ -70,6 +77,7 @@ export function medLoggskyltar<S extends StyleJson | string>(style: S, skyltar: 
     const font = (nära?.layout as Record<string, unknown> | undefined)?.['text-font'];
     const nya = loggskyltLayers({
         minZoom: LOGGSKYLT_APP_MIN_ZOOM,
+        husMinZoom: HUSSKYLT_APP_MIN_ZOOM,
         iconScale: 1 / LOGGSKYLT_BILD_TATHET,
         ...(Array.isArray(font) ? { font: font as string[] } : {}),
     }) as unknown as StyleLayerJson[];
