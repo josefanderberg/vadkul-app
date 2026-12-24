@@ -28,6 +28,8 @@ export const NYCKEL = {
     betyg: 'vadkul.betyg',
     /** Kartvalet i profilen: skylttyperna, vädret och molnen (lib/kartValContext, VADKUL#459). */
     kartval: 'vadkul.kartval',
+    /** Svaret på frågan om statistik (lib/samtycke, VADKUL#478). */
+    samtycke: 'vadkul.samtycke',
 } as const;
 
 export async function läs<T>(key: string, fallback: T): Promise<T> {

@@ -4,7 +4,7 @@
  * vännens svar som visas, i vilken ordning, och om listan alls får visas
  * (integritetsgrinden).
  *
- * Underlaget är vännens users-dokument (publikt läsbart): goingEventIds/
+ * Underlaget är vännens spegel friendProfiles (bara vänner läser, VADKUL#477): goingEventIds/
  * interestedEventIds - samma spegel som kartan skriver (data/anvandare
  * sättRsvpId). Listorna är append-ordnade, så SLUTET är de senaste svaren -
  * vi tar bakifrån och visar nyast svarade först innan tidsfiltret/
@@ -22,8 +22,7 @@ export interface FriendRsvpPick {
 /**
  * Integritetsgrinden: users.rsvpVisibleToFriends - UTELÄMNAD = synlig (fältet
  * föds först när någon aktivt stänger av, samma tolkning som weeklyDigest).
- * OBS: grinden upprätthålls i KLIENTEN - users-dokumentet är publikt läsbart
- * på regelnivå (docs/socialt-lager.md, beslut 2 för Josef).
+ * Servern håller samma grind: är reglaget av speglas inga svar ut.
  */
 export function friendRsvpVisible(userDocData: unknown): boolean {
     if (!userDocData || typeof userDocData !== 'object') return true;
