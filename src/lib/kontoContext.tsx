@@ -48,6 +48,7 @@ import type { MeProfilIn } from '@vadkul/kontrakt';
 import { hämtaProfil, raderaAnvändarDoc, skapaGrundprofil, sparaProfil, type AppProfil } from '@/data/anvandare';
 import { släppEnhetensToken } from '@/data/push';
 import { deladIdentitet } from '@/lib/identitet';
+import { inloggningFärsk } from '@/lib/samtycke';
 
 /** OAuth-webbklienten i Firebase-projektet - Android behöver den för att få
  *  ett idToken som Firebase godtar (publikt värde, står i google-services.json). */
@@ -243,13 +244,18 @@ export function KontoProvider({ children }: { children: ReactNode }) {
     }, [auth, qc]);
 
     // App Store 5.1.1: radering inifrån appen. Samma ordning som webbens
-    // profilpanel - users-dokumentet först (best effort), sedan Auth-kontot.
-    // Auth kan kasta auth/requires-recent-login; felText förklarar då.
+    // profilpanel: kolla att inloggningen är färsk (annars vägrar Auth, och då
+    // hade profilen redan varit borta), sedan users-dokumentet, sedan kontot.
+    // Resten av datan städar functions (VADKUL#475).
     const raderaKonto = useCallback(async () => {
         const u = auth.currentUser;
         if (!u || u.isAnonymous) throw new Error('Inte inloggad');
+        const { authTime } = await u.getIdTokenResult();
+        if (!inloggningFärsk(authTime, Date.now())) {
+            throw Object.assign(new Error('Inloggningen är för gammal'), { code: 'auth/requires-recent-login' });
+        }
         await släppEnhetensToken(u.uid);
-        await raderaAnvändarDoc(u.uid).catch(() => {});
+        await raderaAnvändarDoc(u.uid);
         await deleteUser(u);
         await GoogleSignin.signOut().catch(() => {});
         qc.removeQueries({ queryKey: ['me'] });

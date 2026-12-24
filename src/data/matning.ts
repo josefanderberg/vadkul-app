@@ -18,6 +18,13 @@
  *   star_placed (data/stjarnor), invite_share (data/vanner) och introts
  *   welcome_* och startstad_* (app/intro).
  *
+ * AV TILLS MAN SAGT JA (VADKUL#478): frågan ställs en gång på kartan
+ * (components/SamtyckesFraga) och ändras i Inställningar. SDK:t startar före
+ * JS, så allra första starten hinner öppna en session innan insamlingen
+ * stängs av här. Nästa native-bygge bör därför ha
+ * analytics_auto_collection_enabled=false i firebase.json (ändrar
+ * fingeravtrycket, går inte ut som OTA).
+ *
  * Dev-byggen mäter inte (setAnalyticsCollectionEnabled(false) - webben
  * hoppar över analytics lokalt på samma sätt), så bara TestFlight-/butiks-
  * byggen syns i konsolen. Inget användar-id sätts (webben sätter inget), och
@@ -35,16 +42,35 @@ import {
     logScreenView,
     setAnalyticsCollectionEnabled,
 } from '@react-native-firebase/analytics';
+import { läs, NYCKEL, skriv } from '@/lib/lagring';
+import { tolkaSamtycke, type Samtycke } from '@/lib/samtycke';
 import { skärmvisning, tvättaParametrar, type Parametrar } from '@/lib/matning';
 
 /** Dev-byggen mäter inte. Flaggan sätts om vid varje start, så en dev-klient
  *  som stängt av insamlingen på enheten slår inte igenom i nästa butiksbygge. */
-const MÄTNING_PÅ = !__DEV__;
+const BYGGET_MÄTER = !__DEV__;
+let påslagen = false;
 
-/** Slår på/av insamlingen efter byggtyp. Anropas på modulnivå i app/_layout. */
+export async function läsSamtycke(): Promise<Samtycke> {
+    return tolkaSamtycke(await läs<unknown>(NYCKEL.samtycke, null));
+}
+
+/** Spara svaret och slå på eller av insamlingen direkt. */
+export async function sättSamtycke(svar: 'ja' | 'nej'): Promise<void> {
+    slå(svar === 'ja');
+    await skriv(NYCKEL.samtycke, svar);
+}
+
+/** Av direkt, på först när ett sparat ja lästs. Anropas på modulnivå i app/_layout. */
 export function startaMätning(): void {
+    slå(false);
+    void läsSamtycke().then(svar => { if (svar === 'ja') slå(true); });
+}
+
+function slå(på: boolean): void {
+    påslagen = på && BYGGET_MÄTER;
     try {
-        setAnalyticsCollectionEnabled(getAnalytics(), MÄTNING_PÅ).catch(() => {});
+        setAnalyticsCollectionEnabled(getAnalytics(), påslagen).catch(() => {});
     } catch {
         // Native-modulen saknas (ett bygge från före analytics kom in) - kör vidare utan.
     }
@@ -52,7 +78,7 @@ export function startaMätning(): void {
 
 /** En handling - webbens track(). Namn och parametrar som på webben. */
 export function spåra(namn: string, parametrar?: Parametrar): void {
-    if (!MÄTNING_PÅ) return;
+    if (!påslagen) return;
     try {
         logEvent(getAnalytics(), namn, tvättaParametrar(parametrar));
     } catch {
@@ -62,7 +88,7 @@ export function spåra(namn: string, parametrar?: Parametrar): void {
 
 /** En skärmvisning per ruttbyte (webbens page_view). `rutt` = segments.join('/'). */
 export function spåraSkärm(pathname: string, rutt: string): void {
-    if (!MÄTNING_PÅ) return;
+    if (!påslagen) return;
     try {
         logScreenView(getAnalytics(), skärmvisning(pathname, rutt)).catch(() => {});
     } catch {

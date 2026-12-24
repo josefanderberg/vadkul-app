@@ -4,6 +4,7 @@ import { Stack, usePathname, useSegments, type ErrorBoundaryProps } from 'expo-r
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { rapporteraFel, startaKraschrapportering, sättKraschAnvändare } from '@/data/krasch';
 import { spåraSkärm, startaMätning } from '@/data/matning';
+import { SamtyckesFråga } from '@/components/SamtyckesFraga';
 import { fräschaUppToken, lyssnaPåNyToken } from '@/data/push';
 import { FilterProvider } from '@/lib/filterContext';
 import { KartValProvider } from '@/lib/kartValContext';
@@ -16,7 +17,7 @@ import { SparadeProvider } from '@/lib/sparadeContext';
 // Först av allt: Crashlytics installerar sin globala JS-felhanterare när
 // modulen skapas (data/krasch), så fel under första renderingen fångas också.
 startaKraschrapportering();
-// Mätningen (data/matning): insamlingen på i butiksbyggen, av i dev-byggen.
+// Mätningen (data/matning): av tills man sagt ja, alltid av i dev-byggen.
 startaMätning();
 
 // En klient för hela appen - flödet cacheas per region (se src/api/appFeed).
@@ -115,6 +116,7 @@ export default function RootLayout() {
                 <KraschKonto />
                 <PushKonto />
                 <MätSkärm />
+                <SamtyckesFråga />
                 <RegionProvider>
                     <FilterProvider>
                         <KartValProvider>

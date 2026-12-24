@@ -5,10 +5,11 @@
  * vi har det på webben"). Samma rader i samma ordning:
  *
  *   Byt lösenord (via e-post) · Min stad (helgtipset) · Jag har barn (0-13)
- *   med barnens åldrar · Användarvillkor · Integritet · Radera konto
+ *   med barnens åldrar · Statistik (bara appen, VADKUL#478) ·
+ *   Användarvillkor · Integritet · Radera konto
  *
  * Fälten är kontots (users/{uid}: citySlug via Redigera profil, hasChildren
- * och childAges direkt), samma som webben läser. Utloggad = bara villkoren.
+ * och childAges direkt), samma som webben läser. Utloggad = statistiken och villkoren.
  * Radera konto frågar först (App Store 5.1.1 - radering inifrån appen).
  */
 import { useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useQueryClient } from '@tanstack/react-query';
 import { läsFält, sättFält } from '@/data/anvandare';
+import { läsSamtycke, sättSamtycke } from '@/data/matning';
 import { useKonto } from '@/lib/kontoContext';
 import { felText } from '@/lib/kontoFel';
 
@@ -35,6 +37,17 @@ export function Installningar() {
     const [barn, setBarn] = useState(konto.profil?.hasChildren === true);
     const [åldrar, setÅldrar] = useState<number[]>([]);
     const [upptagen, setUpptagen] = useState(false);
+    const [statistik, setStatistik] = useState(false);
+    useEffect(() => {
+        if (!öppen) return;
+        let aktiv = true;
+        void läsSamtycke().then(svar => { if (aktiv) setStatistik(svar === 'ja'); });
+        return () => { aktiv = false; };
+    }, [öppen]);
+    const växlaStatistik = (på: boolean) => {
+        setStatistik(på);
+        void sättSamtycke(på ? 'ja' : 'nej');
+    };
     useEffect(() => {
         if (!öppen || !uid) return;
         let aktiv = true;
@@ -87,7 +100,7 @@ export function Installningar() {
 
     const radera = () => Alert.alert(
         'Radera kontot?',
-        'Kontot och din profil raderas för gott - även på vadkul.se. Det går inte att ångra.',
+        'Kontot raderas för gott, med profilen, dina event, bilder och meddelanden - även på vadkul.se. Det går inte att ångra.',
         [
             { text: 'Avbryt', style: 'cancel' },
             {
@@ -168,6 +181,15 @@ export function Installningar() {
                             ) : null}
                         </View>
                     ) : null}
+                    <View style={[styles.radKolumn, styles.delad]}>
+                        <View style={styles.radInre}>
+                            <Text style={[styles.radText, styles.fyll]}>Dela statistik</Text>
+                            <Switch value={statistik} onValueChange={växlaStatistik} accessibilityLabel="Dela statistik" />
+                        </View>
+                        <Text style={styles.hjälp}>
+                            Vilka skärmar och funktioner som används, utan ditt namn eller din e-post.
+                        </Text>
+                    </View>
                     <Pressable
                         onPress={() => WebBrowser.openBrowserAsync('https://vadkul.se/villkor')}
                         style={({ pressed }) => [styles.rad, styles.delad, pressed && styles.tryckt]}
