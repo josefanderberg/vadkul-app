@@ -53,7 +53,7 @@
 import {
     addPoiSignLayers, BADPLATS_DATA_PATH, POI_SIGN_CLOSE_MIN_ZOOM, POI_SIGN_HIT, POI_SIGN_LAYER_ID, POI_SIGN_LAYER_IDS, POI_SIGN_MIN_ZOOM,
     POI_SIGN_NAME_ZOOM, POI_SIGN_NEAR_MIN_ZOOM, poiSignInfo, skyltFilterMedVal, type PoiSignInfo, type PoiSignKey, type PoiSignStyle,
-    LOGGSKYLT_LAYER_IDS,
+    HYRDA_HUS_LAYER_ID, LOGGSKYLT_LAYER_IDS,
 } from '@vadkul/kontrakt';
 import { SKYLT_BILD } from './skyltMatt.generated';
 import type { StyleJson } from './themeParkStyle';
@@ -98,7 +98,7 @@ export function medSkyltVal<S extends StyleJson | string>(style: S, dolda: reado
     if (!stil.layers) return style;
     // Loggskyltarna (VADKUL#333, lib/kartLoggskyltar) följer restaurang- och
     // kafévalet, som på webben. De egna nålarna har ingen typ och syns alltid.
-    const lager = [...POI_SIGN_LAYER_IDS, ...LOGGSKYLT_LAYER_IDS] as readonly string[];
+    const lager = [...POI_SIGN_LAYER_IDS, ...LOGGSKYLT_LAYER_IDS, HYRDA_HUS_LAYER_ID] as readonly string[];
     let ändrad = false;
     const layers = stil.layers.map(l => {
         if (!lager.includes(l.id) || !('filter' in l)) return l;

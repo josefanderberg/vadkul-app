@@ -21,12 +21,17 @@
  * länk till köpet. Husskylten säger bara att platsen är ledig, och
  * husskyltarnas serie står utan pris (läsLoggskyltar).
  *
+ * HYRDA HUS (josefanderberg/VADKUL#488): företagets eget hus ritas i sin färg,
+ * samma lager som webben (kontraktets hyrdaHus). Varorna visas inte i appen.
+ *
  * Ren, React-fri modul (testas i vitest utan nät).
  */
 import {
+    BUILDING_3D_MIN_ZOOM,
     doljUnderLoggskyltar, lasLoggskyltar, LOGGSKYLT_BILD_TATHET, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_MIN_ZOOM,
     LOGGSKYLT_SOURCE_ID, LOGGSKYLTAR_PATH, loggskyltBildHref, loggskyltBildId, loggskyltGeoJson, loggskyltLayers,
     POI_SIGN_CLOSE_LAYER_ID, POI_SIGN_LAYER_IDS, husskyltNamn, type Loggskylt,
+    husHojdPx, husTraff, HYRDA_HUS_LAYER_ID, HYRDA_HUS_SOURCE_ID, hyrdaHusGeoJson, hyrdaHusLager, pitchForZoom, type PoiSignKey,
 } from '@vadkul/kontrakt';
 import { SKYLT_TIDIGARE } from './kartSkyltar';
 import type { StyleJson, StyleLayerJson } from './themeParkStyle';
@@ -49,7 +54,9 @@ export const HUSSKYLT_APP_MIN_ZOOM = LOGGSKYLT_MIN_ZOOM;
  * bara "Din skylt här?" i stället för att visa 99 kr/mån.
  */
 export function läsLoggskyltar(json: unknown, nuMs: number): Loggskylt[] {
-    return lasLoggskyltar(json, nuMs).map(s => (s.hus ? { ...s, namn: husskyltNamn(s.niva, false) } : s));
+    // Varorna i skyltfönstret (VADKUL#488) stannar på webben: appen säljer inget.
+    return lasLoggskyltar(json, nuMs)
+        .map(({ varor: _, ...s }) => (s.hus ? { ...s, namn: husskyltNamn(s.niva, false) } : s));
 }
 
 /** Varje skylts bild till kartans Images: den färdiga bilden på vadkul.se. */
@@ -86,11 +93,18 @@ export function medLoggskyltar<S extends StyleJson | string>(style: S, skyltar: 
         return { ...l, filter: doljUnderLoggskyltar(l.filter, skyltar) } as StyleLayerJson;
     });
     layers.splice(sista + 1, 0, ...nya);
+    // Husen (VADKUL#488) direkt ovanpå de beige 3D-husen, under första namnet.
+    const harHus = skyltar.some(s => s.hyrtHus);
+    if (harHus) {
+        const förstaNamn = layers.findIndex(l => l.type === 'symbol');
+        layers.splice(förstaNamn < 0 ? layers.length : förstaNamn, 0, hyrdaHusLager() as unknown as StyleLayerJson);
+    }
     return {
         ...stil,
         sources: {
             ...((stil.sources as Record<string, unknown> | undefined) ?? {}),
             [LOGGSKYLT_SOURCE_ID]: { type: 'geojson', data: loggskyltGeoJson(skyltar) },
+            ...(harHus ? { [HYRDA_HUS_SOURCE_ID]: { type: 'geojson', data: hyrdaHusGeoJson(skyltar) } } : {}),
         },
         layers,
     } as unknown as S;
@@ -119,6 +133,31 @@ export interface LoggskyltKandidat {
 export function loggskyltRutaText(s: Loggskylt): { märke: string; namn: string; rad: string | null } {
     if (s.hus) return { märke: 'Ledig plats', namn: s.namn, rad: 'Här kan en förening eller ett företag synas med sin logga.' };
     return { märke: 'Annons', namn: s.namn, rad: s.adress ?? null };
+}
+
+/**
+ * Skylten vars hus ligger under trycket (VADKUL#488), eller null. Räknas ur
+ * omrisset, som på webben. `projicera` är kartans egen; `dolda` = typerna man
+ * slagit av i profilen, vars hus inte syns.
+ */
+export async function hyrtHusVid(
+    skyltar: readonly Loggskylt[], dolda: readonly PoiSignKey[], zoom: number, punkt: { x: number; y: number },
+    projicera: (lngLat: [number, number]) => Promise<readonly number[]>,
+): Promise<Loggskylt | null> {
+    if (zoom <= BUILDING_3D_MIN_ZOOM) return null;
+    for (const s of skyltar) {
+        if (!s.hyrtHus || (dolda as readonly string[]).includes(s.typ)) continue;
+        const { ring, hojd } = s.hyrtHus;
+        // En snabb gallring på mitten: bara hus nära trycket projiceras helt.
+        const [mx, my] = await projicera([s.lng, s.lat]);
+        const räckvidd = 400 * 2 ** Math.max(0, zoom - 16);
+        if (Math.hypot(mx - punkt.x, my - punkt.y) > räckvidd) continue;
+        const hörn: [number, number][] = [];
+        for (let i = 0; i < ring.length; i += 2) hörn.push([ring[i], ring[i + 1]]);
+        const botten = (await Promise.all(hörn.map(projicera))).map(([x, y]) => [x, y] as const);
+        if (husTraff(botten, husHojdPx(hojd, s.lat, zoom, pitchForZoom(zoom)), punkt)) return s;
+    }
+    return null;
 }
 
 /** Loggskyltarna bakom kartans träffar, med skyltens egen position. */

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-    egenSkyltId, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_SOURCE_ID, loggskyltBildId, loggskyltLayers, POI_SIGN_CLOSE_LAYER_ID,
+    egenSkyltId, HYRDA_HUS_LAYER_ID, PROVHUS, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_SOURCE_ID, loggskyltBildId, loggskyltLayers, POI_SIGN_CLOSE_LAYER_ID,
     POI_SIGN_LAYER_IDS, type Loggskylt,
 } from '@vadkul/kontrakt';
 import {
-    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltTräffar, medLoggskyltar,
+    hyrtHusVid, LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltTräffar, medLoggskyltar,
 } from './kartLoggskyltar';
 import { läggTillSkyltar, medSkyltVal } from './kartSkyltar';
 import type { StyleJson, StyleLayerJson } from './themeParkStyle';
@@ -90,6 +90,32 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
             .map(l => JSON.stringify(l.filter));
         expect(synliga).toHaveLength(1);
         expect(synliga[0]).toContain('"staden"');
+    });
+
+    it('hyrda hus ritas under första namnet, och bara när något finns (VADKUL#488)', () => {
+        const utan = medLoggskyltar(stilMedSkyltar(), [restaurang]);
+        expect(utan.layers!.some(l => l.id === HYRDA_HUS_LAYER_ID)).toBe(false);
+        const ny = medLoggskyltar(stilMedSkyltar(), [PROVHUS]);
+        const i = ny.layers!.findIndex(l => l.id === HYRDA_HUS_LAYER_ID);
+        expect(i).toBeGreaterThan(0);
+        expect(ny.layers!.findIndex(l => l.type === 'symbol')).toBe(i + 1);
+    });
+
+    it('appen läser huset men aldrig varorna, som bär pris', () => {
+        const [s] = läsLoggskyltar({ skyltar: [PROVHUS] }, 0);
+        expect(s.hyrtHus).toEqual(PROVHUS.hyrtHus);
+        expect(JSON.stringify(s)).not.toContain('prisKr');
+    });
+
+    it('ett tryck på huset hittar det, men inte när typen är avslagen eller under husens zoom', async () => {
+        // En plan projektion: 1 grad = 1e6 px.
+        const px = async ([lng, lat]: [number, number]) => [(lng - PROVHUS.lng) * 1e6, -(lat - PROVHUS.lat) * 1e6];
+        const mitt = { x: 0, y: 0 };
+        expect(await hyrtHusVid([PROVHUS], [], 17, mitt, px)).toBe(PROVHUS);
+        expect(await hyrtHusVid([PROVHUS], [], 17, { x: 600, y: 0 }, px)).toBeNull();
+        expect(await hyrtHusVid([PROVHUS], [], 13, mitt, px)).toBeNull();
+        const krog = { ...PROVHUS, typ: 'restaurang' as const };
+        expect(await hyrtHusVid([krog], ['restaurang'], 17, mitt, px)).toBeNull();
     });
 
     it('den vanliga skylten på samma ställe döljs', () => {

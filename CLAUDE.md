@@ -312,6 +312,10 @@ API:t; det här repot äger BARA appen. Plattformsplanen bor i huvudrepots
   inget eget kakelprotokoll. Bara huvudkartan ber om skyltarna
   (`fetchThemeParkStyle({ skyltar: true })`) - en karta som inte laddar
   SKYLT_BILDER i Images ska inte göra det, då står bara namnen kvar.
+- **Hyrda hus och mindre prickar** (josefanderberg/VADKUL#488 och #487, 29/12
+  2026): båda ur kontraktet (`hyrdaHus`, `prickar`). Husen läggs i stilen av
+  `medLoggskyltar`, trycket räknas av `hyrtHusVid`. Varorna och priserna tas
+  bort i `läsLoggskyltar`: appen säljer inget. Lägg inte in dem utan ägarbeslut.
 - **Loggskyltarna är webbens** (josefanderberg/VADKUL#333, 21/12 2026, Josef:
   "bygg skyltarna i appen också"). Listan är webbens `/api/skyltar` och lagren
   kontraktets `loggskyltLayers` (en per nivå, ett steg före webben), lagda i

@@ -85,7 +85,7 @@ import { DUBBELTRYCK_HOPP_MS, dubbeltryckHopp, dubbeltryckKlart, dubbeltryckPåg
 import { harSkyltar, medSkyltVal, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
 import {
     LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltFrågeruta,
-    loggskyltTräffar, medLoggskyltar,
+    hyrtHusVid, loggskyltTräffar, medLoggskyltar,
 } from '@/lib/kartLoggskyltar';
 import { kategoriFor } from '@/lib/kategorier';
 import { närmastUtanför, utzoomning, ZOOM_UT_GOLV } from '@/lib/listZoom';
@@ -1174,13 +1174,21 @@ export default function KartScreen() {
         try {
             const träffar = await karta.queryRenderedFeatures(skyltFrågeruta(tx, ty), { layers: [...POI_SIGN_LAYER_IDS] });
             const kandidater = skyltKandidater(träffar);
-            if (kandidater.length === 0) return;
             const fötter = await Promise.all(kandidater.map(async k => {
                 const [x, y] = await karta.project(k.lngLat);
                 return { x, y };
             }));
             const i = pickPoiSignHit(fötter, { x: tx, y: ty });
-            if (i !== null) skyltRef.current?.visa(kandidater[i], fötter[i]);
+            if (i !== null) {
+                skyltRef.current?.visa(kandidater[i], fötter[i]);
+                return;
+            }
+            // Företagens hus sist (VADKUL#488): en skylt framför vinner.
+            const huset = await hyrtHusVid(loggskyltar, kartVal.doldaSkyltar, zoom ?? 0, { x: tx, y: ty }, p => karta.project(p));
+            if (huset) {
+                const [x, y] = await karta.project([huset.lng, huset.lat]);
+                skyltRef.current?.visa({ loggskylt: huset, lngLat: [huset.lng, huset.lat] }, { x, y });
+            }
         } catch {
             // Kartan kunde inte svara - då visas ingen ruta.
         }
