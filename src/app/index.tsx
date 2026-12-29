@@ -38,7 +38,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
 import type { CameraRef, Expression, FilterSpecification, LngLat, MapRef, StyleSpecification, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
-import { cloudThicknessForSymbol, pickPoiSignHit, pitchForZoom, POI_SIGN_LAYER_IDS } from '@vadkul/kontrakt';
+import { cloudThicknessForSymbol, pickPoiSignHit, pitchForZoom, POI_SIGN_LAYER_IDS, prickRadie, prickRing } from '@vadkul/kontrakt';
 import type { AppFeedEvent, CloudPoint, Loggskylt } from '@vadkul/kontrakt';
 import { hittaAnvändarEvent, useEvent } from '@/api/useEvent';
 import { fetchEventSomFlöde } from '@/api/eventDetalj';
@@ -142,21 +142,21 @@ interface HistorikPost {
     offset: number;
 }
 
-/** Prickens radie (webbens DOT_RADIUS_EXPR): lite större ju närmare man är. */
 /** Kartans fasta bilder (brickorna, krockytorna, skyltarna, Gratis och
  *  bildplatsen) i ett eget register som aldrig ändras (VADKUL#454,
  *  lib/bildDelar) - förut skickades de om med varje ny brickbild. */
 /** Längst stilen väntar på loggskyltarnas lista (VADKUL#333). */
 const LOGGSKYLT_VÄNTA_MS = 1500;
 const FASTA_KARTBILDER = { ...BRICKA_IMAGES, ...HINDER_IMAGES, ...SKYLT_BILDER, ...CHIP_FASTA };
-const PRICK_RADIE_UTTRYCK = ['interpolate', ['linear'], ['zoom'], 4, 2.5, 10, 3.5, 14, 4.5] as unknown as Expression;
+const PRICK_RADIE_UTTRYCK = prickRadie() as unknown as Expression;
+const PRICK_RING_UTTRYCK = prickRing() as unknown as Expression;
 /** Prickarnas stil - samma objekt vid varje rendering, så källorna inte
  *  ritas om med kartskärmen (VADKUL#454). */
 const PRICK_STIL = {
     circleRadius: PRICK_RADIE_UTTRYCK,
     circleColor: ['get', 'farg'] as unknown as Expression,
     circleStrokeColor: '#ffffff',
-    circleStrokeWidth: 1.5,
+    circleStrokeWidth: PRICK_RING_UTTRYCK,
     circleOpacity: ['case', ['get', 'past'], 0.5, 1] as unknown as Expression,
     circleStrokeOpacity: ['case', ['get', 'past'], 0.45, 0.9] as unknown as Expression,
 };
