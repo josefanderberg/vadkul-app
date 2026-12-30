@@ -121,7 +121,7 @@ import { useStadsVader } from '@/lib/useStadsVader';
 import { useVaderSvep } from '@/lib/useVaderSvep';
 import { veckorFramEtikett } from '@/lib/veckorFram';
 import { BOOTSTRAP_STYLE, fetchThemeParkStyle, STREETS_STYLE_URL, type StyleJson } from '@/lib/themeParkStyle';
-import { dagbytesVal, dagOffset, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
+import { dagbytesVal, dagOffset, endaKvar, iBild, KORT_TÄCKER, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from '@/lib/vy';
 
 // Titlarna når längre från spetsen än kroppen: sidolägena och över (VADKUL#417).
 const TITEL_FÖRFILTER_PT = 240;
@@ -453,9 +453,16 @@ export default function KartScreen() {
     const öppna = (e: AppFeedEvent, underlag: readonly AppFeedEvent[]) => {
         setKvar(null);
         const grupp = sammaPlats(underlag, e);
-        ankareRef.current = grupp.length > 1 ? null : e;
+        // Bara ett event kvar i högen (resten har varit): öppna det direkt, som
+        // valt ur listan så ← ☰ når de som varit (VADKUL#509, webbens #505).
+        const enda = endaKvar(grupp, Date.now());
+        ankareRef.current = enda ?? (grupp.length > 1 ? null : e);
         setBesökta(new Set());
         setHistorik([]);
+        if (enda) {
+            setKort({ event: enda, grupp, frånLista: true });
+            return;
+        }
         setKort(grupp.length > 1 ? { event: null, grupp, frånLista: false } : { event: e, grupp, frånLista: false });
     };
 

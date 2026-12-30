@@ -14,6 +14,7 @@
  *    passerade bort, lika klockslag skiljs på id (listhoppet 28/9).
  */
 import type { AppFeedEvent } from '@vadkul/kontrakt';
+import { isEventPast } from './harVarit';
 import { distanceKm } from './regionVal';
 
 /** MapLibre RN:s LngLatBounds: [väst, syd, öst, nord]. */
@@ -44,6 +45,18 @@ export function sammaPlats(events: readonly AppFeedEvent[], e: AppFeedEvent): Ap
     return events
         .filter(x => platsNyckel(x) === k)
         .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime() || (a.id < b.id ? -1 : 1));
+}
+
+/**
+ * BARA ETT KVAR (josefanderberg/VADKUL#509, webbens soleUpcomingEvent #505):
+ * har alla event i högen utom ett redan varit finns inget att välja mellan -
+ * då öppnas det direkt i stället för väljarlistan. null när noll eller flera
+ * är kvar, eller när högen bara har ett event.
+ */
+export function endaKvar(grupp: readonly AppFeedEvent[], nowMs: number): AppFeedEvent | null {
+    if (grupp.length < 2) return null;
+    const kvar = grupp.filter(e => !isEventPast(e, nowMs));
+    return kvar.length === 1 ? kvar[0] : null;
 }
 
 /**

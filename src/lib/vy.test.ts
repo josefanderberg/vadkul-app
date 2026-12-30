@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppFeedEvent } from '@vadkul/kontrakt';
-import { dagbytesVal, dagOffset, eventDagar, iBild, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from './vy';
+import { dagbytesVal, dagOffset, endaKvar, eventDagar, iBild, nästaIBild, nästaPeriodMedEvent, sammaPlats, type Ruta } from './vy';
 
 const ev = (id: string, lat: number, lng: number, time = '2026-09-29T17:00:00.000Z'): AppFeedEvent => ({
     id, title: id, time, hasSpecificTime: true, lat, lng, category: 'music',
@@ -26,6 +26,25 @@ describe('sammaPlats', () => {
         const b = ev('b', 59.33002, 18.06002, '2026-09-29T17:00:00.000Z');
         const c = ev('c', 59.34, 18.06);
         expect(sammaPlats([a, b, c], a).map(e => e.id)).toEqual(['b', 'a']);
+    });
+});
+
+describe('endaKvar (VADKUL#509)', () => {
+    const NU = Date.parse('2026-09-29T17:00:00.000Z');
+    const tidig = ev('tidig', 59.33, 18.06, '2026-09-29T10:00:00.000Z');
+    const lunch = ev('lunch', 59.33, 18.06, '2026-09-29T12:00:00.000Z');
+    const pågår = ev('pågår', 59.33, 18.06, '2026-09-29T16:30:00.000Z');
+    const kväll = ev('kväll', 59.33, 18.06, '2026-09-29T19:00:00.000Z');
+
+    it('ger det enda som inte har varit, ett pågående räknas som kvar', () => {
+        expect(endaKvar([tidig, lunch, kväll], NU)?.id).toBe('kväll');
+        expect(endaKvar([tidig, pågår], NU)?.id).toBe('pågår');
+    });
+    it('ger null när flera är kvar, alla har varit eller högen är ett event', () => {
+        expect(endaKvar([tidig, pågår, kväll], NU)).toBeNull();
+        expect(endaKvar([tidig, lunch], NU)).toBeNull();
+        expect(endaKvar([kväll], NU)).toBeNull();
+        expect(endaKvar([], NU)).toBeNull();
     });
 });
 
