@@ -84,7 +84,7 @@ import { LUTNING_GEST_MS, LUTNING_UTJÄMNING_MS, lutningsSteg, stoppMedLutning }
 import { DUBBELTRYCK_HOPP_MS, dubbeltryckHopp, dubbeltryckKlart, dubbeltryckPågår, dubbeltryckSläppt, INGET_DUBBELTRYCK, tryckSlut, tryckStart } from '@/lib/dubbeltryck';
 import { harSkyltar, medSkyltVal, SKYLT_MIN_ZOOM, skyltFrågeruta, skyltKandidater } from '@/lib/kartSkyltar';
 import {
-    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltFrågeruta,
+    LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_TRYCK_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltFrågeruta,
     loggskyltTräffar, medLoggskyltar,
 } from '@/lib/kartLoggskyltar';
 import { kategoriFor } from '@/lib/kategorier';
@@ -1155,11 +1155,12 @@ export default function KartScreen() {
     const skyltarIStilen = harSkyltar(mapStyle);
     const visaTräffadSkylt = async (tx: number, ty: number) => {
         const karta = mapRef.current;
-        // Under startzoomen finns inga skyltar att träffa (lite marginal:
-        // zoomen här är den senast rapporterade).
-        if (!karta || !skyltarIStilen || (zoom ?? 0) < SKYLT_MIN_ZOOM - 0.5) return;
+        if (!karta || !skyltarIStilen) return;
+        // Under lagrens startzoom finns inga skyltar att träffa (lite marginal:
+        // zoomen här är den senast rapporterade). Loggskyltarna tänds tidigare
+        // än platsskyltarna och har därför en egen gräns.
         // Loggskyltarna först (VADKUL#333): de står ovanpå platsskyltarna.
-        if (loggskyltar.length && (zoom ?? 0) >= LOGGSKYLT_APP_MIN_ZOOM - 0.5) {
+        if (loggskyltar.length && (zoom ?? 0) >= LOGGSKYLT_TRYCK_MIN_ZOOM - 0.5) {
             try {
                 const träffar = await karta.queryRenderedFeatures(loggskyltFrågeruta(tx, ty), { layers: [...LOGGSKYLT_LAYER_IDS] });
                 const skyltar = loggskyltTräffar(träffar, loggskyltar);
@@ -1178,6 +1179,7 @@ export default function KartScreen() {
                 // Kartan kunde inte svara - prova platsskyltarna.
             }
         }
+        if ((zoom ?? 0) < SKYLT_MIN_ZOOM - 0.5) return;
         try {
             const träffar = await karta.queryRenderedFeatures(skyltFrågeruta(tx, ty), { layers: [...POI_SIGN_LAYER_IDS] });
             const kandidater = skyltKandidater(träffar);

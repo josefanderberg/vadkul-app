@@ -4,7 +4,7 @@ import {
     POI_SIGN_LAYER_IDS, type Loggskylt,
 } from '@vadkul/kontrakt';
 import {
-    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltTräffar, medLoggskyltar,
+    LOGGSKYLT_APP_MIN_ZOOM, LOGGSKYLT_TRYCK_MIN_ZOOM, LOGGSKYLTAR_URL, läsLoggskyltar, loggskyltBilder, loggskyltTräffar, medLoggskyltar,
 } from './kartLoggskyltar';
 import { läggTillSkyltar, medSkyltVal } from './kartSkyltar';
 import type { StyleJson, StyleLayerJson } from './themeParkStyle';
@@ -119,6 +119,20 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
         const med = medSkyltVal(ny, ['restaurang']);
         const gatan = (s: StyleJson) => s.layers!.find(l => l.id === 'vadkul-poi-signs-logga') as StyleLayerJson;
         expect(JSON.stringify(gatan(med).filter)).not.toBe(JSON.stringify(gatan(ny).filter));
+    });
+
+    it('trycket gäller från den zoom där första skylten syns, även på startzoomen 11', () => {
+        const lager = medLoggskyltar(stilMedSkyltar(), [restaurang, hus]).layers!.filter(l => LOGGSKYLT_LAYER_IDS.includes(l.id));
+        expect(LOGGSKYLT_TRYCK_MIN_ZOOM).toBe(Math.min(...lager.map(l => Number((l as { minzoom?: number }).minzoom))));
+        expect(LOGGSKYLT_TRYCK_MIN_ZOOM).toBeLessThanOrEqual(11);
+    });
+
+    it('skylten hittas även när kartmotorn lämnar id:t i en annan form', () => {
+        const träff = (id: string | undefined, properties: Record<string, unknown>) =>
+            ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [0, 0] }, properties }) as GeoJSON.Feature;
+        expect(loggskyltTräffar([träff(Number(hus.skyltId).toExponential(), {})], [restaurang, hus])).toEqual([hus]);
+        expect(loggskyltTräffar([träff(undefined, { bild: loggskyltBildId(hus.skyltId) })], [restaurang, hus])).toEqual([hus]);
+        expect(loggskyltTräffar([träff(undefined, {})], [restaurang, hus])).toEqual([]);
     });
 
     it('ett tryck hittar skylten bakom träffen, en gång', () => {

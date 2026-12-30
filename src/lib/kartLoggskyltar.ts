@@ -105,6 +105,15 @@ export function medLoggskyltar<S extends StyleJson | string>(style: S, skyltar: 
 
 // ── Tryck på en loggskylt ────────────────────────────────────────────────────
 
+/**
+ * Lägsta zoomen där någon loggskylt syns, ur lagrens egna steg: trycket ska
+ * gälla så fort skylten ritas. Gatans startzoom räcker inte, för Hela staden
+ * och husskyltarnas serie tänds långt tidigare och kartan öppnar på zoom 11.
+ */
+export const LOGGSKYLT_TRYCK_MIN_ZOOM = Math.min(
+    ...loggskyltLayers({ minZoom: LOGGSKYLT_APP_MIN_ZOOM, husMinZoom: HUSSKYLT_APP_MIN_ZOOM }).map(l => Number(l.minzoom ?? 0)),
+);
+
 /** Rutan kartan frågas om kring ett tryck (tavlan är större än en platta). */
 export function loggskyltFrågeruta(x: number, y: number): [[number, number], [number, number]] {
     return [
@@ -132,9 +141,12 @@ export function loggskyltRutaText(s: Loggskylt): { märke: string; namn: string;
 export function loggskyltTräffar(features: readonly GeoJSON.Feature[], skyltar: readonly Loggskylt[]): Loggskylt[] {
     const ut: Loggskylt[] = [];
     for (const f of features) {
+        // Bildnamnet först: det är text och bär hela nyckeln. Id:t är ett tal
+        // över 2^46, och kartmotorn kan lämna det i en annan form ("7.03e13").
+        const bild = f.properties?.bild;
         const id = f.id ?? f.properties?.id;
-        if (id == null) continue;
-        const s = skyltar.find(x => x.skyltId === String(id));
+        const s = skyltar.find(x => loggskyltBildId(x.skyltId) === bild)
+            ?? (id == null ? undefined : skyltar.find(x => Number(x.skyltId) === Number(id)));
         if (s && !ut.includes(s)) ut.push(s);
     }
     return ut;
