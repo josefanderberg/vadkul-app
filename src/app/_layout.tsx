@@ -4,6 +4,7 @@ import { Stack, usePathname, useSegments, type ErrorBoundaryProps } from 'expo-r
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { rapporteraFel, startaKraschrapportering, sättKraschAnvändare } from '@/data/krasch';
 import { spåraSkärm, startaMätning } from '@/data/matning';
+import { NyårsHälsning } from '@/components/NyarsHalsning';
 import { SamtyckesFråga } from '@/components/SamtyckesFraga';
 import { fräschaUppToken, lyssnaPåNyToken } from '@/data/push';
 import { FilterProvider } from '@/lib/filterContext';
@@ -136,6 +137,7 @@ export default function RootLayout() {
                                         options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }}
                                     />
                                 </Stack>
+                                <NyårsHälsning />
                             </RsvpProvider>
                         </SparadeProvider>
                         </KartValProvider>
