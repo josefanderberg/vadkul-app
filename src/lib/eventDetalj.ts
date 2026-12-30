@@ -46,6 +46,16 @@ export function withRecoveredLineBreaks(text: string): string {
 const ärHttpUrl = (s: unknown): s is string => typeof s === 'string' && /^https?:\/\//i.test(s);
 
 /**
+ * Svenska kyrkans kalender bytte parameter: ?event=<id> visar numera bara den
+ * allmänna kalendern, ?eventId=<id> öppnar händelsen (#493). Översätts HÄR och
+ * inte i pipelinen: den lagrade url:en är primärnyckel och styr
+ * /e/-delningslänkarna, så den får inte ändras. (Kopia av
+ * webbens utils/eventExpand.)
+ */
+const SVK_OLD_EVENT_LINK = /^(https?:\/\/(?:www\.)?svenskakyrkan\.se\/kalender\/?\?(?:[^#]*&)?)event=/i;
+const currentOutlink = (url: string): string => url.replace(SVK_OLD_EVENT_LINK, '$1eventId=');
+
+/**
  * Utlänken bakom ANMÄL: detaljsvarets `url` när den finns (för Ticketmaster
  * är det affiliate-redirecten - den får inte tappas bort till förmån för den
  * rena adressen i id:t), annars id:t självt - url ÄR primärnyckeln för
@@ -53,8 +63,8 @@ const ärHttpUrl = (s: unknown): s is string => typeof s === 'string' && /^https
  * utils/eventExpand.eventOutlink.)
  */
 export function eventOutlink(id: string, url?: string | null): string | null {
-    if (ärHttpUrl(url)) return url;
-    if (ärHttpUrl(id)) return id;
+    if (ärHttpUrl(url)) return currentOutlink(url);
+    if (ärHttpUrl(id)) return currentOutlink(id);
     return null;
 }
 
