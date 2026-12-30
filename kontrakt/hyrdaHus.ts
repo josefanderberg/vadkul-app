@@ -21,17 +21,21 @@ export interface HusFargInfo {
 }
 /** Åtta färger som håller ihop med kartans dova toner men syns bland de beige husen. */
 export const HUS_FARGER = {
-    tegel: { namn: 'Tegelröd', vagg: '#c8553d', tak: '#7d2f22', markis: '#fff3e6' },
+    hav: { namn: 'Havsblå', vagg: '#3f7fb5', tak: '#1d4568', markis: '#f2f8fd' },
     guld: { namn: 'Guld', vagg: '#e9b44c', tak: '#8a5a0b', markis: '#fffaf0' },
     skog: { namn: 'Skogsgrön', vagg: '#4c8c5a', tak: '#24502f', markis: '#f4f7ec' },
-    hav: { namn: 'Havsblå', vagg: '#3f7fb5', tak: '#1d4568', markis: '#f2f8fd' },
     plommon: { namn: 'Plommon', vagg: '#8a5a9e', tak: '#4d2c5c', markis: '#faf3fc' },
     rosa: { namn: 'Rosa', vagg: '#e58ba3', tak: '#99435d', markis: '#fff5f8' },
     kol: { namn: 'Kolsvart', vagg: '#3b4250', tak: '#1c212b', markis: '#f5c542' },
     vit: { namn: 'Vit', vagg: '#f7f4ec', tak: '#5c6470', markis: '#c8553d' },
+    tegel: { namn: 'Tegelröd', vagg: '#c8553d', tak: '#7d2f22', markis: '#fff3e6' },
 } as const satisfies Record<string, HusFargInfo>;
 export type HusFarg = keyof typeof HUS_FARGER;
 export const HUS_FARG_NYCKLAR = Object.keys(HUS_FARGER) as HusFarg[];
+/** Färgen man börjar med, och exemplens. Blå sedan 30/12 (Josef: "tycker inte den brunaröd är så bra första hus"). */
+export const HUS_FARG_FORST: HusFarg = 'hav';
+/** Erbjudandekortets färg när platsen är en skylt (#500). */
+export const HUS_FARG_SKYLT: HusFarg = 'kol';
 
 export interface HyrtHus {
     farg: HusFarg;
@@ -109,6 +113,7 @@ export const VARA_NAMN_MAX = 40;
 export const VARA_TEXT_MAX = 60;
 export const VARA_PRIS_MAX = 999_999;
 export const VARA_LANK_MAX = 300;
+export const VARA_KVAR_MAX = 9999;
 
 /** Vad knappen säger: köpa en sak eller boka en tjänst. */
 export const VARA_KNAPPAR = { kop: 'Köp', boka: 'Boka tid' } as const;
@@ -123,10 +128,14 @@ export interface Vara {
     knapp?: VaraKnapp;
     /** Hela kronor. Saknas = inget pris visas. */
     prisKr?: number;
+    /** Hur många som finns kvar. Saknas = visas inte, 0 = slut. Ägaren ändrar själv: köpet sker inte hos oss. */
+    kvar?: number;
     /** Sidan hos företaget där man köper eller bokar. */
     lank?: string;
     /** Godkänd bild på vadkul.se. Sätts av granskningen, aldrig av klienten. */
     bild?: string;
+    /** Godkänd film (#501), utan ljud. `bild` är då filmens stillbild. */
+    film?: string;
 }
 export type VarorSvar = { ok: true; varor: Vara[] } | { ok: false; fel: string };
 
@@ -181,6 +190,11 @@ export function lasVaror(raw: unknown): VarorSvar {
             if (!Number.isInteger(pris) || pris < 0 || pris > VARA_PRIS_MAX) return { ok: false, fel: `${nr}: skriv priset i hela kronor.` };
             vara.prisKr = pris;
         }
+        if (r.kvar != null && r.kvar !== '') {
+            const kvar = typeof r.kvar === 'number' ? r.kvar : NaN;
+            if (!Number.isInteger(kvar) || kvar < 0 || kvar > VARA_KVAR_MAX) return { ok: false, fel: `${nr}: skriv antalet kvar som en siffra (högst ${VARA_KVAR_MAX}).` };
+            vara.kvar = kvar;
+        }
         if (r.lank != null && r.lank !== '') {
             const lank = varulank(r.lank);
             if (!lank) return { ok: false, fel: `${nr}: länken ser inte ut som en webbadress.` };
@@ -191,13 +205,21 @@ export function lasVaror(raw: unknown): VarorSvar {
     return { ok: true, varor };
 }
 
-/** Varorna med sina godkända bilder. `sokvag` släpper bara igenom vår egen mapp. */
-export function medVarubilder(varor: readonly Vara[], bilder: unknown, sokvag: (v: unknown) => string | null): Vara[] {
-    const b = bilder && typeof bilder === 'object' ? bilder as Record<string, unknown> : {};
+type Sokvag = (v: unknown) => string | null;
+function medFiler(varor: readonly Vara[], filer: unknown, sokvag: Sokvag, falt: 'bild' | 'film'): Vara[] {
+    const f = filer && typeof filer === 'object' ? filer as Record<string, unknown> : {};
     return varor.map(v => {
-        const bild = Object.prototype.hasOwnProperty.call(b, v.id) ? sokvag(b[v.id]) : null;
-        return bild ? { ...v, bild } : v;
+        const fil = Object.prototype.hasOwnProperty.call(f, v.id) ? sokvag(f[v.id]) : null;
+        return fil ? { ...v, [falt]: fil } : v;
     });
+}
+/** Varorna med sina godkända bilder. `sokvag` släpper bara igenom vår egen mapp. */
+export function medVarubilder(varor: readonly Vara[], bilder: unknown, sokvag: Sokvag): Vara[] {
+    return medFiler(varor, bilder, sokvag, 'bild');
+}
+/** Varorna med sina godkända filmer (#501). */
+export function medVarufilmer(varor: readonly Vara[], filmer: unknown, sokvag: Sokvag): Vara[] {
+    return medFiler(varor, filmer, sokvag, 'film');
 }
 
 /** "1 250 kr", eller null utan pris. 0 kr = Gratis. */
@@ -205,4 +227,12 @@ export function varuPris(v: Pick<Vara, 'prisKr'>): string | null {
     if (v.prisKr == null) return null;
     if (v.prisKr === 0) return 'Gratis';
     return `${String(v.prisKr).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} kr`;
+}
+
+/** "4 kvar", "3 tider kvar" eller "Slut". Null när ägaren inte räknar. */
+export function varuKvar(v: Pick<Vara, 'kvar' | 'knapp'>): string | null {
+    if (v.kvar == null) return null;
+    if (v.kvar === 0) return v.knapp === 'boka' ? 'Fullbokat' : 'Slut';
+    if (v.knapp === 'boka') return v.kvar === 1 ? '1 tid kvar' : `${v.kvar} tider kvar`;
+    return `${v.kvar} kvar`;
 }

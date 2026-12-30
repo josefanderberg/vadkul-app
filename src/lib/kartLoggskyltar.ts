@@ -23,13 +23,15 @@
  *
  * HYRDA HUS (josefanderberg/VADKUL#489): ett spelhus i stället för tavlan,
  * bara en annan bild från vadkul.se. Erbjudandena visas inte i appen.
+ * EGEN BILD (josefanderberg/VADKUL#504, #507): bilden fritt utan tavla, också
+ * den ritad färdig av webben (fri=1 i adressen).
  *
  * Ren, React-fri modul (testas i vitest utan nät).
  */
 import {
     doljUnderLoggskyltar, lasLoggskyltar, LOGGSKYLT_BILD_TATHET, LOGGSKYLT_HIT, LOGGSKYLT_LAYER_IDS, LOGGSKYLT_MIN_ZOOM,
     LOGGSKYLT_SOURCE_ID, LOGGSKYLTAR_PATH, loggskyltBildHref, loggskyltBildId, loggskyltGeoJson, loggskyltLayers,
-    POI_SIGN_CLOSE_LAYER_ID, POI_SIGN_LAYER_IDS, husskyltNamn, type Loggskylt,
+    POI_SIGN_CLOSE_LAYER_ID, POI_SIGN_LAYER_IDS, husskyltNamn, lasSkyltKopNiva, type Loggskylt,
 } from '@vadkul/kontrakt';
 import { SKYLT_TIDIGARE } from './kartSkyltar';
 import type { StyleJson, StyleLayerJson } from './themeParkStyle';
@@ -54,7 +56,7 @@ export const HUSSKYLT_APP_MIN_ZOOM = LOGGSKYLT_MIN_ZOOM;
 export function läsLoggskyltar(json: unknown, nuMs: number): Loggskylt[] {
     // Husens erbjudanden (VADKUL#488) stannar på webben: appen säljer inget.
     return lasLoggskyltar(json, nuMs)
-        .map(({ varor: _, ...s }) => (s.hus ? { ...s, namn: husskyltNamn(s.niva, false) } : s));
+        .map(({ varor: _, ...s }) => (s.hus ? { ...s, namn: husskyltNamn(lasSkyltKopNiva(s.niva), false) } : s));
 }
 
 /** Varje skylts bild till kartans Images: den färdiga bilden på vadkul.se. */

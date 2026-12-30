@@ -30,11 +30,11 @@
  *
  * DELAS AV WEBBEN OCH APPEN. Ren modul: inget kartbibliotek importeras.
  */
-import { lasHyrtHus, lasVaror, medVarubilder, type HyrtHus, type Vara } from './hyrdaHus';
+import { lasHyrtHus, lasVaror, medVarubilder, medVarufilmer, SPELHUS, type HyrtHus, type Vara } from './hyrdaHus';
 import { POI_SIGN_HIT, type PoiSignStyleLayer } from './poiSigns';
 import { osmFranSkyltId } from './skyltbilder';
 import {
-    arEgenSkyltId, lasSkyltNiva, SKYLT_ADRESS_MAX, SKYLT_EGEN_TYP, SKYLT_FRIST_MS, SKYLT_NIVA_INFO, SKYLT_NIVAER,
+    arEgenSkyltId, lasSkyltNiva, SKYLT_ADRESS_MAX, SKYLT_EGEN_TYP, SKYLT_FRIST_MS, SKYLT_KOP_NIVAER, SKYLT_NIVA_INFO, SKYLT_NIVAER,
     SKYLT_SAJT_MAX, SKYLT_STANDARD_NIVA, SKYLT_TYPER, skyltAktiv,
     type SkyltNiva, type SkyltPrenumerationLage, type SkyltTyp,
 } from './skyltPrenumeration';
@@ -62,7 +62,7 @@ export function loggskyltLayerId(niva: SkyltNiva, hus = false): string {
 }
 /** Alla loggskyltlager: husskyltarnas och de tecknades, per nivå. */
 export const LOGGSKYLT_LAYER_IDS: readonly string[] = [
-    ...SKYLT_NIVAER.map(n => loggskyltLayerId(n, true)),
+    ...SKYLT_KOP_NIVAER.map(n => loggskyltLayerId(n, true)),
     ...SKYLT_NIVAER.map(n => loggskyltLayerId(n)),
 ];
 
@@ -77,6 +77,20 @@ export const LOGGSKYLT_HIT = { halfWidth: 30, above: 68, below: POI_SIGN_HIT.bel
  * den (webbens ritning: 20 + 2 px). Skyltkortet står så mycket lägre.
  */
 export const LOGGSKYLT_SYMBOL_HOJD = 22;
+
+/**
+ * En fri bild (#504) får samma ruta på kartan som spelhuset, står på platsen
+ * och skalas så stor den ryms, med sina egna proportioner.
+ */
+export const FRI_BILD_LUFT = 3;
+export function friBildRuta(bredd: number, hojd: number): { x: number; y: number; bredd: number; hojd: number } | null {
+    if (!(bredd > 0) || !(hojd > 0)) return null;
+    const maxB = SPELHUS.bredd - FRI_BILD_LUFT * 2;
+    const maxH = SPELHUS.hojd - FRI_BILD_LUFT * 2;
+    const skala = Math.min(maxB / bredd, maxH / hojd);
+    const [b, h] = [bredd * skala, hojd * skala];
+    return { x: (SPELHUS.bredd - b) / 2, y: SPELHUS.hojd - FRI_BILD_LUFT - h, bredd: b, hojd: h };
+}
 
 export interface Loggskylt {
     /** Kaklens feature-id som sträng (skyltNyckel), eller den egna nålens nyckel. Samma nyckel som posten. */
@@ -94,6 +108,8 @@ export interface Loggskylt {
     loggaLjus?: true;
     /** Bilden täcker hela tavlan (helbild, #465) i stället för att stå på vitt. */
     loggaFyll?: true;
+    /** Bilden står fritt i sin egen form, utan tavla och stolpe (#504). */
+    loggaFri?: true;
     /** När skylten slocknar (ms), null = tills vidare. */
     till: number | null;
     /** Hur långt ut skylten syns (#465). Saknas i listan = gatan. */
@@ -137,6 +153,12 @@ export function loggaSokvag(v: unknown): string | null {
     return typeof v === 'string' && LOGGA_RE.test(v) && !v.includes('..') ? v : null;
 }
 
+const FILM_RE = /^\/skyltloggor\/[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.mp4(\?v=[A-Za-z0-9]{1,20})?$/;
+/** En godkänd films sökväg (#501), eller null. Bara mp4 ur vår egen mapp. */
+export function filmSokvag(v: unknown): string | null {
+    return typeof v === 'string' && FILM_RE.test(v) && !v.includes('..') ? v : null;
+}
+
 /** När skylten slocknar (ms), med samma regler som skyltAktiv. null = tills vidare. */
 export function loggskyltSlut(lage: SkyltPrenumerationLage): number | null {
     if (lage.avslutasMs != null) return lage.avslutasMs;
@@ -156,6 +178,7 @@ export interface LoggskyltPost extends SkyltPrenumerationLage {
     logga?: unknown;
     loggaLjus?: unknown;
     loggaFyll?: unknown;
+    loggaFri?: unknown;
     niva?: unknown;
     /** Tillägget med hus och varor är påslaget (#488). Bara vi sätter det. */
     husTillagg?: unknown;
@@ -163,6 +186,8 @@ export interface LoggskyltPost extends SkyltPrenumerationLage {
     varor?: unknown;
     /** Godkända varubilder: { varans id: sökväg }. */
     varuBilder?: unknown;
+    /** Godkända varufilmer (#501), på samma form. */
+    varuFilmer?: unknown;
 }
 
 /**
@@ -179,7 +204,9 @@ export function loggskyltFranPost(post: LoggskyltPost, nuMs: number): Loggskylt 
         ...post,
         till: loggskyltSlut(post),
         hyrtHus: med ? post.hyrtHus : undefined,
-        varor: varor?.ok ? medVarubilder(varor.varor, post.varuBilder, loggaSokvag) : undefined,
+        varor: varor?.ok
+            ? medVarufilmer(medVarubilder(varor.varor, post.varuBilder, loggaSokvag), post.varuFilmer, filmSokvag)
+            : undefined,
     }, nuMs);
 }
 
@@ -212,6 +239,7 @@ function lasLoggskylt(raw: unknown, nuMs: number): Loggskylt | null {
         skylt.logga = logga;
         if (r.loggaLjus === true) skylt.loggaLjus = true;
         if (r.loggaFyll === true) skylt.loggaFyll = true;
+        if (r.loggaFri === true) skylt.loggaFri = true;
     }
     if (r.hyrtHus) {
         const hus = lasHyrtHus(r.hyrtHus);
@@ -220,8 +248,8 @@ function lasLoggskylt(raw: unknown, nuMs: number): Loggskylt | null {
     if (Array.isArray(r.varor) && r.varor.length) {
         const varor = lasVaror(r.varor);
         if (varor.ok) {
-            const bilder = Object.fromEntries((r.varor as Record<string, unknown>[]).map(v => [String(v.id), v.bild]));
-            skylt.varor = medVarubilder(varor.varor, bilder, loggaSokvag);
+            const filer = (falt: 'bild' | 'film') => Object.fromEntries((r.varor as Record<string, unknown>[]).map(v => [String(v.id), v[falt]]));
+            skylt.varor = medVarufilmer(medVarubilder(varor.varor, filer('bild'), loggaSokvag), filer('film'), filmSokvag);
         }
     }
     return skylt;
@@ -392,7 +420,7 @@ export function loggskyltLayer(options: LoggskyltLayerOptions = {}): PoiSignStyl
 export function loggskyltLayers(options: Omit<LoggskyltLayerOptions, 'niva' | 'hus'> = {}): PoiSignStyleLayer[] {
     // Husskyltarna underst: en tecknad skylt vinner alltid en krock mot dem.
     return [
-        ...SKYLT_NIVAER.map(niva => loggskyltLayer({ ...options, niva, hus: true })),
+        ...SKYLT_KOP_NIVAER.map(niva => loggskyltLayer({ ...options, niva, hus: true })),
         ...SKYLT_NIVAER.map(niva => loggskyltLayer({ ...options, niva, hus: false })),
     ];
 }
@@ -427,7 +455,7 @@ export const LOGGSKYLT_BILD_TATHET = 3;
 export const LOGGSKYLT_BILD_VERSION = '2';
 
 /** Fälten bilden ritas av. */
-export type LoggskyltBild = Pick<Loggskylt, 'typ' | 'namn' | 'logga' | 'loggaLjus' | 'loggaFyll' | 'hus' | 'hyrtHus'>;
+export type LoggskyltBild = Pick<Loggskylt, 'typ' | 'namn' | 'logga' | 'loggaLjus' | 'loggaFyll' | 'loggaFri' | 'hus' | 'hyrtHus'>;
 
 /** Bildens adress (utan värd) för en skylt. */
 export function loggskyltBildHref(s: LoggskyltBild): string {
@@ -437,6 +465,7 @@ export function loggskyltBildHref(s: LoggskyltBild): string {
     if (s.logga) q.set('logga', s.logga);
     if (s.logga && s.loggaLjus) q.set('ljus', '1');
     if (s.logga && s.loggaFyll) q.set('fyll', '1');
+    if (s.logga && s.loggaFri) q.set('fri', '1');
     if (s.hus) q.set('hus', '1');
     q.set('v', LOGGSKYLT_BILD_VERSION);
     return `${LOGGSKYLT_BILD_PATH}?${q.toString()}`;
@@ -461,6 +490,7 @@ export function lasLoggskyltBild(q: { get(k: string): string | null }): Loggskyl
         ut.logga = sokvag;
         if (q.get('ljus') === '1') ut.loggaLjus = true;
         if (q.get('fyll') === '1') ut.loggaFyll = true;
+        if (q.get('fri') === '1') ut.loggaFri = true;
     }
     // En husskylt är alltid en egen nål utan logga.
     if (q.get('hus') === '1') {

@@ -72,7 +72,7 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
         const ids = ny.layers!.map(l => l.id);
         const sista = Math.max(...(POI_SIGN_LAYER_IDS as readonly string[]).map(id => ids.indexOf(id)));
         expect(ids.slice(sista + 1, sista + 1 + LOGGSKYLT_LAYER_IDS.length)).toEqual([...LOGGSKYLT_LAYER_IDS]);
-        expect(LOGGSKYLT_LAYER_IDS).toHaveLength(6);
+        expect(LOGGSKYLT_LAYER_IDS).toHaveLength(7);
         const källa = (ny.sources as Record<string, { data: { features: unknown[] } }>)[LOGGSKYLT_SOURCE_ID];
         expect(källa.data.features).toHaveLength(2);
         // Samma lager som webben, men ett steg tidigare och nedskalat för 3x-bilden.
@@ -93,7 +93,13 @@ describe('loggskyltarna i appen (VADKUL#333)', () => {
     });
 
     it('ett hyrt hus hämtar spelhusets bild för sin färg (VADKUL#489)', () => {
-        expect(Object.values(loggskyltBilder([PROVHUS]))[0]).toContain('spelhus=tegel');
+        expect(Object.values(loggskyltBilder([PROVHUS]))[0]).toContain(`spelhus=${PROVHUS.hyrtHus!.farg}`);
+    });
+
+    it('en egen bild hämtas fri, utan tavla (VADKUL#507)', () => {
+        const [s] = läsLoggskyltar({ skyltar: [{ ...restaurang, logga: '/skyltloggor/prov-mugg.png', loggaFri: true }] }, 0);
+        expect(s.loggaFri).toBe(true);
+        expect(Object.values(loggskyltBilder([s]))[0]).toMatch(/^https:\/\/vadkul\.se\/.*[?&]fri=1/);
     });
 
     it('appen läser huset men aldrig varorna, som bär pris', () => {
