@@ -33,7 +33,7 @@
  *    nedtonat - dagchipet byter aldrig bredd under laddningen (#221).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, GeoJSONSource, Images, Layer, Map } from '@maplibre/maplibre-react-native';
@@ -66,7 +66,7 @@ import { BRICKA_ICON_SIZE, VALD_SKALA } from '@/lib/brickor';
 import { dygnetsStart, eventIPeriod, horisontOffset, periodLabel } from '@/lib/dagar';
 import { useFilter } from '@/lib/filterContext';
 import { useKartVal } from '@/lib/kartValContext';
-import { isEventPast, shouldAutoBumpDay } from '@/lib/harVarit';
+import { autoDag, isEventPast, nyttBesök, shouldAutoBumpDay } from '@/lib/harVarit';
 import { kvarAttBläddra, bläddraTill, byggBrickor, byggÖnskningar, eventPerId, INGEN_BLÄDDRING, medDagensBästa, valdPlats, type Bläddring, type BrickProps } from '@/lib/kartlager';
 import { delaUnderlag, samla } from '@/lib/inzoomPlatser';
 import { useBildInslapp } from '@/lib/useBildInslapp';
@@ -401,15 +401,6 @@ export default function KartScreen() {
         cameraRef.current?.flyTo({ center: [plats.lng, plats.lat], ...kameraMål(11), duration: 1500 });
     }, [klar, plats, fromGps, manuell, gpsValt]);
 
-    // Auto-hoppet till Imorgon: en gång per landning, när rutan står över
-    // staden och flödet finns (webbens utils/autoDayBump - kartans ruta).
-    useEffect(() => {
-        if (landningRef.current !== plats.name || !ruta || !feed.data) return;
-        if (!iBild(plats.lat, plats.lng, ruta)) return;
-        landningRef.current = null;
-        if (offset === 0 && hemmadag === 1) setOffset(1);
-    }, [plats, ruta, feed.data, offset, hemmadag]);
-
     // Molnlagret (components/KartMoln) följer kartans kamera: första vyn här,
     // sedan kartans rörelsehändelser.
     const molnRef = useRef<KartMolnRef>(null);
@@ -449,6 +440,51 @@ export default function KartScreen() {
     const ankareRef = useRef<AppFeedEvent | null>(null);
     const [besökta, setBesökta] = useState<Set<string>>(new Set());
     const [historik, setHistorik] = useState<HistorikPost[]>([]);
+
+    // ── Auto-hoppet till Imorgon (webbens utils/autoDayBump, kartans ruta) ─
+    // Prövas en gång per landning, när rutan står över staden och flödet
+    // finns, och en gång per NYTT BESÖK (VADKUL#515): webben laddas om, men
+    // appen ligger kvar i bakgrunden - öppnas den på kvällen är det samma
+    // skärm som i eftermiddags. Ett nytt dygn prövas också, så att gårdagens
+    // hopp till Imorgon inte står kvar en dag fram. Vid ett nytt besök gäller
+    // rutan som den står, inte stadens mitt. Regeln: lib/harVarit autoDag.
+    const nyttBesökRef = useRef(false);
+    const autoHoppadRef = useRef(false);
+    const [besök, setBesök] = useState(0);
+    useEffect(() => {
+        let bortaSedan: number | null = null;
+        const sub = AppState.addEventListener('change', s => {
+            if (s === 'background') bortaSedan = Date.now();
+            else if (s === 'active') {
+                if (nyttBesök(bortaSedan, Date.now())) {
+                    nyttBesökRef.current = true;
+                    setBesök(n => n + 1);
+                }
+                bortaSedan = null;
+            }
+        });
+        return () => sub.remove();
+    }, []);
+    const prövatDygnRef = useRef(idagMs);
+    useEffect(() => {
+        if (prövatDygnRef.current !== idagMs) {
+            prövatDygnRef.current = idagMs;
+            nyttBesökRef.current = true;
+        }
+        // Lämnar man Imorgon själv är hoppet inte längre vårt.
+        if (offset !== 1) autoHoppadRef.current = false;
+        if (!ruta || !feed.data) return;
+        const landat = landningRef.current === plats.name && iBild(plats.lat, plats.lng, ruta);
+        if (!landat && !nyttBesökRef.current) return;
+        if (landat) landningRef.current = null;
+        nyttBesökRef.current = false;
+        // Aldrig över ett öppet kort, veckovyn eller en sökning.
+        if (kort || längd !== 1 || sökAktiv) return;
+        const dag = autoDag(offset, autoHoppadRef.current, hemmadag);
+        if (dag === offset) return;
+        autoHoppadRef.current = dag === 1;
+        setOffset(dag);
+    }, [plats, ruta, feed.data, offset, längd, hemmadag, idagMs, besök, kort, sökAktiv]);
 
     const öppna = (e: AppFeedEvent, underlag: readonly AppFeedEvent[]) => {
         setKvar(null);

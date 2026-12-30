@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventPastAt, isEventPast, shouldAutoBumpDay, todayIsSpent } from './harVarit';
+import { autoDag, eventPastAt, isEventPast, NYTT_BESÖK_MS, nyttBesök, shouldAutoBumpDay, todayIsSpent } from './harVarit';
 
 const at = (h: number, m = 0) => new Date(2026, 8, 29, h, m).getTime();
 const ev = (h: number, hasSpecificTime = true) => ({
@@ -40,5 +40,25 @@ describe('auto-hoppet till Imorgon', () => {
     it('hoppar bara om imorgon har något', () => {
         expect(shouldAutoBumpDay([ev(10)], [ev(10)], at(15))).toBe(true);
         expect(shouldAutoBumpDay([ev(10)], [], at(15))).toBe(false);
+    });
+});
+
+describe('auto-hoppet när appen väcks (VADKUL#515)', () => {
+    it('nytt besök först efter en stund i bakgrunden', () => {
+        expect(nyttBesök(null, at(21))).toBe(false);
+        expect(nyttBesök(at(21), at(21) + NYTT_BESÖK_MS - 1)).toBe(false);
+        expect(nyttBesök(at(15), at(21))).toBe(true);
+    });
+    it('Idag blir Imorgon när dagen är slut', () => {
+        expect(autoDag(0, false, 1)).toBe(1);
+        expect(autoDag(0, false, 0)).toBe(0);
+    });
+    it('eget Imorgon backas när idag har något kvar (nästa morgon, ny stad)', () => {
+        expect(autoDag(1, true, 0)).toBe(0);
+        expect(autoDag(1, true, 1)).toBe(1);
+    });
+    it('en dag man valt själv står kvar', () => {
+        expect(autoDag(1, false, 0)).toBe(1);
+        expect(autoDag(3, false, 1)).toBe(3);
     });
 });

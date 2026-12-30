@@ -48,3 +48,18 @@ export function todayIsSpent(today: readonly Tidsatt[], nowMs: number): boolean 
 export function shouldAutoBumpDay(today: readonly Tidsatt[], tomorrow: readonly Tidsatt[], nowMs: number): boolean {
     return todayIsSpent(today, nowMs) && tomorrow.length > 0;
 }
+
+/** Så länge ska appen ha legat i bakgrunden för att räknas som ett nytt besök.
+ *  Kortare än så (svara på ett sms) ska dagen man valt stå kvar. */
+export const NYTT_BESÖK_MS = 10 * 60 * 1000;
+
+/** Är appen framme igen efter så lång tid att auto-hoppet ska prövas om? */
+export function nyttBesök(bortaSedanMs: number | null, nuMs: number): boolean {
+    return bortaSedanMs !== null && nuMs - bortaSedanMs >= NYTT_BESÖK_MS;
+}
+
+/** Dagen kartan ska stå på när auto-hoppet prövas. Bara orörd Idag, eller vårt
+ *  eget Imorgon, flyttas till hemmadagen - en dag man valt själv står kvar. */
+export function autoDag(offset: number, autoHoppad: boolean, hemmadag: 0 | 1): number {
+    return offset === 0 || (offset === 1 && autoHoppad) ? hemmadag : offset;
+}
